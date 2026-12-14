@@ -4,12 +4,17 @@ export type ResourceState<T> = {
   error: string;
   checkedAt: number | null;
 };
-export function createResource<T>(initial: T, loader: () => Promise<T>) {
+/** `checkedAt` marks `initial` as real data that was already read elsewhere. */
+export function createResource<T>(
+  initial: T,
+  loader: () => Promise<T>,
+  checkedAt: number | null = null,
+) {
   let state: ResourceState<T> = {
       data: initial,
-      status: "idle",
+      status: checkedAt === null ? "idle" : "ready",
       error: "",
-      checkedAt: null,
+      checkedAt,
     },
     revision = 0,
     inFlight: Promise<void> | null = null,

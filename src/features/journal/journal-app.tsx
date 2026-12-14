@@ -34,7 +34,7 @@ import { UpcomingScreen, UpcomingScreenHeader } from "@/features/upcoming/upcomi
 import { browserClient } from "@/lib/supabase/client";
 import { emptyRecord } from "@/lib/types";
 import { useJournalCollection } from "./use-journal-collection";
-import { useJournalData } from "./use-journal-data";
+import { useJournalData, type InitialJournal } from "./use-journal-data";
 import { useJournalLocation } from "./use-journal-location";
 import { hasActiveDiscount } from "@/features/wishlist/wishlist-display";
 import { WishlistScreen, WishlistScreenHeader } from "@/features/wishlist/wishlist-screen";
@@ -58,6 +58,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { saveResponseSchema } from "@/lib/contracts";
 import { DriveBackupPanel } from "@/features/settings/drive-backup-panel";
 import { BackupStatus } from "@/features/settings/backup-status";
@@ -104,9 +105,11 @@ const topbarSearchKey = "journal-topbar-search";
 export function JournalApp({
   initialLocation,
   initialAppearance,
+  initialJournal,
 }: {
   initialLocation?: JournalLocation;
   initialAppearance?: MemberAppearance | null;
+  initialJournal?: InitialJournal | null;
 } = {}) {
   const detailNavigationGuard = useRef<() => boolean>(() => true);
   const canRestoreLocation = useCallback(() => detailNavigationGuard.current(), []);
@@ -154,7 +157,7 @@ export function JournalApp({
     acceptRecord,
     reloadRecords,
     getRecord,
-  } = useJournalData();
+  } = useJournalData(initialJournal);
   const { preferences, saveAppearance } = useMemberAppearance(
     member?.id, setNotice, initialAppearance,
   );
@@ -221,6 +224,22 @@ export function JournalApp({
   const detailEntryId = journalLocation.detailEntry;
   const detailEntry = view === "library" && detailEntryId ? getRecord(detailEntryId) : undefined;
   const setDetailEntryId = journalLocation.setDetailEntry;
+  // A game opens from its top, and closing it returns to the same place in the list.
+  const listPosition = useRef<number | null>(null);
+  const returnToList = useRef(false);
+  useLayoutEffect(() => {
+    if (detailEntryId) {
+      document
+        .querySelector(".library-notebook-spread")
+        ?.scrollIntoView({ block: "start", behavior: "instant" });
+      returnToList.current = false;
+      return;
+    }
+    if (returnToList.current && listPosition.current !== null)
+      window.scrollTo({ top: listPosition.current, behavior: "instant" });
+    returnToList.current = false;
+    listPosition.current = null;
+  }, [detailEntryId]);
   const [detailDraftDirty, setDetailDraftDirtyState] = useState(false);
   // State set from the editor's effect renders a task later. The guard reads the
   // ref so that going back in that gap cannot drop the edit.
@@ -286,6 +305,9 @@ export function JournalApp({
       journalLocation.setLibrarySection("games");
     }
     const id = current.id ?? current.sourceKey;
+    if (!detailEntryId)
+      listPosition.current =
+        view === "library" && librarySection === "games" ? window.scrollY : null;
     setDetailEntryId(id);
     setDetailDraftDirty(false);
     setEditingDraft(undefined);
@@ -302,6 +324,8 @@ export function JournalApp({
   }
   function closeLibraryDetail() {
     const returnId = detailEntryId;
+    const keepsPosition = listPosition.current !== null;
+    returnToList.current = true;
     setDetailEntryId("");
     setDetailDraftDirty(false);
     requestAnimationFrame(() => {
@@ -311,7 +335,10 @@ export function JournalApp({
       const target = button ?? row;
       if (target) {
         target.focus({ preventScroll: true });
-        target.scrollIntoView({ block: "center", behavior: "instant" });
+        // An edit can move the game elsewhere in the list.
+        const { top, bottom } = target.getBoundingClientRect();
+        if (!keepsPosition || top < 0 || bottom > window.innerHeight)
+          target.scrollIntoView({ block: "center", behavior: "instant" });
       } else {
         const heading = document.querySelector<HTMLElement>(".notebook-library-heading h1");
         if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
@@ -342,6 +369,7 @@ export function JournalApp({
     if (detailEntryId && !detailEntry && !loading && resourceStates.records.checkedAt && !resourceStates.records.error) {
       setDetailEntryId("");
       setDetailDraftDirty(false);
+      returnToList.current = true;
       setNotice("La partida ya no está disponible.");
     }
   }, [detailEntryId, detailEntry, loading, resourceStates.records.checkedAt, resourceStates.records.error, setDetailEntryId, setNotice]);
@@ -572,6 +600,7 @@ export function JournalApp({
     if (!detailNavigationGuard.current()) return;
     if (v === "library") journalLocation.setLibrarySection("games");
     else setView(v);
+    window.scrollTo(0, 0);
     setSidebarOpen(false);
   }
   const seriesActive = view === "library" && librarySection === "series";
@@ -902,44 +931,46 @@ export function JournalApp({
                 <button onClick={() => void reloadJournal()}>Reintentar</button>
               </div>
             ))}
-          {error && (
-            <div className="banner error" role="alert">
-              {error}
-              <button onClick={() => setError("")} aria-label="Cerrar error">
-                ×
-              </button>
-            </div>
-          )}
-          {notice && (
-            <div className="banner" role="status">
-              {notice}
-              <button onClick={() => setNotice("")} aria-label="Cerrar aviso">
-                ×
-              </button>
-            </div>
-          )}
-          {undoEntry && (
-            <div className="banner" role="status">
-              Entrada en Papelera.
-              <button
-                disabled={busy}
-                onClick={async () => {
-                  if (
-                    await performAction(
-                      () =>
-                        apiRequest("/api/trash", "PATCH", {
-                          id: undoEntry.id,
-                        }),
-                      "Entrada restaurada.",
+          <div className="floating-messages">
+            {error && (
+              <div className="banner error" role="alert">
+                {error}
+                <button onClick={() => setError("")} aria-label="Cerrar error">
+                  ×
+                </button>
+              </div>
+            )}
+            {notice && (
+              <div className="banner" role="status">
+                {notice}
+                <button onClick={() => setNotice("")} aria-label="Cerrar aviso">
+                  ×
+                </button>
+              </div>
+            )}
+            {undoEntry && (
+              <div className="banner" role="status">
+                Entrada en Papelera.
+                <button
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      await performAction(
+                        () =>
+                          apiRequest("/api/trash", "PATCH", {
+                            id: undoEntry.id,
+                          }),
+                        "Entrada restaurada.",
+                      )
                     )
-                  )
-                    setUndoEntry(null);
-                }}
-              >
-                Deshacer
-              </button>
-            </div>
-          )}
+                      setUndoEntry(null);
+                  }}
+                >
+                  Deshacer
+                </button>
+              </div>
+            )}
+          </div>
           {online && view !== "settings" && (
             <>
               <BackupStatus details={false} />
@@ -1145,9 +1176,14 @@ export function JournalApp({
                                 id: current.id,
                                 expected: current.updated_at,
                               });
+                              // Close it first, so it does not look like the game went missing.
+                              returnToList.current = true;
+                              flushSync(() => setDetailEntryId(""));
                               removeRecord(current.id!);
-                            }, "Entrada movida a Papelera.");
+                            });
                             if (removed) {
+                              // Drops the warning about the open game going missing.
+                              setNotice("");
                               setUndoEntry({
                                 id: current.id!,
                                 expires: Date.now() + 10000,
@@ -1353,7 +1389,7 @@ export function JournalApp({
                 expected: editingEntry.updated_at,
               });
               removeRecord(editingEntry.id!);
-            }, "Entrada movida a Papelera.");
+            });
             if (removed) {
               setUndoEntry({
                 id: editingEntry.id!,

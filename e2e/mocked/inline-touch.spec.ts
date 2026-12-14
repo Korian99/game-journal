@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { emptyRecord } from "../../src/lib/types";
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
@@ -71,6 +71,10 @@ const noteTrigger = (page: Page) =>
       exact: true,
     });
 
+// Raw touches land on whatever is on top, so keep fields clear of the bottom bar.
+const scrollToCenter = (field: Locator) =>
+  field.evaluate((element) => element.scrollIntoView({ block: "center" }));
+
 async function touch(page: Page, type: "touchStart" | "touchEnd" | "touchCancel", x: number, y: number) {
   const session = await page.context().newCDPSession(page);
   await session.send("Input.dispatchTouchEvent", {
@@ -95,7 +99,7 @@ async function tap(page: Page, x: number, y: number) {
 test("the first touch marks a field and a delayed second tap opens and saves once", async ({ page }) => {
   const { posts } = await setup(page);
   const trigger = noteTrigger(page);
-  await trigger.scrollIntoViewIfNeeded();
+  await scrollToCenter(trigger);
   const box = (await trigger.boundingBox())!;
   await tap(page, box.x + 12, box.y + 12);
   await expect(trigger).toHaveClass(/is-touch-selected/);
@@ -125,12 +129,12 @@ test("touching another field or outside disarms the prior field", async ({ page 
     name: "Editar Notas de Touch fixture",
     exact: true,
   });
-  await trigger.scrollIntoViewIfNeeded();
+  await scrollToCenter(trigger);
   const firstBox = (await trigger.boundingBox())!;
   await tap(page, firstBox.x + 12, firstBox.y + 12);
   await expect(trigger).toHaveClass(/is-touch-selected/);
 
-  await reminder.scrollIntoViewIfNeeded();
+  await scrollToCenter(reminder);
   const reminderBox = (await reminder.boundingBox())!;
   await tap(page, reminderBox.x + 12, reminderBox.y + 12);
   await expect(reminder).toHaveClass(/is-touch-selected/);
@@ -145,7 +149,7 @@ test("touching another field or outside disarms the prior field", async ({ page 
 test("touch movement and cancellation prevent touch activation", async ({ page }) => {
   const { posts } = await setup(page);
   const trigger = noteTrigger(page);
-  await trigger.scrollIntoViewIfNeeded();
+  await scrollToCenter(trigger);
   let box = (await trigger.boundingBox())!;
   let session = await touch(page, "touchStart", box.x + 12, box.y + 12);
   await session.send("Input.dispatchTouchEvent", {
@@ -159,7 +163,7 @@ test("touch movement and cancellation prevent touch activation", async ({ page }
   await expect(page.locator(".inline-editor")).toHaveCount(0);
 
   box = (await trigger.boundingBox())!;
-  await trigger.scrollIntoViewIfNeeded();
+  await scrollToCenter(trigger);
   session = await touch(page, "touchStart", box.x + 12, box.y + 12);
   await page.waitForTimeout(550);
   await session.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
@@ -209,7 +213,7 @@ test("a vertical swipe on an inline trigger scrolls the notebook without editing
 test("keyboard and mouse activation remain available on a touch device", async ({ page }) => {
   const { posts } = await setup(page);
   const trigger = noteTrigger(page);
-  await trigger.scrollIntoViewIfNeeded();
+  await scrollToCenter(trigger);
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Comentarios adicionales", exact: true })).toBeFocused();
