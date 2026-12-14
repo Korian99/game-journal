@@ -602,6 +602,36 @@ tbody tr:hover {
 .banner.error {
   border-color: color-mix(in srgb, var(--error) 40%, transparent);
 }
+/* Results of an action stay on screen wherever the page is scrolled. They sit
+   below dialogs, which keep their own messages. */
+.floating-messages {
+  --floating-bottom: 24px;
+  position: fixed;
+  right: calc(24px + var(--side-panel-width, 0px));
+  bottom: var(--floating-bottom);
+  z-index: 36;
+  display: grid;
+  gap: 10px;
+  width: min(420px, calc(100vw - 32px));
+}
+.floating-messages > .banner {
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  box-shadow: 0 8px 30px #0005;
+}
+body:has(.inline-edit-bar) .floating-messages {
+  --floating-bottom: 132px;
+}
+@media (max-width: 760px) {
+  .floating-messages {
+    --floating-bottom: calc(88px + env(safe-area-inset-bottom));
+    right: 16px;
+  }
+  body:has(.inline-edit-bar) .floating-messages {
+    --floating-bottom: calc(200px + env(safe-area-inset-bottom));
+  }
+}
 .settings-grid,
 .offer-grid {
   display: grid;
@@ -1848,6 +1878,10 @@ tbody tr.wishlist-discounted td:first-child,
   color: #326737;
   background: #e7f2e5;
   border-color: #78a66b80;
+}
+:root.light :is(.status.completed, .discount, .released-badge) {
+  color: #264a26;
+  background: #2f5a2f1a;
 }
 .priority-mark {
   display: inline-flex;
@@ -3213,6 +3247,7 @@ tbody.game-entry-group + tbody.game-entry-group > tr:first-child > td {
   justify-self: end;
 }
 .quick-editor-body input,
+.quick-editor-body textarea,
 .quick-editor-body select {
   min-height: 44px;
   font-size: 16px;
@@ -3514,4 +3549,9 @@ tbody.game-entry-group + tbody.game-entry-group > tr:first-child > td {
   .data-check-hidden {
     min-height: 44px;
   }
+}
+
+/* Keeps an opened game clear of the sticky header. */
+.library-notebook-spread {
+  scroll-margin-top: 76px;
 }
