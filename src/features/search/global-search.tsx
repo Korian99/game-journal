@@ -16,6 +16,7 @@ export function GlobalSearch({
   blocked,
   dirty,
   saveError,
+  canOpen,
   onChoose,
   onRetry,
 }: {
@@ -26,6 +27,7 @@ export function GlobalSearch({
   blocked: boolean;
   dirty: boolean;
   saveError: string;
+  canOpen: () => boolean;
   onChoose: (
     entry: JournalEntry,
     decision?: SearchDecision,
@@ -52,7 +54,7 @@ export function GlobalSearch({
     return entries.length ? [{ ...group, entries }] : [];
   });
   function show() {
-    if (blocked) return;
+    if (blocked || !canOpen()) return;
     navigating.current = false;
     setQuery("");
     setLimit(30);
