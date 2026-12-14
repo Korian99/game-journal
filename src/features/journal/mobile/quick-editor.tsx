@@ -164,6 +164,7 @@ export function QuickEditor({
           />
         ) : (
           <QuickEditorForm
+            entry={entry}
             entryStatus={entry.status}
             fields={fields}
             played={played}

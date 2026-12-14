@@ -69,3 +69,34 @@ it("saves a hype change and leaves it alone when it was not edited", () => {
   expect(quickDraft(upcoming, changed)).toMatchObject({ hype: "Hyper", priority: "Migui" });
   expect(quickDraft(upcoming, { ...quickFields(upcoming), priority: "Alta" })).toMatchObject({ hype: "Medio" });
 });
+it("saves access, estimated hours and impressions only when they were edited", () => {
+  const wishlist = {
+    ...base,
+    status: "wishlist" as const,
+    ownership: "No",
+    estimated: "10 - 12",
+    impression: "Keep impression",
+  };
+  expect(quickUnchanged(wishlist, quickFields(wishlist))).toBe(true);
+  const changes = { ownership: "Si", estimated: "20", impression: "Changed" };
+  for (const [key, value] of Object.entries(changes)) {
+    const fields = { ...quickFields(wishlist), [key]: value };
+    expect(quickUnchanged(wishlist, fields)).toBe(false);
+    expect(quickDraft(wishlist, fields)).toMatchObject({
+      ownership: "No",
+      estimated: "10 - 12",
+      impression: "Keep impression",
+      [key]: value,
+    });
+  }
+});
+it("saves a release, keeps an imported one and explains an unfinished one", () => {
+  const upcoming = { ...base, status: "upcoming" as const };
+  expect(quickDraft(upcoming, quickFields(upcoming)).release).toBe(upcoming.release);
+  const dated = { ...quickFields(upcoming), release: "2027-03-04" };
+  expect(quickUnchanged(upcoming, dated)).toBe(false);
+  expect(quickDraft(upcoming, dated)).toMatchObject({ release: "2027-03-04", year: 2027 });
+  expect(() =>
+    quickDraft(upcoming, { ...quickFields(upcoming), release: "date" }),
+  ).toThrow("Completá el lanzamiento");
+});
