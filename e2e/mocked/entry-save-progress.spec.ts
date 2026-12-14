@@ -131,17 +131,26 @@ for (const editing of [true, false]) {
       await post.fulfill({
         json: { id: initial.id, gameId: initial.gameId, record: canonical },
       });
+      // The saved game is on screen while the refresh is still waiting.
       await expect.poll(() => refreshes.length).toBeGreaterThan(0);
-      await expect(dialog.getByRole("status")).toHaveText("Guardando entrada…");
-      await refreshes[0].fulfill({
-        json: { records, member: { display_name: "Fixture", role: "member" } },
-      });
       await expect(dialog).toHaveCount(0);
+      await expect(
+        page.getByText("Saved draft", { exact: true }).filter({ visible: true }).first(),
+      ).toBeVisible();
       const successNotice = page
         .getByRole("status")
         .filter({ hasText: "Entrada guardada." });
       await expect(successNotice).toBeVisible();
       await expect(successNotice).toHaveCount(0, { timeout: 4000 });
+      await refreshes[0].fulfill({
+        json: {
+          records: [{ ...canonical, title: "Refreshed title" }],
+          member: { display_name: "Fixture", role: "member" },
+        },
+      });
+      await expect(
+        page.getByText("Refreshed title", { exact: true }).filter({ visible: true }).first(),
+      ).toBeVisible();
     },
   );
 }

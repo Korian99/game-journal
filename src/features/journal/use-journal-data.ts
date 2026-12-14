@@ -212,7 +212,11 @@ export function useJournalData() {
         });
       }
       if (successMessage) setNotice(successMessage);
-      await reloadJournal();
+      // A saved record is already on screen, so the rest refreshes behind it.
+      // A load that began before the save is outdated, so it runs again.
+      if (saved.success && saved.data.record)
+        Object.values(resources).forEach((resource) => resource.invalidate());
+      else await reloadJournal();
       return true;
     } catch (failure) {
       setError(
