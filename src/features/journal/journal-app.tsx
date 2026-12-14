@@ -1389,6 +1389,7 @@ export function JournalApp({
         <DuplicateWarning
           editing={!!duplicate.candidate.id}
           matches={duplicate.matches}
+          records={records}
           busy={busy}
           onClose={() => setDuplicate(null)}
           onOpen={(record) => {
