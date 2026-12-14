@@ -3194,6 +3194,7 @@ tbody.game-entry-group + tbody.game-entry-group > tr:first-child > td {
   justify-self: end;
 }
 .quick-editor-body input,
+.quick-editor-body textarea,
 .quick-editor-body select {
   min-height: 44px;
   font-size: 16px;

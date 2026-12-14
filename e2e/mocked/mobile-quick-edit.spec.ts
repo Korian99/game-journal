@@ -16,8 +16,8 @@ const base = {
   review_details: "Long review kept",
   updated_at: "2026-10-26T12:00:00Z",
 };
-async function setup(page: Page, status = "playing") {
-  let record = { ...base, status };
+async function setup(page: Page, status = "playing", ownership = base.ownership) {
+  let record = { ...base, status, ownership };
   const pending: Route[] = [];
   let copies = 0;
   await page.route("**/api/**", (route) => {
@@ -352,4 +352,57 @@ test("Próximos quick editing changes the hype and only upcoming games offer it"
   await f.succeed(0);
   await expect(panel(page)).toHaveCount(0);
   await expect(page.locator(".upcoming-mobile-hype")).toContainText("Hyper");
+});
+test("Deseos quick editing changes access and estimated hours", async ({ page }) => {
+  const f = await setup(page, "wishlist", "");
+  await page.goto("./?tab=wishlist");
+  await pencil(page).tap();
+  const access = panel(page).getByRole("combobox", { name: "Acceso", exact: true });
+  // A game without this value must not look like a bought one.
+  await expect(access.locator("option:checked")).toHaveText("Sin definir");
+  await access.selectOption("Comprado");
+  await panel(page).getByLabel("Hs. estimadas", { exact: true }).fill("20 - 25");
+  await panel(page).getByRole("button", { name: "Guardar", exact: true }).tap();
+  await expect.poll(() => f.pending.length).toBe(1);
+  expect(f.pending[0].request().postDataJSON()).toMatchObject({
+    ownership: "Si",
+    estimated: "20 - 25",
+    review_details: base.review_details,
+  });
+  await f.succeed(0);
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator(".mobile-game")).toContainText("20 - 25");
+});
+test("Próximos quick editing changes the release date and can undo it", async ({ page }) => {
+  const f = await setup(page, "upcoming");
+  await page.goto("./?tab=upcoming&year=all");
+  await pencil(page).tap();
+  await panel(page).getByLabel("Precisión del lanzamiento").selectOption("date");
+  await panel(page).getByRole("button", { name: "Guardar", exact: true }).tap();
+  await expect(panel(page).getByRole("alert")).toContainText("Completá el lanzamiento");
+  expect(f.pending).toHaveLength(0);
+  await panel(page).getByLabel("Fecha de lanzamiento").fill("2027-03-04");
+  await panel(page).getByRole("button", { name: "Guardar", exact: true }).tap();
+  await expect.poll(() => f.pending.length).toBe(1);
+  expect(f.pending[0].request().postDataJSON()).toMatchObject({ release: "2027-03-04" });
+  await f.succeed(0);
+  await expect(panel(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Deshacer", exact: true }).tap();
+  await expect.poll(() => f.pending.length).toBe(2);
+  expect(f.pending[1].request().postDataJSON()).toMatchObject({ intent: "undo", release: "" });
+  await f.succeed(1);
+});
+test("Histórico quick editing changes the impressions", async ({ page }) => {
+  const f = await setup(page);
+  await page.goto("./?tab=journal&year=all");
+  await pencil(page).tap();
+  await panel(page).getByLabel("Impresiones", { exact: true }).fill("Me gustó mucho.");
+  await panel(page).getByRole("button", { name: "Guardar", exact: true }).tap();
+  await expect.poll(() => f.pending.length).toBe(1);
+  expect(f.pending[0].request().postDataJSON()).toMatchObject({
+    impression: "Me gustó mucho.",
+    hours: 10,
+  });
+  await f.succeed(0);
+  await expect(panel(page)).toHaveCount(0);
 });

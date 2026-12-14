@@ -1,8 +1,11 @@
+import { useId } from "react";
 import { LoaderCircle } from "lucide-react";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { QuickFields } from "@/lib/journal/quick-editing";
 import { hypeLevels } from "@/lib/hype-levels";
 import { statuses } from "@/lib/types";
+import { getOwnershipInfo, ownershipOptions } from "@/lib/journal/ownership";
+import { ReleaseField } from "@/features/entries/release-field";
 
 export const quickEditorFormMessages = {
   saveError: "No se pudo guardar.",
@@ -10,6 +13,7 @@ export const quickEditorFormMessages = {
 };
 
 export function QuickEditorForm({
+  entry,
   entryStatus,
   fields,
   played,
@@ -25,6 +29,7 @@ export function QuickEditorForm({
   onFull,
   onCancel,
 }: {
+  entry: JournalEntry;
   entryStatus: JournalEntry["status"];
   fields: QuickFields;
   played: boolean;
@@ -40,8 +45,11 @@ export function QuickEditorForm({
   onFull: () => void;
   onCancel: () => void;
 }) {
+  const formId = useId();
+  const ownership = getOwnershipInfo(fields.ownership);
   return (
     <form
+      id={formId}
       onSubmit={(event) => {
         event.preventDefault();
         onSave();
@@ -101,66 +109,126 @@ export function QuickEditorForm({
           </div>
         </div>
         {played ? (
-          <div className="quick-editor-numbers">
-            <label>
-              Hs. jugadas
-              <input
-                type="number"
-                min={0}
-                step="any"
-                value={fields.hours}
-                onChange={(event) => onFieldChange("hours", event.target.value)}
-              />
-            </label>
-            <label>
-              Reseña / 100
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step="any"
-                value={fields.rating}
-                onChange={(event) =>
-                  onFieldChange("rating", event.target.value)
-                }
-              />
-            </label>
-          </div>
-        ) : (
-          <div className={fields.status === "upcoming" ? "quick-editor-numbers" : undefined}>
-            <label>
-              Prioridad
-              <input
-                type="text"
-                value={fields.priority}
-                maxLength={100}
-                onChange={(event) =>
-                  onFieldChange("priority", event.target.value)
-                }
-              />
-            </label>
-            {fields.status === "upcoming" && (
+          <>
+            <div className="quick-editor-numbers">
               <label>
-                Hype
-                <select
-                  value={fields.hype}
-                  onChange={(event) => onFieldChange("hype", event.target.value)}
-                >
-                  <option value="" disabled>
-                    Elegí el hype…
-                  </option>
-                  {fields.hype && !hypeLevels.includes(fields.hype) && (
-                    <option value={fields.hype}>{fields.hype} (actual)</option>
-                  )}
-                  {hypeLevels.map((level) => (
-                    <option key={level} value={level}>
-                      {level}
-                    </option>
-                  ))}
-                </select>
+                Hs. jugadas
+                <input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={fields.hours}
+                  onChange={(event) => onFieldChange("hours", event.target.value)}
+                />
               </label>
+              <label>
+                Reseña / 100
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="any"
+                  value={fields.rating}
+                  onChange={(event) =>
+                    onFieldChange("rating", event.target.value)
+                  }
+                />
+              </label>
+            </div>
+            <label>
+              Impresiones
+              <textarea
+                rows={2}
+                value={fields.impression}
+                onChange={(event) =>
+                  onFieldChange("impression", event.target.value)
+                }
+              />
+            </label>
+          </>
+        ) : (
+          <>
+            <div className={fields.status === "upcoming" ? "quick-editor-numbers" : undefined}>
+              <label>
+                Prioridad
+                <input
+                  type="text"
+                  value={fields.priority}
+                  maxLength={100}
+                  onChange={(event) =>
+                    onFieldChange("priority", event.target.value)
+                  }
+                />
+              </label>
+              {fields.status === "upcoming" && (
+                <label>
+                  Hype
+                  <select
+                    value={fields.hype}
+                    onChange={(event) => onFieldChange("hype", event.target.value)}
+                  >
+                    <option value="" disabled>
+                      Elegí el hype…
+                    </option>
+                    {fields.hype && !hypeLevels.includes(fields.hype) && (
+                      <option value={fields.hype}>{fields.hype} (actual)</option>
+                    )}
+                    {hypeLevels.map((level) => (
+                      <option key={level} value={level}>
+                        {level}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+            {fields.status === "wishlist" && (
+              <div className="quick-editor-numbers">
+                <label>
+                  Acceso
+                  <select
+                    value={ownership.value}
+                    onChange={(event) =>
+                      onFieldChange("ownership", event.target.value)
+                    }
+                  >
+                    {!ownershipOptions.includes(ownership) && (
+                      <option value={ownership.value} disabled>
+                        {ownership.label}
+                      </option>
+                    )}
+                    {ownershipOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Hs. estimadas
+                  <input
+                    type="text"
+                    value={fields.estimated}
+                    onChange={(event) =>
+                      onFieldChange("estimated", event.target.value)
+                    }
+                  />
+                </label>
+              </div>
             )}
-          </div>
+            {fields.status === "upcoming" && (
+              <ReleaseField
+                record={
+                  fields.release === (entry.release ?? "")
+                    ? entry
+                    : { release: fields.release, year: entry.year }
+                }
+                form={formId}
+                error=""
+                onChange={(release) => onFieldChange("release", release)}
+              />
+            )}
+          </>
         )}
       </fieldset>
       {error && (
