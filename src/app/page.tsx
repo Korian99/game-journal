@@ -5,6 +5,8 @@ import {
   writeJournalLocation,
 } from "@/lib/journal/journal-location";
 import { JournalApp } from "@/features/journal/journal-app";
+import { AppearanceScript } from "@/features/settings/appearance-script";
+import { readMemberAppearance } from "@/features/settings/read-member-appearance";
 export const dynamic = "force-dynamic";
 export default async function Home({
   searchParams,
@@ -18,11 +20,23 @@ export default async function Home({
       value.forEach((item) => params.append(key, item));
   }
   const initialLocation = readJournalLocation(params);
+  let session: Awaited<ReturnType<typeof authorized>>;
   try {
-    await authorized();
+    session = await authorized();
   } catch {
     const next = "/?" + writeJournalLocation(initialLocation);
     redirect("/login?next=" + encodeURIComponent(next));
   }
-  return <JournalApp initialLocation={initialLocation} />;
+  const memberId = session.user.id;
+  // Colors are not worth failing the page: the app retries from the browser.
+  const preferences = await readMemberAppearance(session.db, memberId).catch(() => null);
+  return (
+    <>
+      {preferences && <AppearanceScript appearance={preferences} />}
+      <JournalApp
+        initialLocation={initialLocation}
+        initialAppearance={preferences && { memberId, preferences }}
+      />
+    </>
+  );
 }

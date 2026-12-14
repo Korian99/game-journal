@@ -4,13 +4,15 @@ import { databaseError, HttpError } from "@/lib/api-errors";
 import { bodyJson } from "@/lib/validation";
 import {
   appearanceGameSchema,
-  appearancePaletteSchema,
   appearancePatchSchema,
   appearanceSchema,
+  type Appearance,
 } from "@/features/settings/appearance-contracts";
+import {
+  appearanceFromRow,
+  readMemberAppearance,
+} from "@/features/settings/read-member-appearance";
 
-const columns = "mode,palette,playthrough_id,accent";
-type AppearanceRow = { mode: string; palette: unknown; playthrough_id: string | null; accent: string | null };
 const requestSchema = z.strictObject({
   memberId: z.uuid(),
   patch: appearancePatchSchema,
@@ -20,24 +22,14 @@ const requestSchema = z.strictObject({
 ));
 const initializeSchema = z.strictObject({ memberId: z.uuid(), patch: appearanceSchema });
 
-function respond(memberId: string, row: AppearanceRow | null) {
-  const palette = appearancePaletteSchema.safeParse(row?.palette);
-  return Response.json({
-    memberId,
-    preferences: row ? {
-      mode: row.mode,
-      palette: palette.data ?? null,
-      game: row.playthrough_id ? { entryId: row.playthrough_id, color: row.accent } : null,
-    } : null,
-  }, { headers: { "Cache-Control": "private, no-store" } });
+function respond(memberId: string, preferences: Appearance | null) {
+  return Response.json({ memberId, preferences }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function GET() {
   try {
     const { db, user } = await authorized();
-    const { data, error } = await db.from("member_appearance").select(columns).eq("member_id", user.id).maybeSingle();
-    if (error) databaseError(error);
-    return respond(user.id, data);
+    return respond(user.id, await readMemberAppearance(db, user.id));
   } catch (error) {
     return apiError(error);
   }
@@ -57,7 +49,7 @@ async function save(request: Request, initializeOnly: boolean) {
       expected_game: expectedGame ?? null,
     });
     if (error) databaseError(error);
-    return respond(user.id, data);
+    return respond(user.id, appearanceFromRow(data));
   } catch (error) {
     return apiError(error);
   }

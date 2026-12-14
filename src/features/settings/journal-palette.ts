@@ -78,6 +78,13 @@ export function paletteTokens(colors: RoleColors) {
   };
 }
 
+export function paletteProperties(palette: JournalPalette): [name: string, color: string][] {
+  return (["dark", "light"] as const).flatMap((mode) =>
+    Object.entries(paletteTokens(palette[mode])).map(([role, color]): [string, string] =>
+      [`--journal-palette-${mode}-${role}`, color]),
+  );
+}
+
 export function paletteContrastIssue(colors: RoleColors) {
   const { bg, surface, raised, text, muted, accent } = paletteTokens(colors);
   if ([bg, surface, raised].some((base) => contrast(base, text) < 4.5 || contrast(base, muted) < 4.5)) {

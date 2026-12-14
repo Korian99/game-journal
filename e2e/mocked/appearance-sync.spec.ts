@@ -85,3 +85,32 @@ test("a failed palette save keeps the dialog open and the previous colors until 
   await page.reload();
   await expect(pageBackground).toHaveCSS("background-color", "rgb(35, 26, 41)");
 });
+
+test("a reload shows the saved colors before the journal data arrives", async ({ page }) => {
+  // Nothing from the API ever answers, so only the server-provided appearance can color the page.
+  await page.route("**/api/**", () => {});
+  await page.addInitScript((appearance) => {
+    sessionStorage.setItem("fixture-server-appearance", JSON.stringify(appearance));
+  }, { memberId, preferences: { mode: "light", palette: plum, game: { entryId, color: "#346ab4" } } });
+
+  await page.goto("./?ssrHydration&tab=settings");
+  await expect(page.locator(".main")).toHaveCSS("background-color", "rgb(245, 234, 242)");
+  await expect(page.locator("html")).toHaveClass(/\blight\b/);
+  await expect(page.locator(".app-shell")).toHaveClass(/\bhas-game-theme\b/);
+  expect(await page.evaluate(() =>
+    (window as Window & { __journalHydrationErrors?: string[] }).__journalHydrationErrors,
+  )).toEqual([]);
+});
+
+test("the account's saved colors replace outdated server-provided ones", async ({ page }) => {
+  await mockJournal(page);
+  const stored = await mockMemberAppearance(page, () => memberId);
+  stored.set(memberId, { mode: "dark", palette: null, game: null });
+  await page.addInitScript((appearance) => {
+    sessionStorage.setItem("fixture-server-appearance", JSON.stringify(appearance));
+  }, { memberId, preferences: { mode: "light", palette: plum, game: null } });
+
+  await page.goto("./?tab=settings");
+  await expect(page.locator(".main")).toHaveCSS("background-color", "rgb(34, 35, 38)");
+  await expect(page.locator("html")).not.toHaveClass(/\blight\b/);
+});

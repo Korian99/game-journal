@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 import { defaultGameThemeColor } from "@/features/library/game-theme-colors";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@/features/settings/appearance-contracts";
 
 const endpoint = "/api/appearance";
+export type MemberAppearance = { memberId: string; preferences: Appearance };
 type Session = { memberId: string; controller: AbortController; pending: Promise<void>; ready: boolean };
 
 export function readLegacyAppearance(memberId: string): Appearance {
@@ -29,10 +30,15 @@ export function readLegacyAppearance(memberId: string): Appearance {
   return { mode, palette, game };
 }
 
-export function useMemberAppearance(memberId: string | undefined, onError: (message: string) => void) {
+export function useMemberAppearance(
+  memberId: string | undefined,
+  onError: (message: string) => void,
+  initial: MemberAppearance | null = null,
+) {
   const sessionRef = useRef<Session | null>(null);
-  const [saved, setSaved] = useState<{ memberId: string; preferences: Appearance } | null>(null);
-  const preferences = saved?.memberId === memberId ? saved?.preferences ?? defaultAppearance : defaultAppearance;
+  const [saved, setSaved] = useState(initial);
+  // Until the member loads, the server-provided appearance is the best known one.
+  const preferences = saved && (!memberId || saved.memberId === memberId) ? saved.preferences : defaultAppearance;
 
   async function request(session: Session, method: string, body?: unknown) {
     const signal = AbortSignal.any([session.controller.signal, AbortSignal.timeout(15000)]);
@@ -71,7 +77,7 @@ export function useMemberAppearance(memberId: string | undefined, onError: (mess
     };
   }, [memberId]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle("light", preferences.mode === "light");
   }, [preferences.mode]);
 
