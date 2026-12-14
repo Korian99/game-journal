@@ -3466,3 +3466,8 @@ tbody.game-entry-group + tbody.game-entry-group > tr:first-child > td {
     min-height: 44px;
   }
 }
+
+/* Keeps an opened game clear of the sticky header. */
+.library-notebook-spread {
+  scroll-margin-top: 76px;
+}

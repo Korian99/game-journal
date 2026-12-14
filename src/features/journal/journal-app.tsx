@@ -221,6 +221,13 @@ export function JournalApp({
   const detailEntryId = journalLocation.detailEntry;
   const detailEntry = view === "library" && detailEntryId ? getRecord(detailEntryId) : undefined;
   const setDetailEntryId = journalLocation.setDetailEntry;
+  // The list the game was opened from can be scrolled far down.
+  useEffect(() => {
+    if (!detailEntryId) return;
+    document
+      .querySelector(".library-notebook-spread")
+      ?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [detailEntryId]);
   const [detailDraftDirty, setDetailDraftDirtyState] = useState(false);
   // State set from the editor's effect renders a task later. The guard reads the
   // ref so that going back in that gap cannot drop the edit.
@@ -572,6 +579,7 @@ export function JournalApp({
     if (!detailNavigationGuard.current()) return;
     if (v === "library") journalLocation.setLibrarySection("games");
     else setView(v);
+    window.scrollTo(0, 0);
     setSidebarOpen(false);
   }
   const seriesActive = view === "library" && librarySection === "series";
