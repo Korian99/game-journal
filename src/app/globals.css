@@ -602,6 +602,36 @@ tbody tr:hover {
 .banner.error {
   border-color: color-mix(in srgb, var(--error) 40%, transparent);
 }
+/* Results of an action stay on screen wherever the page is scrolled. They sit
+   below dialogs, which keep their own messages. */
+.floating-messages {
+  --floating-bottom: 24px;
+  position: fixed;
+  right: calc(24px + var(--side-panel-width, 0px));
+  bottom: var(--floating-bottom);
+  z-index: 36;
+  display: grid;
+  gap: 10px;
+  width: min(420px, calc(100vw - 32px));
+}
+.floating-messages > .banner {
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  box-shadow: 0 8px 30px #0005;
+}
+body:has(.inline-edit-bar) .floating-messages {
+  --floating-bottom: 132px;
+}
+@media (max-width: 760px) {
+  .floating-messages {
+    --floating-bottom: calc(88px + env(safe-area-inset-bottom));
+    right: 16px;
+  }
+  body:has(.inline-edit-bar) .floating-messages {
+    --floating-bottom: calc(200px + env(safe-area-inset-bottom));
+  }
+}
 .settings-grid,
 .offer-grid {
   display: grid;

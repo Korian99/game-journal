@@ -929,44 +929,46 @@ export function JournalApp({
                 <button onClick={() => void reloadJournal()}>Reintentar</button>
               </div>
             ))}
-          {error && (
-            <div className="banner error" role="alert">
-              {error}
-              <button onClick={() => setError("")} aria-label="Cerrar error">
-                ×
-              </button>
-            </div>
-          )}
-          {notice && (
-            <div className="banner" role="status">
-              {notice}
-              <button onClick={() => setNotice("")} aria-label="Cerrar aviso">
-                ×
-              </button>
-            </div>
-          )}
-          {undoEntry && (
-            <div className="banner" role="status">
-              Entrada en Papelera.
-              <button
-                disabled={busy}
-                onClick={async () => {
-                  if (
-                    await performAction(
-                      () =>
-                        apiRequest("/api/trash", "PATCH", {
-                          id: undoEntry.id,
-                        }),
-                      "Entrada restaurada.",
+          <div className="floating-messages">
+            {error && (
+              <div className="banner error" role="alert">
+                {error}
+                <button onClick={() => setError("")} aria-label="Cerrar error">
+                  ×
+                </button>
+              </div>
+            )}
+            {notice && (
+              <div className="banner" role="status">
+                {notice}
+                <button onClick={() => setNotice("")} aria-label="Cerrar aviso">
+                  ×
+                </button>
+              </div>
+            )}
+            {undoEntry && (
+              <div className="banner" role="status">
+                Entrada en Papelera.
+                <button
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      await performAction(
+                        () =>
+                          apiRequest("/api/trash", "PATCH", {
+                            id: undoEntry.id,
+                          }),
+                        "Entrada restaurada.",
+                      )
                     )
-                  )
-                    setUndoEntry(null);
-                }}
-              >
-                Deshacer
-              </button>
-            </div>
-          )}
+                      setUndoEntry(null);
+                  }}
+                >
+                  Deshacer
+                </button>
+              </div>
+            )}
+          </div>
           {online && view !== "settings" && (
             <>
               <BackupStatus details={false} />
@@ -1176,8 +1178,10 @@ export function JournalApp({
                               returnToList.current = true;
                               flushSync(() => setDetailEntryId(""));
                               removeRecord(current.id!);
-                            }, "Entrada movida a Papelera.");
+                            });
                             if (removed) {
+                              // Drops the warning about the open game going missing.
+                              setNotice("");
                               setUndoEntry({
                                 id: current.id!,
                                 expires: Date.now() + 10000,
@@ -1383,7 +1387,7 @@ export function JournalApp({
                 expected: editingEntry.updated_at,
               });
               removeRecord(editingEntry.id!);
-            }, "Entrada movida a Papelera.");
+            });
             if (removed) {
               setUndoEntry({
                 id: editingEntry.id!,
