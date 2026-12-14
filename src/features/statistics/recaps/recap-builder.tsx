@@ -45,15 +45,17 @@ export function RecapBuilder({
     document.documentElement.classList.contains("light") ? "light" : "dark",
   );
   useEffect(() => {
-    const observer = new MutationObserver(() =>
+    const sync = () =>
       setTheme(
         document.documentElement.classList.contains("light") ? "light" : "dark",
-      ),
-    );
+      );
+    const observer = new MutationObserver(sync);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class"],
     });
+    // The saved appearance can switch the theme between the first render and this effect.
+    sync();
     return () => observer.disconnect();
   }, []);
 

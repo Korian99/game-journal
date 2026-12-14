@@ -59,7 +59,7 @@ test("editor saves adopt canonical dates and preserve statistics URL controls", 
     });
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("./?year=2026");
+  await page.goto("./?tab=journal&year=all");
   await page
     .getByRole("button", {
       name: "Ver detalles de " + "Stats fixture",
@@ -77,6 +77,8 @@ test("editor saves adopt canonical dates and preserve statistics URL controls", 
   await expect.poll(() => payload?.status).toBe("completed");
   expect(payload?.started).toBe("");
   expect(payload?.finished).toBe("");
+  // The full editor opens from Histórico; Biblioteca shows the canonical finish date.
+  await page.getByRole("link", { name: "Biblioteca", exact: true }).click();
   await expect(
     page
       .locator("table .library-finish-reason")

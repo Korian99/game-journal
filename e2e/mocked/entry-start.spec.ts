@@ -115,14 +115,17 @@ async function fixture(
     });
   });
   await page.goto("./?tab=" + tab);
-  if (existing)
+  if (existing) {
     await page
       .getByRole("button", {
         name: "Ver detalles de " + existing.title,
         exact: true,
       })
       .click();
-  else
+    // Biblioteca opens the notebook detail on Resumen; the store tools live on Principal.
+    if (tab === "library")
+      await page.getByRole("tab", { name: "Principal", exact: true }).click();
+  } else
     await page
       .getByRole("button", { name: /^Agregar( juego)?$/ })
       .click();
@@ -594,7 +597,7 @@ test("store search completes the existing entry and carries its game cover", asy
     updated_at: "2026-10-22T09:00:00Z",
     pages: ["https://example.org/old-page"],
   };
-  const { saves } = await fixture(page, metadata, existing, "library");
+  const { saves } = await fixture(page, metadata, existing, "journal");
   await page
     .getByRole("button", { name: "Completar desde el buscador", exact: true })
     .click();
@@ -930,7 +933,7 @@ test("a conflicting page on a playing entry offers updating that entry instead o
     status: "wishlist",
     pages: [url],
   };
-  await fixture(page, metadata, playing, "library");
+  await fixture(page, metadata, playing, "journal");
   const submissions: Record<string, unknown>[] = [];
   await page.route("**/api/records", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();

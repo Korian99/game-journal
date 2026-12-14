@@ -137,6 +137,13 @@ test("library cards preview the first impression line and omit empty finish date
 });
 
 async function expectDesktopToolbarAligned(page: Page) {
+  // Retry while late banners or images can still shift the toolbar by a fraction of a pixel.
+  await expect(async () => checkDesktopToolbarAligned(page)).toPass({
+    timeout: 5000,
+  });
+}
+
+async function checkDesktopToolbarAligned(page: Page) {
   const searchBox = await page
     .locator(".notebook-library-search")
     .boundingBox();
@@ -259,6 +266,14 @@ test("the library keeps its filters and editor in a responsive notebook layout",
         },
       });
     if (pathname === "/api/offers") return route.fulfill({ json: [] });
+    // Members with an id load saved appearance; a missing mock shows an error banner above the list.
+    if (pathname === "/api/appearance")
+      return route.fulfill({
+        json: {
+          memberId: "10000000-0000-4000-8000-000000000001",
+          preferences: null,
+        },
+      });
     if (pathname === "/api/notifications")
       return route.fulfill({
         json: {
@@ -377,7 +392,11 @@ test("the library keeps its filters and editor in a responsive notebook layout",
       name: "Ver detalles de The Last Route Through the Forgotten Kingdom",
     })
     .click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  // Biblioteca opens the embedded notebook detail; the cover editor is on Principal.
+  await expect(
+    page.getByRole("region", { name: "Detalle del juego", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Principal", exact: true }).click();
   await page.screenshot({
     path: "test-results/notebook-library-cover-editor-desktop.png",
     fullPage: true,
@@ -390,7 +409,7 @@ test("the library keeps its filters and editor in a responsive notebook layout",
     "https://assets.nintendo.com/image/upload/recovery.jpg",
   );
   await expect(page.locator(".cover-editor img")).toBeVisible();
-  await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await page.getByRole("button", { name: "← Biblioteca", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Descartar cambios" }),
   ).toBeVisible();
@@ -398,6 +417,9 @@ test("the library keeps its filters and editor in a responsive notebook layout",
     .getByRole("button", { name: "Descartar cambios", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Detalle del juego", exact: true }),
+  ).toHaveCount(0);
 
   await page.goto("./?tab=library&year=all&sort=rating.desc%2Cimpression.asc");
   await expect(page.getByLabel("Ordenar Biblioteca")).toHaveValue("custom");
@@ -507,8 +529,11 @@ test("the library keeps its filters and editor in a responsive notebook layout",
   await expect(
     detailedCard.getByText("The ending made the long journey worth it."),
   ).toBeVisible();
+  // The first impression line is also previewed on the card, so check the expanded copy.
   await expect(
-    detailedCard.getByText("A warm story with a memorable final chapter."),
+    detailedCard
+      .locator(".notebook-entry-reflections")
+      .getByText("A warm story with a memorable final chapter."),
   ).toBeVisible();
   await expect(detailedCard.getByText(/Red XIII made me cry/)).toBeVisible();
   await page.locator(".notebook-entry-reflections[open]").evaluate((node) => {
@@ -573,7 +598,9 @@ test("the library keeps its filters and editor in a responsive notebook layout",
       name: "Editar rápidamente The Last Route Through the Forgotten Kingdom",
     })
     .click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Detalle del juego", exact: true }),
+  ).toBeVisible();
 });
 
 test("row artwork appears in every collection view and missing or failed art stays empty", async ({
@@ -784,8 +811,12 @@ test("row artwork appears in every collection view and missing or failed art sta
     .filter({ hasText: "No art" })
     .getByRole("button", { name: "Ver detalles de No art" })
     .click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const detail = page.getByRole("region", {
+    name: "Detalle del juego",
+    exact: true,
+  });
+  await expect(detail).toBeVisible();
   await expect(
-    page.getByLabel("Nombre del juego", { exact: true }),
-  ).toHaveValue("No art");
+    detail.getByRole("button", { name: "Editar Nombre de No art", exact: true }),
+  ).toHaveText("No art");
 });

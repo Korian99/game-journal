@@ -1,4 +1,3 @@
-import { openFullGame } from "./open-full-game";
 import { test, expect, type Page, type Route } from "@playwright/test";
 import { emptyRecord } from "../../src/lib/types";
 async function setup(page: Page, status = "completed") {
@@ -111,7 +110,10 @@ test("desktop title edits save once with loading, allow undo, and retain a detai
       exact: true,
     })
     .click();
-  await expect(page.getByRole("dialog", { name: "Tu partida" })).toBeVisible();
+  // Biblioteca opens the game in its embedded notebook detail.
+  await expect(
+    page.getByRole("region", { name: "Detalle del juego", exact: true }),
+  ).toBeVisible();
 });
 test("Escape cancels, failed saves preserve the draft, and console selection stays inline", async ({
   page,
@@ -435,7 +437,7 @@ test("saved confirmation expires after 2.5 seconds", async ({ page }) => {
     timeout: 4000,
   });
 });
-test("mobile cards use the pencil to reach the full editor", async ({
+test("mobile cards use the pencil to reach the notebook detail", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -446,8 +448,16 @@ test("mobile cards use the pencil to reach the full editor", async ({
     .getByText("Inline fixture", { exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await openFullGame(page, "Inline fixture");
-  await expect(page.getByRole("dialog", { name: "Tu partida" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Detalle del juego", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Editar rápidamente Inline fixture", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Detalle del juego", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("undo refuses to replace a field changed elsewhere after the inline save", async ({
@@ -518,7 +528,10 @@ test("unchanged cells dismiss outside or switch directly to another field withou
       exact: true,
     })
     .click();
-  await expect(page.getByRole("dialog", { name: "Tu partida" })).toBeVisible();
+  // Biblioteca opens the game in its embedded notebook detail.
+  await expect(
+    page.getByRole("region", { name: "Detalle del juego", exact: true }),
+  ).toBeVisible();
   expect(f.pending).toHaveLength(0);
 });
 test("equivalent date and number formats close outside while changed or invalid drafts remain", async ({
