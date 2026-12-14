@@ -491,6 +491,7 @@ test("a game can be searched and added while the notes stay open beside it", asy
   expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(left);
   await page.screenshot({ path: join(tmpdir(), "notes-search.png"), animations: "disabled" });
 
+  await search.getByRole("button", { name: "Cerrar" }).click();
   await page.getByRole("button", { name: "Agregar juego", exact: true }).click();
   await expect(search).toHaveCount(0);
   const start = page.getByRole("dialog", { name: "¿Cómo querés cargar el juego?" });
@@ -527,4 +528,84 @@ test("a game can be searched and added while the notes stay open beside it", asy
   await editor.getByRole("button", { name: "Guardar entrada" }).click();
   await expect.poll(() => state.recordWrites.map((record) => record.title)).toEqual(["Missing game"]);
   await expect(notes).toHaveValue("Typed while adding");
+});
+
+test("conference games go from the top search to the stores with the notes open", async ({ page }) => {
+  const state = await mockApp(page, "Future game\nUnlisted game");
+  const url = "https://store.steampowered.com/app/900/";
+  const searches: string[] = [];
+  await page.route("**/api/store-search?**", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const term = params.get("q")!;
+    searches.push(`${params.get("store")}:${term}`);
+    return route.fulfill({
+      json: { results: term === "Future game" ? [{ store: "steam", title: term, id: "900", url, platform: "PC" }] : [] },
+    });
+  });
+  await page.route("**/api/store-preview", (route) =>
+    route.fulfill({
+      json: {
+        url,
+        store: "steam",
+        region: "AR",
+        checkedAt: "2026-12-14T12:00:00Z",
+        fields: { title: "Future game", platforms: "PC" },
+        quote: { name: "Future game", status: "upcoming", price: null, regular: null, currency: null, discount: 0 },
+      },
+    }),
+  );
+  await page.route("**/api/records", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const input = route.request().postDataJSON() as JournalEntry;
+    state.recordWrites.push(input);
+    const suffix = String(state.recordWrites.length).padStart(12, "0");
+    const record = {
+      ...emptyRecord,
+      ...input,
+      id: "20000000-0000-4000-8000-" + suffix,
+      gameId: "30000000-0000-4000-8000-" + suffix,
+      updated_at: "2026-12-14T12:00:00Z",
+    };
+    state.records.push(record);
+    return route.fulfill({ json: { id: record.id, gameId: record.gameId, record } });
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("./?tab=library&year=all");
+  await page.getByRole("button", { name: "Abrir cuaderno" }).click();
+  const notes = notebook(page).getByRole("textbox", { name: "Notas" });
+  await expect(notes).toHaveValue("Future game\nUnlisted game");
+  const openSearch = page.getByRole("button", { name: "Buscar en todos mis juegos", exact: true });
+  const query = page.getByRole("searchbox", { name: "Buscar en todos mis juegos", exact: true });
+  const start = page.getByRole("dialog", { name: "¿Cómo querés cargar el juego?" });
+  const editor = page.getByRole("dialog", { name: "Agregar un juego" });
+  const title = editor.getByLabel("Nombre del juego", { exact: true });
+
+  await openSearch.click();
+  await query.fill("Future game");
+  await page.screenshot({ path: join(tmpdir(), "notes-stores-link.png"), animations: "disabled" });
+  await page.getByRole("button", { name: /Buscar «Future game» en Steam o Nintendo/ }).click();
+  await expect(start.getByRole("button", { name: /Future game/ })).toBeVisible();
+  await expect(notes).toBeVisible();
+  await page.screenshot({ path: join(tmpdir(), "notes-stores.png"), animations: "disabled" });
+  await start.getByRole("button", { name: /Future game/ }).click();
+  await expect(title).toHaveValue("Future game");
+  await editor.getByRole("button", { name: "Guardar entrada" }).click();
+  await expect(editor).toHaveCount(0);
+
+  // Enter goes straight to the stores when the journal has no match.
+  await openSearch.click();
+  await query.fill("Unlisted game");
+  await query.press("Enter");
+  await expect(start.getByText("No encontramos juegos con ese título.")).toBeVisible();
+  await start.getByRole("button", { name: "Completar manualmente" }).click();
+  await expect(title).toHaveValue("Unlisted game");
+  await editor.getByRole("button", { name: "Guardar entrada" }).click();
+  await expect(editor).toHaveCount(0);
+
+  expect(searches).toEqual(["steam:Future game", "steam:Unlisted game"]);
+  expect(state.recordWrites.map(({ title, status }) => [title, status])).toEqual([
+    ["Future game", "upcoming"],
+    ["Unlisted game", "wishlist"],
+  ]);
+  await expect(notes).toHaveValue("Future game\nUnlisted game");
 });

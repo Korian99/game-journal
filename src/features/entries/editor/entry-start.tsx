@@ -69,7 +69,13 @@ export function EntryStart({
     <div className="modal-body entry-start">
       {step === "choose" ? (
         <>
-          {!editing && <StoreSearch online={online} onLoaded={onLoaded} />}
+          {!editing && (
+            <StoreSearch
+              online={online}
+              onLoaded={onLoaded}
+              initialQuery={initialQuery}
+            />
+          )}
           <div className="entry-start-options">
             <button
               className="entry-start-option"
@@ -79,7 +85,11 @@ export function EntryStart({
               <PenLine size={22} />
               <span>
                 <strong>Completar manualmente</strong>
-                <small>Empezar con el formulario vacío</small>
+                <small>
+                  {initialQuery
+                    ? "Empezar solo con el nombre"
+                    : "Empezar con el formulario vacío"}
+                </small>
               </span>
               <ArrowRight size={18} />
             </button>

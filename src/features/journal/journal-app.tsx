@@ -260,6 +260,10 @@ export function JournalApp({
   function addEntry() {
     openEntry({ ...emptyRecord, status: "wishlist" });
   }
+  /** Opens the store search with a title that was typed elsewhere. */
+  function addEntryTitled(title: string) {
+    openEntry({ ...emptyRecord, status: "wishlist", title });
+  }
   function openLibraryListEntry(entry: JournalEntry, navigate = false) {
     if (inlineEditing.dirty || inlineEditing.saving || busy || savingEntry) {
       setNotice("Guardá o cancelá la edición actual antes de abrir otra.");
@@ -775,6 +779,7 @@ export function JournalApp({
             canOpen={() => detailNavigationGuard.current()}
             currentGame={gameColor ? { showing: !topbarSearch, onToggle: toggleTopbarSearch } : undefined}
             onRetry={() => void reloadRecords()}
+            onAdd={addEntryTitled}
             onChoose={async (entry, decision) => {
               if (!entry.id || !getRecord(entry.id)) {
                 setNotice("La partida ya no está disponible.");

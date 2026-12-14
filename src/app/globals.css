@@ -3009,6 +3009,9 @@ tbody.game-entry-group + tbody.game-entry-group > tr:first-child > td {
   line-height: 1.5;
   color: var(--muted);
 }
+.global-search-result.global-search-add > svg {
+  margin-left: 0;
+}
 .global-search-decision {
   padding: 20px 0 4px;
 }

@@ -43,7 +43,7 @@ export function GlobalSearchDialog({
   function buttons() {
     return Array.from(
       resultList.current?.querySelectorAll<HTMLButtonElement>(
-        "[data-search-result]",
+        "[data-search-result], [data-search-add]",
       ) ?? [],
     );
   }

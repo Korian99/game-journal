@@ -19,6 +19,7 @@ export function GlobalSearch({
   canOpen,
   currentGame,
   onChoose,
+  onAdd,
   onRetry,
 }: {
   records: JournalEntry[];
@@ -35,6 +36,7 @@ export function GlobalSearch({
     entry: JournalEntry,
     decision?: SearchDecision,
   ) => Promise<boolean>;
+  onAdd: (title: string) => void;
   onRetry: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -56,6 +58,8 @@ export function GlobalSearch({
     remaining -= entries.length;
     return entries.length ? [{ ...group, entries }] : [];
   });
+  // The store search accepts 2 to 100 characters.
+  const storeQuery = query.trim().slice(0, 100).trim();
   function show() {
     if (blocked || !canOpen()) return;
     setQuery("");
@@ -197,6 +201,12 @@ export function GlobalSearch({
             moreCount: total - limit,
             disabled: working || blocked,
             onChoose: (entry) => void choose(entry),
+            storeQuery,
+            online,
+            onAdd: () => {
+              close();
+              onAdd(storeQuery);
+            },
             onShowMore: () => setLimit((value) => value + 30),
           }}
         />
