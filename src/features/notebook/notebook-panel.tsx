@@ -3,20 +3,27 @@
 import { apiRequest } from "@/lib/api-client";
 import { notebookSchema } from "./notebook";
 import { BookOpen } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "@/components/ui/dialog";
 import { SidePanel, sidePanelQuery } from "@/components/ui/side-panel";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { normalizedTitle } from "@/lib/journal/duplicates";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { NotebookForm, notebookFormMessages } from "./notebook-form";
-import { notebookReminderMessages } from "./notebook-game-reminder-picker";
+import { notebookGameMessages } from "./notebook-game-notes";
+import { readNoteLines } from "./note-lines";
 
 export function Notebook({
   records,
-  onAppendToGame,
+  searchDisabled,
+  onSearchGame,
+  onSaveReminder,
 }: {
   records: JournalEntry[];
-  onAppendToGame: (id: string, text: string) => Promise<void>;
+  searchDisabled: boolean;
+  onSearchGame: (title: string) => void;
+  /** Rejects when the saved reminder is no longer `previous`. */
+  onSaveReminder: (id: string, reminder: string, previous: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const beside = useMediaQuery(sidePanelQuery);
@@ -29,6 +36,10 @@ export function Notebook({
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [gameId, setGameId] = useState("");
+  // Unsaved reminders by game, with the saved text each one started from.
+  const [gameDrafts, setGameDrafts] = useState<
+    Record<string, { text: string; base: string }>
+  >({});
   const draft = useRef(false);
   const loadInFlight = useRef(false);
   const saveInFlight = useRef(false);
@@ -36,6 +47,19 @@ export function Notebook({
     (record) => record.status === "playing" && record.id && record.updated_at,
   );
   const game = playing.find((record) => record.id === gameId);
+  const savedReminder = game?.reminder ?? "";
+  const gameDraft = gameDrafts[gameId];
+  const gameText = gameDraft?.text ?? savedReminder;
+  const changedElsewhere =
+    !!gameDraft && gameDraft.base !== savedReminder && gameDraft.text !== savedReminder;
+  const journalTitles = useMemo(
+    () => new Set(records.map((record) => normalizedTitle(record.title))),
+    [records],
+  );
+  const lines = useMemo(
+    () => readNoteLines(content, journalTitles),
+    [content, journalTitles],
+  );
   const disabled = loading || saving !== null || loadError || !loaded;
 
   useEffect(() => {
@@ -74,7 +98,6 @@ export function Notebook({
   }
 
   function openNotebook() {
-    setGameId("");
     setOpen(true);
     if (!draft.current) void load();
   }
@@ -118,21 +141,36 @@ export function Notebook({
     }
   }
 
-  async function addToGame() {
-    if (saveInFlight.current || disabled || !game?.id || !content.trim()) return;
+  function editReminder(text: string) {
+    setGameDrafts((drafts) => ({
+      ...drafts,
+      [gameId]: { text, base: drafts[gameId]?.base ?? savedReminder },
+    }));
+    setError("");
+    setSaved("");
+  }
+
+  function dropGameDraft(id: string) {
+    setGameDrafts((drafts) =>
+      Object.fromEntries(Object.entries(drafts).filter(([key]) => key !== id)),
+    );
+  }
+
+  async function saveReminder() {
+    if (saveInFlight.current || disabled || !game?.id || !gameDraft) return;
     saveInFlight.current = true;
     setSaving("game");
     setSaved("");
     setError("");
     try {
-      await onAppendToGame(game.id, content);
-      setGameId("");
-      setSaved(notebookReminderMessages.saved(game.title));
+      await onSaveReminder(game.id, gameDraft.text, gameDraft.base);
+      dropGameDraft(game.id);
+      setSaved(notebookGameMessages.saved(game.title));
     } catch (failure) {
       setError(
         failure instanceof Error
           ? failure.message
-          : notebookReminderMessages.saveError,
+          : notebookGameMessages.saveError,
       );
     } finally {
       saveInFlight.current = false;
@@ -142,31 +180,53 @@ export function Notebook({
 
   const form = (
     <NotebookForm
-      content={content}
+      notes={{
+        content,
+        lines,
+        searchDisabled,
+        onSearchGame,
+        onContentChange: (value) => {
+          draft.current = true;
+          setContent(value);
+          setError("");
+          setSaved("");
+        },
+      }}
       disabled={disabled}
       saving={saving === "notebook"}
       loadError={loadError}
       error={error}
       saved={saved}
-      onContentChange={(value) => {
-        draft.current = true;
-        setContent(value);
-        setError("");
-        setSaved("");
-      }}
       onRetry={() => void load()}
       onSave={() => void save()}
-      reminder={{
+      game={{
         games: playing,
         selectedId: game?.id ?? "",
-        canAppend: !!game && !!content.trim(),
-        appending: saving === "game",
+        text: gameText,
+        changedElsewhere: changedElsewhere ? savedReminder : null,
+        canSave: !!gameDraft && gameDraft.text !== savedReminder && !changedElsewhere,
+        canInsert: !!content.trim(),
+        saving: saving === "game",
         onSelect: (id) => {
           setGameId(id);
           setError("");
           setSaved("");
         },
-        onAppend: () => void addToGame(),
+        onTextChange: editReminder,
+        onInsertNotes: () =>
+          editReminder(gameText ? `${gameText}\n\n${content}` : content),
+        onUseSaved: () => {
+          dropGameDraft(gameId);
+          setError("");
+        },
+        onKeepMine: () => {
+          setGameDrafts((drafts) => ({
+            ...drafts,
+            [gameId]: { text: gameText, base: savedReminder },
+          }));
+          setError("");
+        },
+        onSave: () => void saveReminder(),
       }}
     />
   );

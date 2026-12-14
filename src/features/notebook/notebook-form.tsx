@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
-import { NotebookGameReminderPicker } from "./notebook-game-reminder-picker";
+import { NotebookGameNotes } from "./notebook-game-notes";
+import { NotebookNotesEditor } from "./notebook-notes-editor";
 
 export const notebookFormMessages = {
   saved: "Guardado",
@@ -8,50 +9,33 @@ export const notebookFormMessages = {
 };
 
 export function NotebookForm({
-  content,
+  notes,
   disabled,
   saving,
   loadError,
   error,
   saved,
-  reminder,
-  onContentChange,
+  game,
   onRetry,
   onSave,
 }: {
-  content: string;
+  notes: Omit<ComponentProps<typeof NotebookNotesEditor>, "disabled">;
   disabled: boolean;
   saving: boolean;
   loadError: boolean;
   error: string;
   saved: string;
-  reminder: Omit<ComponentProps<typeof NotebookGameReminderPicker>, "disabled">;
-  onContentChange: (value: string) => void;
+  game: Omit<ComponentProps<typeof NotebookGameNotes>, "disabled">;
   onRetry: () => void;
   onSave: () => void;
 }) {
   return (
     <div className="modal-body notebook-modal-body">
-      <label className="notebook-notes-label" htmlFor="notebook-notes">
-        Notas
-      </label>
-      <textarea
-        id="notebook-notes"
-        aria-label="Notas"
-        maxLength={100000}
-        value={content}
-        disabled={disabled}
-        onChange={(event) => onContentChange(event.target.value)}
-      />
-      <NotebookGameReminderPicker {...reminder} disabled={disabled} />
+      <NotebookNotesEditor {...notes} disabled={disabled} />
+      <NotebookGameNotes {...game} disabled={disabled} />
       {error && (
         <p className="notebook-message" role="alert">
           {error}
-        </p>
-      )}
-      {saved && (
-        <p className="notebook-message notebook-saved" role="status">
-          {saved}
         </p>
       )}
       {loadError && (
@@ -60,8 +44,14 @@ export function NotebookForm({
         </button>
       )}
       <div className="notebook-save-row">
+        {saved && (
+          <p className="notebook-message notebook-saved" role="status">
+            {saved}
+          </p>
+        )}
         <button className="primary" disabled={disabled} onClick={onSave}>
-          {saving ? "Guardando…" : "Guardar"}
+          {/* Two texts can be unsaved: say which one this button saves. */}
+          {saving ? "Guardando…" : game.canSave ? "Guardar cuaderno" : "Guardar"}
         </button>
       </div>
     </div>

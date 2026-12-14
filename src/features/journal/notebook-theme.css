@@ -520,64 +520,219 @@ body:has(> .side-panel) .notebook-app .main {
   margin-right: var(--side-panel-width);
 }
 
-body:has(.notebook-app) .side-panel > .notebook-modal-body {
-  flex: 1;
-  align-content: start;
+.modal-content:has(> .notebook-modal-body) {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-content:not(.side-panel):has(> .notebook-modal-body) {
+  height: 90dvh;
 }
 
 body:has(.notebook-app) .notebook-modal-body {
-  display: grid;
-  gap: 12px;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
 }
 
-body:has(.notebook-app) .notebook-notes-label {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
+.notebook-page {
+  min-height: 120px;
+  flex: 1 1 0;
+  overflow-y: auto;
+}
+
+.notebook-page-lines {
+  --line-height: 36px;
+  display: grid;
+  min-height: 100%;
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--line-height) - 1px),
+    color-mix(in srgb, var(--line) 60%, transparent) calc(var(--line-height) - 1px) var(--line-height)
+  );
+}
+
+.notebook-page-lines > * {
+  min-width: 0;
+  grid-area: 1 / 1;
+}
+
+.notebook-page-lines > *,
+.notebook-page-lines > #notebook-notes {
+  font: 16px/var(--line-height) var(--font-body);
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
 }
 
 body:has(.notebook-app) #notebook-notes {
   width: 100%;
-  min-height: min(44dvh, 440px);
-  resize: vertical;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--raised);
+  height: 100%;
+  margin: 0;
+  padding: 0 52px 0 22px;
+  overflow: hidden;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   color: var(--text);
-  font: 16px/1.6 var(--font-body);
 }
 
-body:has(.notebook-app) .notebook-notes-label + #notebook-notes:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.notebook-page:has(#notebook-notes:focus-visible) {
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+body:has(.notebook-app) #notebook-notes:focus-visible {
+  outline: 0;
+}
+
+.notebook-line-actions {
+  padding: 0 8px 36px 22px;
+  pointer-events: none;
+}
+
+.notebook-line-actions > div {
+  display: flex;
+}
+
+.notebook-line-actions > div > span:first-child {
+  max-width: calc(100% - 44px);
+  flex: none;
+  visibility: hidden;
+}
+
+.notebook-line-actions button {
+  display: grid;
+  width: 44px;
+  height: var(--line-height);
+  min-height: 0;
+  flex: none;
+  place-items: center;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  pointer-events: auto;
+}
+
+.notebook-line-known {
+  display: flex;
+  height: var(--line-height);
+  min-width: 44px;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  padding-inline-end: 14px;
+  color: var(--muted);
+  container-type: inline-size;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@container (max-width: 92px) {
+  .notebook-line-known > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.notebook-modal-body > :not(.notebook-page) {
+  flex: none;
+  margin: 0;
+  padding: 10px 22px;
+  border-top: 1px solid var(--line);
 }
 
 body:has(.notebook-app) .notebook-save-row {
   display: flex;
+  min-height: 64px;
+  align-items: center;
   justify-content: flex-end;
+  gap: 12px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
 
-.notebook-game-note {
-  display: grid;
+.notebook-game-note > summary {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
   gap: 6px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
 }
 
-.notebook-game-controls {
+.notebook-game-note > summary::-webkit-details-marker {
+  display: none;
+}
+
+.notebook-game-note[open] > summary > svg {
+  transform: rotate(90deg);
+}
+
+.notebook-game-fields {
+  display: grid;
+  max-height: 48dvh;
+  gap: 8px;
+  padding: 6px 2px;
+  overflow-y: auto;
+}
+
+.notebook-game-fields :is(select, textarea) {
+  min-height: 44px;
+  margin: 0;
+  background: var(--raised);
+}
+
+.notebook-game-fields textarea {
+  height: 22dvh;
+  min-height: 110px;
+  resize: vertical;
+  font: 16px/1.5 var(--font-body);
+}
+
+.notebook-game-controls,
+.notebook-game-changed {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.notebook-game-controls select {
-  flex: 1 1 160px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--text);
+.notebook-game-changed > * {
+  margin: 0;
+}
+
+.notebook-game-changed > :is(p, blockquote) {
+  flex-basis: 100%;
+}
+
+.notebook-game-changed blockquote {
+  max-height: 120px;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--line);
+  color: var(--muted);
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 760px) {
+  body:has(.notebook-app) .modal-content:has(> .notebook-modal-body) {
+    inset: 0;
+    width: auto;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
 }
 
 body:has(.notebook-app) .notebook-message {

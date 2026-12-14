@@ -176,7 +176,7 @@ test("the notebook opens beside notifications and persists exact plain text", as
   );
   await topbarButtons.nth(0).click();
   const dialog = notebook(page);
-  const notes = dialog.getByRole("textbox", { name: "Notas" });
+  const notes = dialog.getByRole("textbox", { name: "Notas", exact: true });
   await expect(notes).toHaveValue("Previous notebook note");
   await page.screenshot({
     path: join(tmpdir(), "notebook-modal-desktop.png"),
@@ -192,13 +192,13 @@ test("the notebook opens beside notifications and persists exact plain text", as
   await dialog.getByRole("button", { name: "Cerrar" }).click();
 
   await topbarButtons.nth(0).click();
-  await expect(dialog.getByRole("textbox", { name: "Notas" })).toHaveValue(
+  await expect(dialog.getByRole("textbox", { name: "Notas", exact: true })).toHaveValue(
     exactText,
   );
   await dialog.getByRole("button", { name: "Cerrar" }).click();
   await page.reload();
   await topbarButtons.nth(0).click();
-  await expect(dialog.getByRole("textbox", { name: "Notas" })).toHaveValue(
+  await expect(dialog.getByRole("textbox", { name: "Notas", exact: true })).toHaveValue(
     exactText,
   );
 
@@ -208,7 +208,7 @@ test("the notebook opens beside notifications and persists exact plain text", as
     .locator(".topbar-right")
     .getByRole("button", { name: "Abrir cuaderno" })
     .click();
-  await expect(page.getByRole("textbox", { name: "Notas" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Notas", exact: true })).toHaveValue(
     exactText,
   );
   await page.screenshot({
@@ -224,7 +224,7 @@ test("save failures keep the draft available for retry", async ({ page }) => {
   await page.goto("./?tab=journal");
   await page.getByRole("button", { name: "Abrir cuaderno" }).click();
   const dialog = notebook(page);
-  const notes = dialog.getByRole("textbox", { name: "Notas" });
+  const notes = dialog.getByRole("textbox", { name: "Notas", exact: true });
   await expect(notes).toHaveValue("");
   await notes.fill("keep this unsaved draft");
   await dialog.getByRole("button", { name: "Guardar", exact: true }).click();
@@ -246,7 +246,7 @@ test("failed initial loading blocks blank saves and can be retried", async ({
   await page.goto("./?tab=statistics");
   await page.getByRole("button", { name: "Abrir cuaderno" }).click();
   const dialog = notebook(page);
-  const notes = dialog.getByRole("textbox", { name: "Notas" });
+  const notes = dialog.getByRole("textbox", { name: "Notas", exact: true });
   await expect(dialog.getByRole("alert")).toBeVisible();
   await expect(notes).toBeDisabled();
   await expect(
@@ -270,17 +270,18 @@ test("shows how to add a game note when no games are in progress", async ({
   await page.getByRole("button", { name: "Abrir cuaderno" }).click();
 
   const dialog = notebook(page);
+  await dialog.getByText("Notas de un juego en curso").click();
   await expect(
     dialog.getByText("Acá aparecen los juegos marcados como Jugando."),
   ).toBeVisible();
   await expect(
     dialog.getByRole("combobox", { name: "Juego en curso" }),
   ).toBeDisabled();
-  const notes = dialog.getByRole("textbox", { name: "Notas" });
+  const notes = dialog.getByRole("textbox", { name: "Notas", exact: true });
   await notes.fill("General notebook note");
   await expect(
-    dialog.getByRole("button", { name: "Agregar al recordatorio" }),
-  ).toBeDisabled();
+    dialog.getByRole("textbox", { name: "Recordatorio del juego" }),
+  ).toHaveCount(0);
   await dialog.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(dialog.getByRole("status")).toHaveText("Guardado");
   expect(state.content).toBe("General notebook note");
@@ -288,11 +289,10 @@ test("shows how to add a game note when no games are in progress", async ({
 });
 
 for (const width of [1280, 390]) {
-  test(`adds a notebook note to a game in progress at ${width}px`, async ({
+  test(`reads and edits the reminder of a game in progress at ${width}px`, async ({
     page,
   }) => {
-    const conflict = width === 1280;
-    const state = await mockApp(page);
+    const state = await mockApp(page, "New note");
     const currentGame: JournalEntry = {
       ...emptyRecord,
       id: "20000000-0000-4000-8000-000000000001",
@@ -300,7 +300,7 @@ for (const width of [1280, 390]) {
       title: "Current game",
       status: "playing",
       review_details: "Previous game comment",
-      reminder: "Previous game reminder",
+      reminder: "Find the key",
       updated_at: "2026-11-11T10:00:00Z",
     };
     state.records = [
@@ -309,86 +309,178 @@ for (const width of [1280, 390]) {
         ...currentGame,
         id: "20000000-0000-4000-8000-000000000002",
         gameId: "30000000-0000-4000-8000-000000000002",
+        title: "Other game",
+        reminder: "",
+      },
+      {
+        ...currentGame,
+        id: "20000000-0000-4000-8000-000000000003",
+        gameId: "30000000-0000-4000-8000-000000000003",
         title: "Finished game",
         status: "completed",
       },
     ];
-    if (!conflict) state.recordFailures = 1;
     await page.setViewportSize({ width, height: 844 });
     await page.goto("./?tab=library&year=all");
     await page.getByRole("button", { name: "Abrir cuaderno" }).click();
-
     const dialog = notebook(page);
-    const notes = dialog.getByRole("textbox", { name: "Notas" });
     const games = dialog.getByRole("combobox", { name: "Juego en curso" });
-    const add = dialog.getByRole("button", { name: "Agregar al recordatorio" });
-    const text = "New note\nSecond line";
-
-    await expect(notes).toHaveValue("Previous notebook note");
-    await notes.fill(text);
+    const reminder = dialog.getByRole("textbox", { name: "Recordatorio del juego" });
+    const save = dialog.getByRole("button", { name: "Guardar recordatorio" });
+    await dialog.getByText("Notas de un juego en curso").click();
     await expect(games.getByRole("option")).toHaveText([
       "Elegí un juego",
       "Current game",
+      "Other game",
     ]);
-    await expect(add).toBeDisabled();
     await games.selectOption({ label: "Current game" });
+    await expect(reminder).toHaveValue("Find the key");
+    await expect(save).toBeDisabled();
 
-    if (conflict) {
-      const oversized = "x".repeat(5_000);
-      await notes.fill(oversized);
-      await add.click();
-      await expect(dialog.getByRole("alert")).toHaveText(
-        "El recordatorio admite hasta 5.000 caracteres. Acortá el texto.",
-      );
-      await expect(notes).toHaveValue(oversized);
-      expect(state.recordWrites).toHaveLength(0);
-      await notes.fill(text);
+    // Each game keeps its own unsaved text, also after closing the notebook.
+    await expect(dialog.getByRole("button", { name: "Guardar", exact: true })).toBeVisible();
+    await reminder.fill("Key found");
+    await expect(dialog.getByRole("button", { name: "Guardar cuaderno" })).toBeVisible();
+    await games.selectOption({ label: "Other game" });
+    await expect(reminder).toHaveValue("");
+    await games.selectOption({ label: "Current game" });
+    await dialog.getByRole("button", { name: "Cerrar" }).click();
+    await page.getByRole("button", { name: "Abrir cuaderno" }).click();
+    await dialog.getByText("Notas de un juego en curso").click();
+    await expect(reminder).toHaveValue("Key found");
 
-      state.records[0] = {
-        ...currentGame,
-        reminder: `${currentGame.reminder}\n\nConcurrently added reminder`,
-        updated_at: "2026-11-11T10:01:00Z",
-      };
-    }
-    const current = state.records[0];
-    await add.click();
-
+    await dialog.getByRole("button", { name: "Sumar mis notas" }).click();
+    await expect(reminder).toHaveValue("Key found\n\nNew note");
+    await page.screenshot({ path: join(tmpdir(), `notebook-reminder-${width}.png`), animations: "disabled" });
+    await reminder.fill("x".repeat(5_001));
+    await save.click();
     await expect(dialog.getByRole("alert")).toHaveText(
-      conflict
-        ? "La partida cambió. Revisá la selección y volvé a intentarlo."
-        : "No se pudo guardar el juego.",
+      "El recordatorio admite hasta 5.000 caracteres. Acortá el texto.",
     );
-    await expect(notes).toHaveValue(text);
-    expect(state.recordWrites).toHaveLength(1);
-    await add.click();
+    expect(state.recordWrites).toHaveLength(0);
 
-    await expect(dialog.getByRole("status")).toHaveText(
-      "Nota agregada al recordatorio de Current game.",
-    );
-    await expect(notes).toHaveValue(text);
-    await expect(add).toBeDisabled();
-    expect(state.records[0].reminder).toBe(`${current.reminder}\n\n${text}`);
-    expect(state.records[0].review_details).toBe(currentGame.review_details);
-    expect(state.recordWrites).toHaveLength(2);
-    expect(state.recordWrites[0]).toMatchObject({
-      updated_at: currentGame.updated_at,
-    });
-    expect(state.recordWrites[1]).toMatchObject({
-      id: currentGame.id,
-      updated_at: current.updated_at,
+    await reminder.fill("Key found, go north");
+    state.recordFailures = 1;
+    await save.click();
+    await expect(dialog.getByRole("alert")).toHaveText("No se pudo guardar el juego.");
+    await expect(reminder).toHaveValue("Key found, go north");
+    await save.click();
+    await expect(dialog.getByRole("status")).toHaveText("Recordatorio de Current game guardado.");
+    await expect(save).toBeDisabled();
+    expect(state.records[0]).toMatchObject({
+      reminder: "Key found, go north",
+      review_details: "Previous game comment",
     });
     expect(state.writes).toHaveLength(0);
+    await expect(dialog.getByRole("textbox", { name: "Notas", exact: true })).toHaveValue("New note");
 
-    await dialog.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect(dialog.getByRole("status")).toHaveText("Guardado");
-    expect(state.content).toBe(text);
-    if (conflict) {
-      await dialog.getByRole("button", { name: "Cerrar" }).click();
-      await openFullGame(page, currentGame.title);
-      await expect(
-        page.getByRole("region", { name: "Recordatorio para la próxima partida" }),
-      ).toContainText("Concurrently added reminder New note Second line");
+    if (width < 1100) return;
+    await dialog.getByRole("button", { name: "Cerrar" }).click();
+    await openFullGame(page, currentGame.title);
+    await expect(
+      page.getByRole("region", { name: "Recordatorio para la próxima partida" }),
+    ).toContainText("Key found, go north");
+  });
+}
+
+for (const keep of ["mine", "saved"] as const) {
+  test(`a reminder changed elsewhere is never overwritten silently (${keep})`, async ({ page }) => {
+    const state = await mockApp(page, "");
+    const game: JournalEntry = {
+      ...emptyRecord,
+      id: "20000000-0000-4000-8000-000000000001",
+      gameId: "30000000-0000-4000-8000-000000000001",
+      title: "Current game",
+      status: "playing",
+      reminder: "Old",
+      updated_at: "2026-11-11T10:00:00Z",
+    };
+    state.records = [game];
+    await page.goto("./?tab=library&year=all");
+    await page.getByRole("button", { name: "Abrir cuaderno" }).click();
+    const dialog = notebook(page);
+    const reminder = dialog.getByRole("textbox", { name: "Recordatorio del juego" });
+    const save = dialog.getByRole("button", { name: "Guardar recordatorio" });
+    await dialog.getByText("Notas de un juego en curso").click();
+    await dialog.getByRole("combobox", { name: "Juego en curso" }).selectOption({ label: "Current game" });
+    await reminder.fill("Mine");
+    state.records[0] = { ...game, reminder: "Written on the phone", updated_at: "2026-11-11T10:01:00Z" };
+    await save.click();
+    await expect(dialog.getByText("Written on the phone")).toBeVisible();
+    await expect(reminder).toHaveValue("Mine");
+    await expect(save).toBeDisabled();
+    expect(state.records[0].reminder).toBe("Written on the phone");
+
+    if (keep === "saved") {
+      await dialog.getByRole("button", { name: "Usar el guardado" }).click();
+      await expect(reminder).toHaveValue("Written on the phone");
+      await expect(save).toBeDisabled();
+      return;
     }
+    await dialog.getByRole("button", { name: "Seguir con el mío" }).click();
+    await save.click();
+    await expect(dialog.getByRole("status")).toHaveText("Recordatorio de Current game guardado.");
+    expect(state.records[0].reminder).toBe("Mine");
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`each line searches its game in the stores at ${width}px`, async ({ page }) => {
+    const long = "A very long game name that wraps to a second line in the notebook: Definitive Edition";
+    const content = `Known game\n\nFuture game - verano?\n${long}\nLast game (coop)`;
+    const state = await mockApp(page, content);
+    state.records = [{
+      ...emptyRecord,
+      id: "20000000-0000-4000-8000-000000000001",
+      gameId: "30000000-0000-4000-8000-000000000001",
+      title: "Known Game",
+      updated_at: "2026-11-11T10:00:00Z",
+    }];
+    const searches: (string | null)[] = [];
+    await page.route("**/api/store-search?**", (route) => {
+      searches.push(new URL(route.request().url()).searchParams.get("q"));
+      return route.fulfill({ json: { results: [] } });
+    });
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("./?tab=library&year=all");
+    await page.getByRole("button", { name: "Abrir cuaderno" }).click();
+    const dialog = notebook(page);
+    const notes = dialog.getByRole("textbox", { name: "Notas", exact: true });
+    const search = dialog.getByRole("button", { name: /en Steam o Nintendo/ });
+    await expect(search).toHaveCount(3);
+    await expect(dialog.getByTitle("En tu diario")).toHaveCount(1);
+    await page.screenshot({ path: join(tmpdir(), `notebook-lines-${width}.png`), animations: "disabled" });
+
+    // The invisible copy of the text wraps exactly like the notes.
+    const heights = await notes.evaluate((node: HTMLTextAreaElement) => {
+      const lines = document.querySelector<HTMLElement>(".notebook-line-actions")!;
+      const copy = lines.lastElementChild!.getBoundingClientRect().bottom - lines.getBoundingClientRect().top;
+      node.style.height = "0";
+      const written = node.scrollHeight;
+      node.style.height = "";
+      return { copy, written };
+    });
+    expect(heights.copy).toBe(heights.written);
+    expect(heights.written).toBeGreaterThan(36 * 5);
+
+    // Tab goes from the notes to the button of the current line only.
+    await notes.focus();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("button", { name: /«Last game»/ })).toBeFocused();
+
+    await dialog.getByRole("button", { name: "Buscar «Future game» en Steam o Nintendo" }).click();
+    const start = page.getByRole("dialog", { name: "¿Cómo querés cargar el juego?" });
+    await expect(start.getByText("No encontramos juegos con ese título.")).toBeVisible();
+    expect(searches).toEqual(["Future game"]);
+    if (width >= 1100) {
+      await expect(search.first()).toBeDisabled();
+      await notes.fill(`${content}\nTyped meanwhile`);
+    }
+    await start.getByRole("button", { name: "Cerrar" }).click();
+    await expect(start).toHaveCount(0);
+    await expect(search.first()).toBeEnabled();
+    await expect(notes).toHaveValue(width >= 1100 ? `${content}\nTyped meanwhile` : content);
   });
 }
 
@@ -408,7 +500,7 @@ test("on desktop the notebook sits beside a page that stays usable", async ({ pa
   const trigger = page.getByRole("button", { name: "Abrir cuaderno" });
   await trigger.click();
   const panel = page.getByRole("complementary", { name: "Cuaderno" });
-  const notes = panel.getByRole("textbox", { name: "Notas" });
+  const notes = panel.getByRole("textbox", { name: "Notas", exact: true });
   await expect(notes).toHaveValue("Previous notebook note");
   await expect(page.locator(".modal-overlay")).toHaveCount(0);
   const box = (await panel.boundingBox())!;
@@ -451,13 +543,13 @@ test("below desktop width the notebook stays a modal and keeps its draft when re
   await page.goto("./?tab=library");
   await page.getByRole("button", { name: "Abrir cuaderno" }).click();
   const dialog = page.getByRole("dialog", { name: "Cuaderno" });
-  const notes = dialog.getByRole("textbox", { name: "Notas" });
+  const notes = dialog.getByRole("textbox", { name: "Notas", exact: true });
   await expect(page.locator(".modal-overlay")).toBeVisible();
   await expect(notes).toHaveValue("Previous notebook note");
   await notes.fill("Draft");
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("complementary", { name: "Cuaderno" }).getByRole("textbox", { name: "Notas" })).toHaveValue("Draft");
+  await expect(page.getByRole("complementary", { name: "Cuaderno" }).getByRole("textbox", { name: "Notas", exact: true })).toHaveValue("Draft");
 });
 
 test("a game can be searched and added while the notes stay open beside it", async ({ page }) => {
@@ -466,12 +558,13 @@ test("a game can be searched and added while the notes stay open beside it", asy
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("./?tab=library&year=all");
   const panel = page.getByRole("complementary", { name: "Cuaderno" });
-  const notes = panel.getByRole("textbox", { name: "Notas" });
+  const notes = panel.getByRole("textbox", { name: "Notas", exact: true });
+  const scroller = panel.locator(".notebook-page");
   const scrollNotes = async () => {
-    const before = await notes.evaluate((node) => node.scrollTop);
+    const before = await scroller.evaluate((node) => node.scrollTop);
     await notes.hover();
     await page.mouse.wheel(0, 200);
-    await expect.poll(() => notes.evaluate((node) => node.scrollTop)).toBeGreaterThan(before);
+    await expect.poll(() => scroller.evaluate((node) => node.scrollTop)).toBeGreaterThan(before);
   };
   await page.getByRole("button", { name: "Abrir cuaderno" }).click();
   await expect(notes).toHaveValue(long);
@@ -572,7 +665,7 @@ test("conference games go from the top search to the stores with the notes open"
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("./?tab=library&year=all");
   await page.getByRole("button", { name: "Abrir cuaderno" }).click();
-  const notes = notebook(page).getByRole("textbox", { name: "Notas" });
+  const notes = notebook(page).getByRole("textbox", { name: "Notas", exact: true });
   await expect(notes).toHaveValue("Future game\nUnlisted game");
   const openSearch = page.getByRole("button", { name: "Buscar en todos mis juegos", exact: true });
   const query = page.getByRole("searchbox", { name: "Buscar en todos mis juegos", exact: true });
@@ -583,7 +676,7 @@ test("conference games go from the top search to the stores with the notes open"
   await openSearch.click();
   await query.fill("Future game");
   await page.screenshot({ path: join(tmpdir(), "notes-stores-link.png"), animations: "disabled" });
-  await page.getByRole("button", { name: /Buscar «Future game» en Steam o Nintendo/ }).click();
+  await page.locator("[data-search-add]").click();
   await expect(start.getByRole("button", { name: /Future game/ })).toBeVisible();
   await expect(notes).toBeVisible();
   await page.screenshot({ path: join(tmpdir(), "notes-stores.png"), animations: "disabled" });
