@@ -1,6 +1,20 @@
 "use client";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { sidePanelOpen } from "./side-panel";
+
+let pageBlocks = 0;
+function blockPage() {
+  const page = document.querySelector<HTMLElement>(".notebook-app");
+  pageBlocks++;
+  if (page) page.inert = true;
+  return () => {
+    pageBlocks--;
+    if (page && !pageBlocks) page.inert = false;
+  };
+}
+
 export function Modal({
   open,
   onClose,
@@ -26,10 +40,30 @@ export function Modal({
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
+  // Beside an open side panel, a dialog blocks the page but not the panel.
+  // Decided on opening: changing it later would remount the dialog's content.
+  const [wasOpen, setWasOpen] = useState(open);
+  const [beside, setBeside] = useState(() => open && sidePanelOpen());
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setBeside(sidePanelOpen());
+  }
+  const overlay = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open && beside) return blockPage();
+  }, [open, beside]);
   return (
-    <Dialog.Root open={open} onOpenChange={(v) => !v && onClose()}>
+    <Dialog.Root
+      open={open}
+      modal={!beside}
+      onOpenChange={(v) => !v && onClose()}
+    >
       <Dialog.Portal>
-        <Dialog.Overlay className="modal-overlay" />
+        {beside ? (
+          <div ref={overlay} className="modal-overlay" />
+        ) : (
+          <Dialog.Overlay className="modal-overlay" />
+        )}
         <Dialog.Content
           className={
             "modal-content" +
@@ -41,7 +75,15 @@ export function Modal({
           }
           aria-describedby={undefined}
           onOpenAutoFocus={onOpenAutoFocus}
-          onEscapeKeyDown={onEscapeKeyDown}
+          onEscapeKeyDown={(event) => {
+            if (document.activeElement?.closest(".side-panel"))
+              event.preventDefault();
+            else onEscapeKeyDown?.(event);
+          }}
+          onInteractOutside={(event) => {
+            if (beside && event.target !== overlay.current)
+              event.preventDefault();
+          }}
           onCloseAutoFocus={onCloseAutoFocus}
         >
           <div className="modal-header">

@@ -459,3 +459,72 @@ test("below desktop width the notebook stays a modal and keeps its draft when re
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("complementary", { name: "Cuaderno" }).getByRole("textbox", { name: "Notas" })).toHaveValue("Draft");
 });
+
+test("a game can be searched and added while the notes stay open beside it", async ({ page }) => {
+  const long = Array.from({ length: 80 }, (_, line) => `Line ${line}`).join("\n");
+  const state = await mockApp(page, long);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("./?tab=library&year=all");
+  const panel = page.getByRole("complementary", { name: "Cuaderno" });
+  const notes = panel.getByRole("textbox", { name: "Notas" });
+  const scrollNotes = async () => {
+    const before = await notes.evaluate((node) => node.scrollTop);
+    await notes.hover();
+    await page.mouse.wheel(0, 200);
+    await expect.poll(() => notes.evaluate((node) => node.scrollTop)).toBeGreaterThan(before);
+  };
+  await page.getByRole("button", { name: "Abrir cuaderno" }).click();
+  await expect(notes).toHaveValue(long);
+  const left = (await panel.boundingBox())!.x;
+
+  await page.getByRole("button", { name: "Buscar en todos mis juegos", exact: true }).click();
+  const search = page.getByRole("dialog", { name: "Buscar en todos mis juegos" });
+  const query = search.getByRole("searchbox");
+  await expect(query).toBeFocused();
+  await query.fill("Missing game");
+  await expect(search.getByText("No hay coincidencias.")).toBeVisible();
+  await expect(page.locator(".modal-overlay")).toHaveCount(0);
+  await scrollNotes();
+  await notes.click();
+  await expect(query).toHaveValue("Missing game");
+  const searchBox = (await search.boundingBox())!;
+  expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(left);
+  await page.screenshot({ path: join(tmpdir(), "notes-search.png"), animations: "disabled" });
+
+  await page.getByRole("button", { name: "Agregar juego", exact: true }).click();
+  await expect(search).toHaveCount(0);
+  const start = page.getByRole("dialog", { name: "¿Cómo querés cargar el juego?" });
+  await expect(start).toBeVisible();
+  await start.getByRole("button", { name: /manual/i }).click();
+  const editor = page.getByRole("dialog", { name: "Agregar un juego" });
+  const title = editor.getByLabel("Nombre del juego", { exact: true });
+  await title.fill("Missing game");
+  const editorBox = (await editor.boundingBox())!;
+  expect(editorBox.x + editorBox.width).toBeLessThanOrEqual(left);
+  await scrollNotes();
+  await notes.fill("Typed while adding");
+  await page.screenshot({ path: join(tmpdir(), "notes-add.png"), animations: "disabled" });
+  await expect(page.locator(".notebook-app")).toHaveJSProperty("inert", true);
+
+  // Escape in the notes closes the notes, never the game being added.
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(title).toHaveValue("Missing game");
+  await expect(editor).toBeFocused();
+  await page.keyboard.press("Escape");
+  const discard = page.getByRole("dialog", { name: "Descartar cambios" });
+  await discard.getByRole("button", { name: "Descartar", exact: false }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".notebook-app")).toHaveJSProperty("inert", false);
+  await page.getByRole("button", { name: "Abrir cuaderno" }).click();
+  await expect(notes).toHaveValue("Typed while adding");
+  expect(state.recordWrites).toHaveLength(0);
+
+  await page.getByRole("button", { name: "Agregar juego", exact: true }).click();
+  await start.getByRole("button", { name: "Completar manualmente" }).click();
+  await title.fill("Missing game");
+  await notes.click();
+  await editor.getByRole("button", { name: "Guardar entrada" }).click();
+  await expect.poll(() => state.recordWrites.map((record) => record.title)).toEqual(["Missing game"]);
+  await expect(notes).toHaveValue("Typed while adding");
+});

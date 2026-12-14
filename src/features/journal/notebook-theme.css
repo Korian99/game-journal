@@ -503,8 +503,13 @@ body:has(.notebook-app) .modal-content {
   color: var(--text);
 }
 
+body:has(> .side-panel) {
+  --side-panel-width: 400px;
+}
+
 body:has(.notebook-app) .modal-content.side-panel {
   z-index: 35;
+  right: 0;
   width: 400px;
   border-width: 0 0 0 1px;
   box-shadow: none;
@@ -512,7 +517,7 @@ body:has(.notebook-app) .modal-content.side-panel {
 }
 
 body:has(> .side-panel) .notebook-app .main {
-  margin-right: 400px;
+  margin-right: var(--side-panel-width);
 }
 
 body:has(.notebook-app) .side-panel > .notebook-modal-body {
@@ -1088,7 +1093,8 @@ body:has(.notebook-app) .inline-edit-bar.is-confirmation .inline-bar-actions {
 }
 
 body:has(.notebook-app) .modal-content:has(> .game-theme-dialog) {
-  inset-inline: max(12px, calc((100% - 450px) / 2));
+  --dialog-space: max(12px, calc((100% - var(--side-panel-width, 0px) - 450px) / 2));
+  inset-inline: var(--dialog-space) calc(var(--dialog-space) + var(--side-panel-width, 0px));
 }
 
 .game-theme-dialog {
@@ -1202,7 +1208,8 @@ body:has(.notebook-app) .modal-content:has(> .game-theme-dialog) {
 }
 
 body:has(.notebook-app) .modal-content:has(> .journal-palette-dialog) {
-  inset-inline: max(12px, calc((100% - 600px) / 2));
+  --dialog-space: max(12px, calc((100% - var(--side-panel-width, 0px) - 600px) / 2));
+  inset-inline: var(--dialog-space) calc(var(--dialog-space) + var(--side-panel-width, 0px));
 }
 
 .journal-palette-dialog {

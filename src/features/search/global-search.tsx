@@ -45,7 +45,6 @@ export function GlobalSearch({
   const [failed, setFailed] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  const navigating = useRef(false);
   const groups = useMemo(
     () => searchJournal(records, query, offers),
     [records, query, offers],
@@ -59,18 +58,21 @@ export function GlobalSearch({
   });
   function show() {
     if (blocked || !canOpen()) return;
-    navigating.current = false;
     setQuery("");
     setLimit(30);
     setPending(null);
     setFailed(false);
     setOpen(true);
   }
+  function leave() {
+    if (working) return;
+    setOpen(false);
+    setPending(null);
+  }
   function close() {
-    if (!working) {
-      setOpen(false);
-      setPending(null);
-    }
+    if (working) return;
+    leave();
+    (trigger.current ?? toggle.current)?.focus();
   }
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -108,7 +110,6 @@ export function GlobalSearch({
     setFailed(false);
     try {
       if (await onChoose(entry, decision)) {
-        navigating.current = true;
         setOpen(false);
         setPending(null);
       } else setFailed(true);
@@ -141,8 +142,16 @@ export function GlobalSearch({
           ref={toggle}
           type="button"
           className="global-search-toggle"
-          aria-label={currentGame.showing ? "Mostrar la búsqueda" : "Mostrar el juego en curso"}
-          title={currentGame.showing ? "Mostrar la búsqueda" : "Mostrar el juego en curso"}
+          aria-label={
+            currentGame.showing
+              ? "Mostrar la búsqueda"
+              : "Mostrar el juego en curso"
+          }
+          title={
+            currentGame.showing
+              ? "Mostrar la búsqueda"
+              : "Mostrar el juego en curso"
+          }
           onClick={currentGame.onToggle}
         >
           {currentGame.showing ? (
@@ -152,47 +161,46 @@ export function GlobalSearch({
           )}
         </button>
       )}
-      <GlobalSearchDialog
-        open={open}
-        query={query}
-        working={working}
-        online={online}
-        state={state}
-        onClose={close}
-        onRestoreFocus={() => {
-          if (!navigating.current) (trigger.current ?? toggle.current)?.focus();
-        }}
-        onQueryChange={(value) => {
-          setQuery(value);
-          setLimit(30);
-          setPending(null);
-          setFailed(false);
-        }}
-        onRetry={onRetry}
-        decision={
-          pending
-            ? {
-                title: pending.title,
-                failed,
-                saveError,
-                blocked,
-                onSave: () => void choose(pending, "save"),
-                onDiscard: () => void choose(pending, "discard"),
-                onKeepEditing: close,
-              }
-            : undefined
-        }
-        results={{
-          failed,
-          groupCount: groups.length,
-          total,
-          visible,
-          moreCount: total - limit,
-          disabled: working || blocked,
-          onChoose: (entry) => void choose(entry),
-          onShowMore: () => setLimit((value) => value + 30),
-        }}
-      />
+      {open && (
+        <GlobalSearchDialog
+          query={query}
+          working={working}
+          online={online}
+          state={state}
+          onClose={close}
+          onLeave={leave}
+          onQueryChange={(value) => {
+            setQuery(value);
+            setLimit(30);
+            setPending(null);
+            setFailed(false);
+          }}
+          onRetry={onRetry}
+          decision={
+            pending
+              ? {
+                  title: pending.title,
+                  failed,
+                  saveError,
+                  blocked,
+                  onSave: () => void choose(pending, "save"),
+                  onDiscard: () => void choose(pending, "discard"),
+                  onKeepEditing: close,
+                }
+              : undefined
+          }
+          results={{
+            failed,
+            groupCount: groups.length,
+            total,
+            visible,
+            moreCount: total - limit,
+            disabled: working || blocked,
+            onChoose: (entry) => void choose(entry),
+            onShowMore: () => setLimit((value) => value + 30),
+          }}
+        />
+      )}
     </>
   );
 }
