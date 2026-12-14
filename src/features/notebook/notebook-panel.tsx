@@ -5,6 +5,8 @@ import { notebookSchema } from "./notebook";
 import { BookOpen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/dialog";
+import { SidePanel } from "@/components/ui/side-panel";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { NotebookForm, notebookFormMessages } from "./notebook-form";
 import { notebookReminderMessages } from "./notebook-game-reminder-picker";
@@ -17,6 +19,8 @@ export function Notebook({
   onAppendToGame: (id: string, text: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  const beside = useMediaQuery("(min-width: 1100px)");
+  const trigger = useRef<HTMLButtonElement>(null);
   const [content, setContent] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -75,6 +79,12 @@ export function Notebook({
     if (!draft.current) void load();
   }
 
+  function closeNotebook() {
+    if (saving !== null) return;
+    setOpen(false);
+    if (beside) trigger.current?.focus();
+  }
+
   async function save() {
     if (saveInFlight.current || !loaded || loadError) return;
     saveInFlight.current = true;
@@ -127,51 +137,69 @@ export function Notebook({
     }
   }
 
+  const form = (
+    <NotebookForm
+      content={content}
+      disabled={disabled}
+      saving={saving === "notebook"}
+      loadError={loadError}
+      error={error}
+      saved={saved}
+      onContentChange={(value) => {
+        draft.current = true;
+        setContent(value);
+        setError("");
+        setSaved("");
+      }}
+      onRetry={() => void load()}
+      onSave={() => void save()}
+      reminder={{
+        games: playing,
+        selectedId: game?.id ?? "",
+        canAppend: !!game && !!content.trim(),
+        appending: saving === "game",
+        onSelect: (id) => {
+          setGameId(id);
+          setError("");
+          setSaved("");
+        },
+        onAppend: () => void addToGame(),
+      }}
+    />
+  );
+
   return (
     <>
       <button
+        ref={trigger}
         className="notification-count notebook-trigger"
         aria-label="Abrir cuaderno"
+        aria-expanded={open}
         title="Cuaderno"
-        onClick={openNotebook}
+        onClick={open ? closeNotebook : openNotebook}
       >
         <BookOpen size={17} aria-hidden="true" />
       </button>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Cuaderno"
-        closeDisabled={saving !== null}
-      >
-        <NotebookForm
-          content={content}
-          disabled={disabled}
-          saving={saving === "notebook"}
-          loadError={loadError}
-          error={error}
-          saved={saved}
-          onContentChange={(value) => {
-            draft.current = true;
-            setContent(value);
-            setError("");
-            setSaved("");
-          }}
-          onRetry={() => void load()}
-          onSave={() => void save()}
-          reminder={{
-            games: playing,
-            selectedId: game?.id ?? "",
-            canAppend: !!game && !!content.trim(),
-            appending: saving === "game",
-            onSelect: (id) => {
-              setGameId(id);
-              setError("");
-              setSaved("");
-            },
-            onAppend: () => void addToGame(),
-          }}
-        />
-      </Modal>
+      {beside ? (
+        open && (
+          <SidePanel
+            title="Cuaderno"
+            onClose={closeNotebook}
+            closeDisabled={saving !== null}
+          >
+            {form}
+          </SidePanel>
+        )
+      ) : (
+        <Modal
+          open={open}
+          onClose={closeNotebook}
+          title="Cuaderno"
+          closeDisabled={saving !== null}
+        >
+          {form}
+        </Modal>
+      )}
     </>
   );
 }

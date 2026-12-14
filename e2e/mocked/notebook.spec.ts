@@ -5,6 +5,12 @@ import type { JournalEntry } from "../../src/lib/journal/journal-types";
 import { emptyRecord } from "../../src/lib/types";
 import { openFullGame } from "./open-full-game";
 
+// A side panel on desktop, a dialog on smaller screens.
+const notebook = (page: Page) =>
+  page
+    .getByRole("complementary", { name: "Cuaderno" })
+    .or(page.getByRole("dialog", { name: "Cuaderno" }));
+
 async function mockApp(page: Page, initialContent = "Previous notebook note") {
   const state = {
     content: initialContent,
@@ -143,7 +149,7 @@ test("the header stays visible while scrolling and dialogs open above it", async
     await page
       .getByRole("button", { name: "Abrir cuaderno", exact: true })
       .click();
-    const dialog = page.getByRole("dialog", { name: "Cuaderno" });
+    const dialog = notebook(page);
     await expect(
       dialog.getByRole("textbox", { name: "Notas", exact: true }),
     ).toBeVisible();
@@ -169,7 +175,7 @@ test("the notebook opens beside notifications and persists exact plain text", as
     "Ver notificaciones",
   );
   await topbarButtons.nth(0).click();
-  const dialog = page.getByRole("dialog", { name: "Cuaderno" });
+  const dialog = notebook(page);
   const notes = dialog.getByRole("textbox", { name: "Notas" });
   await expect(notes).toHaveValue("Previous notebook note");
   await page.screenshot({
@@ -196,7 +202,7 @@ test("the notebook opens beside notifications and persists exact plain text", as
     exactText,
   );
 
-  await page.getByRole("button", { name: "Cerrar" }).click();
+  await dialog.getByRole("button", { name: "Cerrar" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page
     .locator(".topbar-right")
@@ -217,7 +223,7 @@ test("save failures keep the draft available for retry", async ({ page }) => {
   state.putFailures = 1;
   await page.goto("./?tab=journal");
   await page.getByRole("button", { name: "Abrir cuaderno" }).click();
-  const dialog = page.getByRole("dialog", { name: "Cuaderno" });
+  const dialog = notebook(page);
   const notes = dialog.getByRole("textbox", { name: "Notas" });
   await expect(notes).toHaveValue("");
   await notes.fill("keep this unsaved draft");
@@ -239,7 +245,7 @@ test("failed initial loading blocks blank saves and can be retried", async ({
   state.getFailures = 1;
   await page.goto("./?tab=statistics");
   await page.getByRole("button", { name: "Abrir cuaderno" }).click();
-  const dialog = page.getByRole("dialog", { name: "Cuaderno" });
+  const dialog = notebook(page);
   const notes = dialog.getByRole("textbox", { name: "Notas" });
   await expect(dialog.getByRole("alert")).toBeVisible();
   await expect(notes).toBeDisabled();
@@ -263,7 +269,7 @@ test("shows how to add a game note when no games are in progress", async ({
   await page.goto("./?tab=library");
   await page.getByRole("button", { name: "Abrir cuaderno" }).click();
 
-  const dialog = page.getByRole("dialog", { name: "Cuaderno" });
+  const dialog = notebook(page);
   await expect(
     dialog.getByText("Acá aparecen los juegos marcados como Jugando."),
   ).toBeVisible();
@@ -312,7 +318,7 @@ for (const width of [1280, 390]) {
     await page.goto("./?tab=library&year=all");
     await page.getByRole("button", { name: "Abrir cuaderno" }).click();
 
-    const dialog = page.getByRole("dialog", { name: "Cuaderno" });
+    const dialog = notebook(page);
     const notes = dialog.getByRole("textbox", { name: "Notas" });
     const games = dialog.getByRole("combobox", { name: "Juego en curso" });
     const add = dialog.getByRole("button", { name: "Agregar al recordatorio" });
@@ -385,3 +391,71 @@ for (const width of [1280, 390]) {
     }
   });
 }
+
+test("on desktop the notebook sits beside a page that stays usable", async ({ page }) => {
+  const state = await mockApp(page);
+  state.records = [{
+    ...emptyRecord,
+    id: "20000000-0000-4000-8000-000000000001",
+    gameId: "30000000-0000-4000-8000-000000000001",
+    title: "Current game",
+    status: "playing",
+    period: "2026",
+    updated_at: "2026-11-11T10:00:00Z",
+  }];
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("./?tab=library&year=all");
+  const trigger = page.getByRole("button", { name: "Abrir cuaderno" });
+  await trigger.click();
+  const panel = page.getByRole("complementary", { name: "Cuaderno" });
+  const notes = panel.getByRole("textbox", { name: "Notas" });
+  await expect(notes).toHaveValue("Previous notebook note");
+  await expect(page.locator(".modal-overlay")).toHaveCount(0);
+  const box = (await panel.boundingBox())!;
+  const main = (await page.locator(".main").boundingBox())!;
+  expect(box.x + box.width).toBe(1280);
+  expect(main.x + main.width).toBeLessThanOrEqual(box.x);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+  await notes.fill("Written while browsing");
+  await page.screenshot({ path: join(tmpdir(), "notebook-panel-list.png"), animations: "disabled" });
+
+  await page.getByRole("button", { name: "Ver detalles de Current game", exact: true }).click();
+  await expect(page.locator(".library-notebook-back")).toBeVisible();
+  await page.screenshot({ path: join(tmpdir(), "notebook-panel-detail.png"), animations: "disabled" });
+  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("button", { name: "Próximos" }).click();
+  await expect(page).toHaveURL(/tab=upcoming/);
+  await page.keyboard.press("Escape");
+  await expect(notes).toHaveValue("Written while browsing");
+
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("dialog", { name: "Buscar en todos mis juegos" });
+  await expect(search).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveCount(0);
+  await expect(notes).toHaveValue("Written while browsing");
+
+  await notes.focus();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(notes).toHaveValue("Written while browsing");
+  await trigger.click();
+  await expect(panel).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
+});
+
+test("below desktop width the notebook stays a modal and keeps its draft when resized", async ({ page }) => {
+  await mockApp(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./?tab=library");
+  await page.getByRole("button", { name: "Abrir cuaderno" }).click();
+  const dialog = page.getByRole("dialog", { name: "Cuaderno" });
+  const notes = dialog.getByRole("textbox", { name: "Notas" });
+  await expect(page.locator(".modal-overlay")).toBeVisible();
+  await expect(notes).toHaveValue("Previous notebook note");
+  await notes.fill("Draft");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("complementary", { name: "Cuaderno" }).getByRole("textbox", { name: "Notas" })).toHaveValue("Draft");
+});

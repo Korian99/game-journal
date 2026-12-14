@@ -503,6 +503,23 @@ body:has(.notebook-app) .modal-content {
   color: var(--text);
 }
 
+body:has(.notebook-app) .modal-content.side-panel {
+  z-index: 35;
+  width: 400px;
+  border-width: 0 0 0 1px;
+  box-shadow: none;
+  outline: 0;
+}
+
+body:has(> .side-panel) .notebook-app .main {
+  margin-right: 400px;
+}
+
+body:has(.notebook-app) .side-panel > .notebook-modal-body {
+  flex: 1;
+  align-content: start;
+}
+
 body:has(.notebook-app) .notebook-modal-body {
   display: grid;
   gap: 12px;
