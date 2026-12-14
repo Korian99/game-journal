@@ -1,19 +1,12 @@
-import { useEffect } from "react";
-import { paletteTokens, type JournalPalette } from "./journal-palette";
-
-const modes = ["dark", "light"] as const;
+import { useLayoutEffect } from "react";
+import { paletteProperties, type JournalPalette } from "./journal-palette";
 
 export function useJournalPalette(palette: JournalPalette | null) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!palette) return;
     const style = document.documentElement.style;
-    const names = modes.flatMap((mode) =>
-      Object.entries(paletteTokens(palette[mode])).map(([role, color]) => {
-        const name = `--journal-palette-${mode}-${role}`;
-        style.setProperty(name, color);
-        return name;
-      }),
-    );
-    return () => names.forEach((name) => style.removeProperty(name));
+    const properties = paletteProperties(palette);
+    properties.forEach(([name, color]) => style.setProperty(name, color));
+    return () => properties.forEach(([name]) => style.removeProperty(name));
   }, [palette]);
 }

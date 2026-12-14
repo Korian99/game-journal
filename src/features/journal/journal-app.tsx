@@ -2,7 +2,7 @@
 import { SettingsScreen, SettingsScreenHeader } from "@/features/settings/settings-screen";
 import { JournalPaletteDialog } from "@/features/settings/journal-palette-dialog";
 import { useJournalPalette } from "@/features/settings/use-journal-palette";
-import { useMemberAppearance } from "@/features/settings/use-member-appearance";
+import { useMemberAppearance, type MemberAppearance } from "@/features/settings/use-member-appearance";
 import {
   SuggestionsPanel,
   SuggestionsPanelHeader,
@@ -102,7 +102,11 @@ const nav = [
 ] as const;
 export function JournalApp({
   initialLocation,
-}: { initialLocation?: JournalLocation } = {}) {
+  initialAppearance,
+}: {
+  initialLocation?: JournalLocation;
+  initialAppearance?: MemberAppearance | null;
+} = {}) {
   const detailNavigationGuard = useRef<() => boolean>(() => true);
   const canRestoreLocation = useCallback(() => detailNavigationGuard.current(), []);
   const journalLocation = useJournalLocation(initialLocation, canRestoreLocation);
@@ -150,10 +154,14 @@ export function JournalApp({
     reloadRecords,
     getRecord,
   } = useJournalData();
-  const { preferences, saveAppearance } = useMemberAppearance(member?.id, setNotice);
+  const { preferences, saveAppearance } = useMemberAppearance(
+    member?.id, setNotice, initialAppearance,
+  );
   const { gameTheme, setGameTheme, selectGameTheme } = useGameTheme(
     member?.id, records, preferences.game, (game, expectedGame) => saveAppearance({ game }, expectedGame),
   );
+  // The pinned game's record arrives after the first paint; its color is already known.
+  const gameColor = gameTheme?.color ?? (loading ? preferences.game?.color : undefined);
   const palette = preferences.palette;
   useJournalPalette(palette);
   const [paletteMemberId, setPaletteMemberId] = useState<string | null>(null);
@@ -580,9 +588,9 @@ export function JournalApp({
       className={
         "app-shell notebook-app" +
         (["library", "journal"].includes(view) ? " notebook-library" : "") +
-        (gameTheme ? " has-game-theme" : "")
+        (gameColor ? " has-game-theme" : "")
       }
-      style={gameTheme ? gameThemeStyle(gameTheme.color) : undefined}
+      style={gameColor ? gameThemeStyle(gameColor) : undefined}
     >
       <aside
         id="journal-full-navigation"

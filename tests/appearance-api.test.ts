@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => vi.fn());
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth", async () => ({
   authorized: auth,
   apiError: (await import("../src/lib/api-errors")).errorResponse,
