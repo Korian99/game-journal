@@ -34,7 +34,7 @@ import { UpcomingScreen, UpcomingScreenHeader } from "@/features/upcoming/upcomi
 import { browserClient } from "@/lib/supabase/client";
 import { emptyRecord } from "@/lib/types";
 import { useJournalCollection } from "./use-journal-collection";
-import { useJournalData } from "./use-journal-data";
+import { useJournalData, type InitialJournal } from "./use-journal-data";
 import { useJournalLocation } from "./use-journal-location";
 import { hasActiveDiscount } from "@/features/wishlist/wishlist-display";
 import { WishlistScreen, WishlistScreenHeader } from "@/features/wishlist/wishlist-screen";
@@ -105,9 +105,11 @@ const topbarSearchKey = "journal-topbar-search";
 export function JournalApp({
   initialLocation,
   initialAppearance,
+  initialJournal,
 }: {
   initialLocation?: JournalLocation;
   initialAppearance?: MemberAppearance | null;
+  initialJournal?: InitialJournal | null;
 } = {}) {
   const detailNavigationGuard = useRef<() => boolean>(() => true);
   const canRestoreLocation = useCallback(() => detailNavigationGuard.current(), []);
@@ -155,7 +157,7 @@ export function JournalApp({
     acceptRecord,
     reloadRecords,
     getRecord,
-  } = useJournalData();
+  } = useJournalData(initialJournal);
   const { preferences, saveAppearance } = useMemberAppearance(
     member?.id, setNotice, initialAppearance,
   );

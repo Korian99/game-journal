@@ -20,18 +20,34 @@ import {
   offersSchema,
   sharingResponseSchema,
   saveResponseSchema,
+  type Member,
   type SharingData,
 } from "@/lib/contracts";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { Offer } from "@/lib/types";
 
-export function useJournalData() {
+/** What the page already read on the server for the first render. */
+export type InitialJournal = {
+  records: JournalEntry[];
+  member: Member | null;
+  offers: Offer[];
+};
+
+export function useJournalData(initialJournal?: InitialJournal | null) {
   const notificationReadGate = useMemo(() => createNotificationReadGate(), []);
   const [notificationReadsPending, setNotificationReadsPending] = useState(0);
+  // Later props never replace data that the browser has refreshed or edited.
+  const [initial] = useState(() => ({
+    journal: initialJournal ?? null,
+    checkedAt: initialJournal ? Date.now() : null,
+  }));
   const resources = useMemo(
     () => ({
       records: createResource<ReturnType<typeof recordsResponseSchema.parse>>(
-        { records: [], member: null },
+        {
+          records: initial.journal?.records ?? [],
+          member: initial.journal?.member ?? null,
+        },
         () =>
           apiRequest(
             "/api/records?includeOffers=false",
@@ -39,9 +55,12 @@ export function useJournalData() {
             undefined,
             recordsResponseSchema,
           ),
+        initial.checkedAt,
       ),
-      offers: createResource<Offer[]>([], () =>
-        apiRequest("/api/offers", "GET", undefined, offersSchema),
+      offers: createResource<Offer[]>(
+        initial.journal?.offers ?? [],
+        () => apiRequest("/api/offers", "GET", undefined, offersSchema),
+        initial.checkedAt,
       ),
       sharing: createResource<SharingData>(
         { shared: [], members: [], grants: [] },
@@ -63,7 +82,7 @@ export function useJournalData() {
         },
       ),
     }),
-    [notificationReadGate],
+    [notificationReadGate, initial],
   );
   const recordsState = useSyncExternalStore(
     resources.records.subscribe,
@@ -265,6 +284,7 @@ export function useJournalData() {
     observeNotificationReads: notificationReadGate.observe,
     readNotifications,
     loading:
+      recordsState.checkedAt === null &&
       !recordsState.data.records.length &&
       (recordsState.status === "idle" || recordsState.status === "loading"),
     error,
