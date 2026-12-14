@@ -1,10 +1,11 @@
 "use client";
 import { EntrySaveStatus } from "./entry-save-status";
-import { statuses } from "@/lib/types";
+import { DuplicateMatchDetails } from "./duplicate-match-details";
 import { Modal } from "@/components/ui/dialog";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 export function DuplicateWarning({
   matches,
+  records,
   busy,
   onClose,
   onOpen,
@@ -13,6 +14,7 @@ export function DuplicateWarning({
   editing = false,
 }: {
   matches: JournalEntry[];
+  records: JournalEntry[];
   editing?: boolean;
   busy: boolean;
   onClose: () => void;
@@ -35,11 +37,15 @@ export function DuplicateWarning({
         </p>
         {matches.map((record) => (
           <article className="duplicate-match" key={record.id}>
-            <strong>{record.title}</strong>
-            <small>
-              {statuses[record.status]} ·{" "}
-              {record.device || record.platforms || "Sin plataforma"}
-            </small>
+            <DuplicateMatchDetails
+              record={record}
+              otherPlaythroughs={records.filter(
+                (other) =>
+                  !!record.gameId &&
+                  other.gameId === record.gameId &&
+                  other.id !== record.id,
+              )}
+            />
             {!editing && (
               <div className="button-row">
                 <button
