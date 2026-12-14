@@ -14,7 +14,7 @@ begin
   game_id := (saved->>'gameId')::uuid; record_id := (saved->>'id')::uuid; revision := saved->>'revision';
   if saved->'record'->>'scale' is distinct from 'aa' then raise exception 'Canonical save did not return game scale'; end if;
   if exists(select 1 from public.playthroughs where id=record_id and data ? 'scale') then raise exception 'Game scale leaked into playthrough data'; end if;
-  saved := public.save_record_result(saved->'record' - 'scale',record_id,revision);
+  saved := public.save_record_result((saved->'record') - 'scale',record_id,revision);
   if saved->'record'->>'scale' is distinct from 'aa' then raise exception 'Legacy edit without scale erased shared scale'; end if;
   revision := saved->>'revision';
   saved := public.save_record_result(saved->'record'||jsonb_build_object('scale',null),record_id,revision);

@@ -14,7 +14,7 @@ import {
 const endpoint = "/api/appearance";
 type Session = { memberId: string; controller: AbortController; pending: Promise<void>; ready: boolean };
 
-function readLegacyAppearance(memberId: string): Appearance {
+export function readLegacyAppearance(memberId: string): Appearance {
   const mode = localStorage.getItem("journal-theme") === "light" ? "light" : "dark";
   const rawPalette = localStorage.getItem(`journal-custom-palette:${memberId}`);
   const rawGame = localStorage.getItem(`journal-library-cover:${memberId}`);
