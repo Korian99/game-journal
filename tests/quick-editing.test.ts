@@ -61,3 +61,11 @@ it("refuses invalid quick values without discarding the base", () => {
   ).toThrow();
   expect(base.hours).toBe(10);
 });
+it("saves a hype change and leaves it alone when it was not edited", () => {
+  const upcoming = { ...base, status: "upcoming" as const, hype: "Medio" };
+  const changed = { ...quickFields(upcoming), hype: "Hyper" };
+  expect(quickUnchanged(upcoming, quickFields(upcoming))).toBe(true);
+  expect(quickUnchanged(upcoming, changed)).toBe(false);
+  expect(quickDraft(upcoming, changed)).toMatchObject({ hype: "Hyper", priority: "Migui" });
+  expect(quickDraft(upcoming, { ...quickFields(upcoming), priority: "Alta" })).toMatchObject({ hype: "Medio" });
+});

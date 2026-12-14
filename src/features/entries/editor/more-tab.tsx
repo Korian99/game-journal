@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/api-client";
 import { EntrySharingPanel } from "./entry-sharing-panel";
 
 import { ReleaseField } from "../release-field";
+import { hypeLevels } from "@/lib/hype-levels";
 import type { EditorContext } from "./editor-context";
 export function MoreTab({
   online,
@@ -91,12 +92,12 @@ export function MoreTab({
                   Elegí el hype…
                 </option>
                 {draft.hype &&
-                  !["Bajo", "Medio", "Dunno", "Alto", "Hyper"].includes(
+                  !hypeLevels.includes(
                     draft.hype,
                   ) && (
                     <option value={draft.hype}>{draft.hype} (actual)</option>
                   )}
-                {["Bajo", "Medio", "Dunno", "Alto", "Hyper"].map((level) => (
+                {hypeLevels.map((level) => (
                   <option key={level} value={level}>
                     {level}
                   </option>

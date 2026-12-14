@@ -1,6 +1,7 @@
 "use client";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, LoaderCircle, Pencil, X } from "lucide-react";
+import { hypeLevels } from "@/lib/hype-levels";
 import { statuses } from "@/lib/types";
 import {
   inlineFields,
@@ -184,7 +185,7 @@ export function InlineField({
             ["En Familia", "Acceso familiar"],
           ]
         : spec.type === "hype"
-          ? ["Bajo", "Medio", "Dunno", "Alto", "Hyper"].map((value) => [
+          ? hypeLevels.map((value) => [
               value,
               value,
             ])
