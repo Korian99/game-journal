@@ -16,6 +16,10 @@ import { WishlistPrice } from "@/features/wishlist/wishlist-price";
 import { NotebookLibraryEntries } from "@/features/library/notebook-library-entries";
 import { GameRowArtwork } from "@/features/entries/game-cover";
 import type { ReactNode } from "react";
+import { useHydrated, useMediaQuery } from "@/hooks/use-media-query";
+
+/** The same condition that shows the cards in globals.css. */
+const cardsQuery = "(max-width: 760px), (pointer: coarse)";
 
 /**
  * Calls the cell function instead of rendering it as a component. New prices
@@ -78,9 +82,16 @@ export function JournalGameTable({
     return () => window.clearTimeout(timer);
   }, [focusedEntry, hasTarget, view]);
   const commentsBelow = view === "library" || view === "journal";
+  const detailOpen = view === "library" && !!detailEntryId;
+  // Building both lists makes typing in a long journal slow. The server does
+  // not know the screen, so it sends both and CSS hides one.
+  const hydrated = useHydrated();
+  const cards = useMediaQuery(cardsQuery);
+  const showCards = !hydrated || cards || detailOpen;
+  const showTable = !detailOpen && (!hydrated || !cards);
   return (
     <div className={view === "library" ? "library-layout library-layout-list" : undefined}>
-      <div className="mobile-games">
+      {showCards && <div className="mobile-games">
         {view === "library" || view === "journal" ? (
           <NotebookLibraryEntries
             entries={table.getRowModel().rows.map(({ original }) => original)}
@@ -180,8 +191,8 @@ export function JournalGameTable({
             </article>
           ))
         )}
-      </div>
-      {(view !== "library" || !detailEntryId) && <div className="table-scroll journal-desktop-table">
+      </div>}
+      {showTable && <div className="table-scroll journal-desktop-table">
         <table
           className={
             view === "upcoming"

@@ -31,6 +31,8 @@ if (new URLSearchParams(location.search).has("ssrHydration")) {
     localStorage.setItem("journal-library-layout", savedLayout);
   (window as Window & { __journalServerList?: boolean }).__journalServerList =
     !!root.querySelector(".notebook-entry-list");
+  (window as Window & { __journalServerTable?: boolean }).__journalServerTable =
+    !!root.querySelector(".journal-desktop-table");
   (window as Window & { __journalHydrationErrors?: string[] }).__journalHydrationErrors = [];
   hydrateRoot(root, app, {
     onRecoverableError(error) {
