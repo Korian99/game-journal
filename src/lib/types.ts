@@ -61,6 +61,8 @@ export type Offer = {
   error: string | null;
   watched: boolean;
   target_price: number | null;
+  /** The lowest price on record, which can be in an older currency. */
+  lowest?: { price: number; currency: string; created_at: string } | null;
 };
 export type Price = {
   name?: string;

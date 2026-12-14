@@ -2,6 +2,7 @@ import { authorized, apiError } from "@/lib/auth";
 import { parseStoreUrl } from "@/lib/domain";
 import { bodyJson } from "@/lib/validation";
 import { databaseError, HttpError } from "@/lib/api-errors";
+import { readOffers } from "@/lib/read-offers";
 import { z } from "zod";
 export async function POST(request: Request) {
   try {
@@ -82,9 +83,7 @@ export async function GET(request: Request) {
     const { db } = await authorized();
     const id = new URL(request.url).searchParams.get("id");
     if (!id) {
-      const { data, error } = await db.from("offers").select("*");
-      if (error) databaseError(error);
-      return Response.json(data ?? [], {
+      return Response.json(await readOffers(db), {
         headers: { "Cache-Control": "private, no-store" },
       });
     }
@@ -93,7 +92,7 @@ export async function GET(request: Request) {
       .select("*")
       .eq("offer_id", id)
       .order("created_at", { ascending: false })
-      .limit(100);
+      .limit(1000);
     if (error) databaseError(error);
     return Response.json(data);
   } catch (e) {

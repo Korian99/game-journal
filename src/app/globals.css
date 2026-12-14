@@ -806,8 +806,66 @@ body:has(.inline-edit-bar) .floating-messages {
 .history {
   font-size: 11px;
   color: var(--muted);
+}
+.history ul {
   max-height: 220px;
+  margin: 8px 0 0;
+  padding: 0;
   overflow: auto;
+  list-style: none;
+}
+.history li {
+  padding: 4px 0;
+}
+.history summary {
+  cursor: pointer;
+}
+.price-chart-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.price-chart-summary strong {
+  color: var(--text);
+}
+.price-chart {
+  max-width: 640px;
+  margin-bottom: 12px;
+}
+.price-chart-plot {
+  position: relative;
+  height: 110px;
+  margin: 6px 6px 0 0;
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.price-chart-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.price-chart-plot path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+}
+.price-chart-lowest {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-sizing: content-box;
+  transform: translate(-50%, -50%);
+}
+.price-chart-dates {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
 }
 .import-item {
   padding: 18px 0;
@@ -1235,6 +1293,15 @@ body:has(.inline-edit-bar) .floating-messages {
 }
 .wishlist-quote small {
   font-size: 9px;
+}
+.wishlist-quote .wishlist-lowest {
+  font-size: 11px;
+}
+.wishlist-lowest.at-lowest {
+  color: #bed994;
+}
+:root.light .wishlist-lowest.at-lowest {
+  color: #264a26;
 }
 .ownership {
   display: inline-flex;
