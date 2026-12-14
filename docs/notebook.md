@@ -6,17 +6,25 @@ Cuaderno is mainly for quickly writing down games seen at conferences, many of t
 
 Changes should protect that flow:
 
-1. Write game names in Cuaderno during the conference.
-2. Type a name in **Buscar** to check whether the journal already has the game.
-3. If it does not, choose **Buscar «name» en Steam o Nintendo**. This opens **Agregar juego** with the search already done.
+1. Write game names in Cuaderno during the conference, one per line.
+2. Each line shows **En tu diario** when the journal already has a game with that name. Otherwise it has a search button.
+3. The search button opens **Agregar juego** with that name already searched in the store. The part after ` - ` or `(` is left out of the search, so comments can follow the name.
 4. Pick the result and save. If no store lists the game yet, choose **Completar manualmente**; the name is kept.
-5. Repeat with the next note. Cuaderno stays open throughout.
+5. Repeat with the next line. On desktop, Cuaderno stays in view throughout.
+
+Typing a name in **Buscar** and choosing **Buscar «name» en Steam o Nintendo** reaches the same place.
 
 Games that a store marks as upcoming, or that have a future release date, are saved in Próximos by default.
 
+## Reminder of a game in progress
+
+**Notas de un juego en curso** shows the saved private reminder of a game marked as Jugando, to read and edit it without opening the game. **Sumar mis notas** adds the notebook text below it. **Guardar recordatorio** saves only the game; **Guardar** saves only the notebook.
+
 ## Rules to keep
 
-- From 1100px wide, Cuaderno is a side panel (`src/components/ui/side-panel.tsx`) and the page narrows to make room. Below that width it is a modal.
+- A reminder that changed elsewhere is never overwritten without asking which version to keep.
+- Unsaved reminder text is kept for each game until the page is reloaded.
+- From 1100px wide, Cuaderno is a side panel (`src/components/ui/side-panel.tsx`) and the page narrows to make room. Below that width it is a modal, full screen on phones.
 - While the panel is open, dialogs open to its left (`src/components/ui/dialog.tsx`). The panel stays readable, scrollable, and editable.
 - Escape pressed inside the notes closes only the notes, never the dialog beside them.
 - Closing Cuaderno keeps unsaved text until the page is reloaded. **Guardar** stores it.

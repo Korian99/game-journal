@@ -380,7 +380,7 @@ export function JournalApp({
     }
     return true;
   };
-  async function appendNotebookNote(id: string, text: string) {
+  async function saveNotebookReminder(id: string, reminder: string, previous: string) {
     const entry = getRecord(id);
     if (!entry?.updated_at || entry.status !== "playing")
       throw Error("Esta partida ya no está en curso.");
@@ -394,17 +394,18 @@ export function JournalApp({
       (inlineEditing.dirty && inlineEditing.active?.entry.id === id)
     )
       throw Error(
-        "Guardá o cancelá la edición actual antes de agregar la nota.",
+        "Guardá o cancelá la edición actual antes de guardar el recordatorio.",
       );
+    if ((entry.reminder ?? "") !== previous)
+      throw Error("El recordatorio cambió. Elegí cuál conservar.");
 
-    const reminder = entry.reminder ? `${entry.reminder}\n\n${text}` : text;
     const candidate = recordSchema.safeParse({ ...entry, reminder });
     if (!candidate.success) {
       if (candidate.error.issues.some((issue) => issue.path[0] === "reminder"))
         throw Error(
           "El recordatorio admite hasta 5.000 caracteres. Acortá el texto.",
         );
-      throw Error("No se pudo guardar la nota en esta partida.");
+      throw Error("No se pudo guardar el recordatorio de esta partida.");
     }
     try {
       const { record } = await apiRequest(
@@ -415,7 +416,7 @@ export function JournalApp({
       );
       if (record?.id !== id || !record.updated_at || record.reminder !== reminder)
         throw new ApiRequestError(
-          "No se pudo confirmar la nota. Volvé a intentarlo.",
+          "No se pudo confirmar el recordatorio. Volvé a intentarlo.",
           200,
           "INVALID_RESPONSE",
         );
@@ -428,7 +429,7 @@ export function JournalApp({
         }
         if (failure.code === "CONFLICT")
           throw Error(
-            "La partida cambió. Revisá la selección y volvé a intentarlo.",
+            "La partida cambió. Revisá el recordatorio y volvé a intentarlo.",
             { cause: failure },
           );
       }
@@ -636,6 +637,16 @@ export function JournalApp({
       },
     },
   };
+  /** Something is open or saving that a search or a new game would replace. */
+  const dialogsBlocked =
+    busy ||
+    savingEntry ||
+    inlineEditing.saving ||
+    !!editingEntry ||
+    !!quickEntry ||
+    !!batch ||
+    !!duplicate ||
+    journalLocation.notificationOpen;
   return (
     <div
       className={
@@ -800,16 +811,7 @@ export function JournalApp({
             offers={offers}
             state={resourceStates.records}
             online={online}
-            blocked={
-              busy ||
-              savingEntry ||
-              inlineEditing.saving ||
-              !!editingEntry ||
-              !!quickEntry ||
-              !!batch ||
-              !!duplicate ||
-              journalLocation.notificationOpen
-            }
+            blocked={dialogsBlocked}
             dirty={inlineEditing.dirty}
             saveError={inlineEditing.error}
             canOpen={() => detailNavigationGuard.current()}
@@ -842,7 +844,12 @@ export function JournalApp({
             }}
           />
           <span className="topbar-right">
-            <Notebook records={records} onAppendToGame={appendNotebookNote} />
+            <Notebook
+              records={records}
+              searchDisabled={!online || dialogsBlocked}
+              onSearchGame={addEntryTitled}
+              onSaveReminder={saveNotebookReminder}
+            />
             <button
               className="notification-count"
               aria-label="Ver notificaciones"
