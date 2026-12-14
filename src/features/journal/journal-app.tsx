@@ -58,6 +58,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { saveResponseSchema } from "@/lib/contracts";
 import { DriveBackupPanel } from "@/features/settings/drive-backup-panel";
 import { BackupStatus } from "@/features/settings/backup-status";
@@ -221,12 +222,21 @@ export function JournalApp({
   const detailEntryId = journalLocation.detailEntry;
   const detailEntry = view === "library" && detailEntryId ? getRecord(detailEntryId) : undefined;
   const setDetailEntryId = journalLocation.setDetailEntry;
-  // The list the game was opened from can be scrolled far down.
-  useEffect(() => {
-    if (!detailEntryId) return;
-    document
-      .querySelector(".library-notebook-spread")
-      ?.scrollIntoView({ block: "start", behavior: "instant" });
+  // A game opens from its top, and closing it returns to the same place in the list.
+  const listPosition = useRef<number | null>(null);
+  const returnToList = useRef(false);
+  useLayoutEffect(() => {
+    if (detailEntryId) {
+      document
+        .querySelector(".library-notebook-spread")
+        ?.scrollIntoView({ block: "start", behavior: "instant" });
+      returnToList.current = false;
+      return;
+    }
+    if (returnToList.current && listPosition.current !== null)
+      window.scrollTo({ top: listPosition.current, behavior: "instant" });
+    returnToList.current = false;
+    listPosition.current = null;
   }, [detailEntryId]);
   const [detailDraftDirty, setDetailDraftDirtyState] = useState(false);
   // State set from the editor's effect renders a task later. The guard reads the
@@ -293,6 +303,9 @@ export function JournalApp({
       journalLocation.setLibrarySection("games");
     }
     const id = current.id ?? current.sourceKey;
+    if (!detailEntryId)
+      listPosition.current =
+        view === "library" && librarySection === "games" ? window.scrollY : null;
     setDetailEntryId(id);
     setDetailDraftDirty(false);
     setEditingDraft(undefined);
@@ -309,6 +322,8 @@ export function JournalApp({
   }
   function closeLibraryDetail() {
     const returnId = detailEntryId;
+    const keepsPosition = listPosition.current !== null;
+    returnToList.current = true;
     setDetailEntryId("");
     setDetailDraftDirty(false);
     requestAnimationFrame(() => {
@@ -318,7 +333,10 @@ export function JournalApp({
       const target = button ?? row;
       if (target) {
         target.focus({ preventScroll: true });
-        target.scrollIntoView({ block: "center", behavior: "instant" });
+        // An edit can move the game elsewhere in the list.
+        const { top, bottom } = target.getBoundingClientRect();
+        if (!keepsPosition || top < 0 || bottom > window.innerHeight)
+          target.scrollIntoView({ block: "center", behavior: "instant" });
       } else {
         const heading = document.querySelector<HTMLElement>(".notebook-library-heading h1");
         if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
@@ -349,6 +367,7 @@ export function JournalApp({
     if (detailEntryId && !detailEntry && !loading && resourceStates.records.checkedAt && !resourceStates.records.error) {
       setDetailEntryId("");
       setDetailDraftDirty(false);
+      returnToList.current = true;
       setNotice("La partida ya no está disponible.");
     }
   }, [detailEntryId, detailEntry, loading, resourceStates.records.checkedAt, resourceStates.records.error, setDetailEntryId, setNotice]);
@@ -1153,6 +1172,9 @@ export function JournalApp({
                                 id: current.id,
                                 expected: current.updated_at,
                               });
+                              // Close it first, so it does not look like the game went missing.
+                              returnToList.current = true;
+                              flushSync(() => setDetailEntryId(""));
                               removeRecord(current.id!);
                             }, "Entrada movida a Papelera.");
                             if (removed) {
