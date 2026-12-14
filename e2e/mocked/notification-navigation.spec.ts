@@ -127,6 +127,29 @@ for (const mobile of [false, true])
       await expect(button).toBeFocused();
     },
   );
+test("a game keeps the focus when its prices arrive after it was revealed", async ({
+  page,
+}) => {
+  await setup(page);
+  let sendOffers!: () => void;
+  const held = new Promise<void>((resolve) => {
+    sendOffers = resolve;
+  });
+  await page.route("**/api/offers**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto("./?tab=wishlist&entry=" + targetId);
+  const button = page.locator(
+    ".game-data-row.notification-highlight .game-cell",
+  );
+  await expect(button).toBeFocused();
+  const received = page.waitForResponse("**/api/offers**");
+  sendOffers();
+  await (await received).finished();
+  await page.waitForTimeout(300);
+  await expect(button).toBeFocused({ timeout: 1000 });
+});
 test("a phone deep link locates a game in its current tab, even after it moved out of the wishlist", async ({
   page,
 }) => {

@@ -6,7 +6,7 @@ import type { JournalEntry } from "@/lib/journal/journal-types";
 import { statuses, type Offer } from "@/lib/types";
 import { wishlistPlatforms } from "@/features/wishlist/wishlist-display";
 import type { Table } from "@tanstack/react-table";
-import { flexRender } from "@tanstack/react-table";
+import { flexRender, type Cell } from "@tanstack/react-table";
 import { ArrowUpDown, Pencil } from "lucide-react";
 import { JournalReview } from "@/features/library/history/journal-review";
 import { UpcomingMobileDetails } from "@/features/upcoming/upcoming-mobile-details";
@@ -16,6 +16,16 @@ import { WishlistPrice } from "@/features/wishlist/wishlist-price";
 import { NotebookLibraryEntries } from "@/features/library/notebook-library-entries";
 import { GameRowArtwork } from "@/features/entries/game-cover";
 import type { ReactNode } from "react";
+
+/**
+ * Calls the cell function instead of rendering it as a component. New prices
+ * rebuild the columns, and a new component type would recreate every cell and
+ * drop the focus inside it. Cell functions must not use hooks.
+ */
+function renderCell(cell: Cell<JournalEntry, unknown>) {
+  const content = cell.column.columnDef.cell;
+  return typeof content === "function" ? content(cell.getContext()) : content;
+}
 
 export function JournalGameTable({
   table,
@@ -238,7 +248,7 @@ export function JournalGameTable({
                   {r.getVisibleCells().map((c) => (
                     <td key={c.column.id}>
                       <div className="game-row-cell-content">
-                        {flexRender(c.column.columnDef.cell, c.getContext())}
+                        {renderCell(c)}
                       </div>
                       {c.id === r.getVisibleCells().at(-1)?.id && (
                         <GameRowArtwork cover={r.original.cover} wide />
