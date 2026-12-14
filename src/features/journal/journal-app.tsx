@@ -221,7 +221,14 @@ export function JournalApp({
   const detailEntryId = journalLocation.detailEntry;
   const detailEntry = view === "library" && detailEntryId ? getRecord(detailEntryId) : undefined;
   const setDetailEntryId = journalLocation.setDetailEntry;
-  const [detailDraftDirty, setDetailDraftDirty] = useState(false);
+  const [detailDraftDirty, setDetailDraftDirtyState] = useState(false);
+  // State set from the editor's effect renders a task later. The guard reads the
+  // ref so that going back in that gap cannot drop the edit.
+  const detailDraftDirtyNow = useRef(false);
+  const setDetailDraftDirty = useCallback((dirty: boolean) => {
+    detailDraftDirtyNow.current = dirty;
+    setDetailDraftDirtyState(dirty);
+  }, []);
   const [detailEditorRevision, setDetailEditorRevision] = useState(0);
   const detailBackRequest = useRef<(() => void) | null>(null);
   const [refreshingPrices, setRefreshingPrices] = useState(false);
@@ -339,7 +346,7 @@ export function JournalApp({
     }
   }, [detailEntryId, detailEntry, loading, resourceStates.records.checkedAt, resourceStates.records.error, setDetailEntryId, setNotice]);
   detailNavigationGuard.current = () => {
-    if (detailEntryId && (detailDraftDirty || inlineEditing.dirty || inlineEditing.saving || savingEntry)) {
+    if (detailEntryId && (detailDraftDirtyNow.current || inlineEditing.dirty || inlineEditing.saving || savingEntry)) {
       setNotice("Guardá o cancelá la edición antes de salir de la ficha.");
       return false;
     }
