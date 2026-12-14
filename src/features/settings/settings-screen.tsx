@@ -31,9 +31,7 @@ export function SettingsScreen({
   onNotificationSettingsChanged,
   onTrashChanged,
   onInviteError,
-  onCustomizePalette,
-  appearanceMode,
-  onAppearanceModeChange,
+  appearance,
 }: {
   online: boolean;
   isAdmin: boolean;
@@ -43,9 +41,7 @@ export function SettingsScreen({
   onNotificationSettingsChanged: () => void;
   onTrashChanged: () => Promise<void>;
   onInviteError: (message: string) => void;
-  onCustomizePalette?: ComponentProps<typeof ThemeSettings>["onCustomizePalette"];
-  appearanceMode: ComponentProps<typeof ThemeSettings>["theme"];
-  onAppearanceModeChange?: ComponentProps<typeof ThemeSettings>["onThemeChange"];
+  appearance: ComponentProps<typeof ThemeSettings>;
 }) {
   return (
     <div className="settings-groups">
@@ -55,7 +51,7 @@ export function SettingsScreen({
           <h2 id="settings-appearance-title">Apariencia y preferencias</h2>
         </div>
         <div className="settings-grid">
-          <ThemeSettings theme={appearanceMode} onThemeChange={onAppearanceModeChange} onCustomizePalette={onCustomizePalette} />
+          <ThemeSettings {...appearance} />
           <article className="panel">
             <h2>Avisos y alertas</h2>
             <NotificationSettings onChanged={onNotificationSettingsChanged} />

@@ -52,7 +52,7 @@ test("appearance saved on this device moves to the account once and is then clea
   expect(stored.get(memberId)?.palette).toEqual(plum);
 });
 
-test("a failed palette save keeps the dialog open and the previous colors until a retry succeeds", async ({ page }) => {
+test("a failed palette save keeps the previous colors until a retry succeeds", async ({ page }) => {
   await mockJournal(page);
   await mockMemberAppearance(page, () => memberId);
   let failNextPatch = true;
@@ -64,23 +64,19 @@ test("a failed palette save keeps the dialog open and the previous colors until 
     return route.fallback();
   });
 
-  const customize = page.getByRole("button", { name: "Personalizar colores", exact: true });
-  const dialog = page.getByRole("dialog", { name: "Colores del diario" });
+  const plumCard = page.getByRole("button", { name: "Ciruela", exact: true });
   const pageBackground = page.locator(".main");
   await page.goto("./?tab=settings");
-  await expect(customize).toBeVisible({ timeout: 1500 });
+  await expect(plumCard).toBeEnabled();
   await expect(pageBackground).toHaveCSS("background-color", "rgb(34, 35, 38)");
 
-  await customize.click();
-  await dialog.getByRole("button", { name: "Ciruela", exact: true }).click();
-  await dialog.getByRole("button", { name: "Aplicar" }).click();
+  await plumCard.click();
   await expect(page.getByText("No se pudo guardar la apariencia. Volvé a intentarlo.")).toBeVisible();
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Ciruela", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(plumCard).toHaveAttribute("aria-pressed", "false");
   await expect(pageBackground).toHaveCSS("background-color", "rgb(34, 35, 38)");
 
-  await dialog.getByRole("button", { name: "Aplicar" }).click();
-  await expect(dialog).toHaveCount(0);
+  await plumCard.click();
+  await expect(plumCard).toHaveAttribute("aria-pressed", "true");
   await expect(pageBackground).toHaveCSS("background-color", "rgb(35, 26, 41)");
   await page.reload();
   await expect(pageBackground).toHaveCSS("background-color", "rgb(35, 26, 41)");

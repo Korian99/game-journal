@@ -140,13 +140,13 @@ test("Jugando ahora selects privately, opens the playthrough and respects dirty 
   await manage.click();
   await expect(dialog.getByRole("group", { name: "Vista previa del encabezado" })).toBeVisible();
   await expect(dialog.getByLabel("Color personalizado")).toHaveValue("#2567ac");
-  await dialog.getByRole("button", { name: "Personalizar colores del diario" }).click();
-  const paletteDialog = page.getByRole("dialog", { name: "Colores del diario" });
-  await paletteDialog.getByRole("button", { name: "Bosque", exact: true }).click();
-  await paletteDialog.getByRole("button", { name: "Cancelar" }).click();
-  await expect(dialog.getByLabel("Color personalizado")).toHaveValue("#2567ac");
   await dialog.getByRole("button", { name: "Cancelar" }).click();
   await expect(manage).toBeFocused();
+  await manage.click();
+  await dialog.getByRole("button", { name: "Personalizar colores del diario" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Apariencia", exact: true })).toBeVisible();
+  await page.goBack();
 
   await back.click();
   for (const [width, capture] of [[1280, "desktop"], [900, "compact"], [800, "narrow"]] as const) {

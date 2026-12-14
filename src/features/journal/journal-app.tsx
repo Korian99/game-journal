@@ -1,6 +1,5 @@
 "use client";
 import { SettingsScreen, SettingsScreenHeader } from "@/features/settings/settings-screen";
-import { JournalPaletteDialog } from "@/features/settings/journal-palette-dialog";
 import { useJournalPalette } from "@/features/settings/use-journal-palette";
 import { useMemberAppearance, type MemberAppearance } from "@/features/settings/use-member-appearance";
 import {
@@ -178,18 +177,7 @@ export function JournalApp({
       localStorage.setItem(topbarSearchKey, topbarSearch ? "0" : "1");
     } catch {}
   }
-  const palette = preferences.palette;
-  useJournalPalette(palette);
-  const [paletteMemberId, setPaletteMemberId] = useState<string | null>(null);
-  const paletteOpen = paletteMemberId !== null && paletteMemberId === member?.id;
-  const paletteTrigger = useRef<HTMLButtonElement | null>(null);
-  const paletteFromGame = useRef(false);
-  function openPalette(trigger?: HTMLButtonElement) {
-    if (!member?.id) return;
-    paletteTrigger.current = trigger ?? null;
-    paletteFromGame.current = !trigger;
-    setPaletteMemberId(member.id);
-  }
+  useJournalPalette(preferences.palette);
   const [themeDraft, setThemeDraft] = useState<{ memberId: string; entryId: string } | null>(null);
   const themeTrigger = useRef<HTMLButtonElement | null>(null);
   const themeEntry = themeDraft && themeDraft.memberId === member?.id
@@ -992,9 +980,16 @@ export function JournalApp({
             <SettingsScreen
               online={online}
               isAdmin={member?.role === "admin"}
-              appearanceMode={preferences.mode}
-              onAppearanceModeChange={member?.id ? (mode) => void saveAppearance({ mode }) : undefined}
-              onCustomizePalette={member?.id ? openPalette : undefined}
+              appearance={{
+                mode: preferences.mode,
+                palette: preferences.palette,
+                nowPlaying: gameTheme,
+                onSave: member?.id ? saveAppearance : undefined,
+                onGameColorChange: (color) => {
+                  if (gameTheme?.entry.id)
+                    void setGameTheme({ entryId: gameTheme.entry.id, color });
+                },
+              }}
               onNotificationSettingsChanged={reloadJournal}
               onTrashChanged={async () => {
                 setUndoEntry(null);
@@ -1297,7 +1292,7 @@ export function JournalApp({
           }}
         />
       )}
-      {themeEntry && themeEntryId && !paletteOpen && (
+      {themeEntry && themeEntryId && (
         <GameThemeDialog
           key={themeEntryId}
           entry={themeEntry}
@@ -1309,9 +1304,11 @@ export function JournalApp({
             if (await setGameTheme(null)) setThemeDraft(null);
           } : undefined}
           onClose={() => setThemeDraft(null)}
-          onCustomizePalette={() => openPalette()}
+          onCustomizePalette={() => {
+            setThemeDraft(null);
+            switchView("settings");
+          }}
           onReturnFocus={() => {
-            if (paletteFromGame.current) return;
             const trigger = themeTrigger.current;
             // In order of preference: the open game's own button comes before the search.
             const fallback = [
@@ -1324,23 +1321,6 @@ export function JournalApp({
             ).find((button) => button.getClientRects().length > 0);
             (trigger?.getClientRects().length ? trigger : fallback)?.focus();
           }}
-        />
-      )}
-      {paletteOpen && (
-        <JournalPaletteDialog
-          palette={palette}
-          nowPlaying={gameTheme}
-          onClose={() => {
-            paletteFromGame.current = false;
-            setPaletteMemberId(null);
-          }}
-          onApply={async (choice) => {
-            if (await saveAppearance({ palette: choice })) {
-              paletteFromGame.current = false;
-              setPaletteMemberId(null);
-            }
-          }}
-          onReturnFocus={() => paletteTrigger.current?.focus()}
         />
       )}
       {editingEntry && !detailEntryId && (

@@ -6,7 +6,7 @@ import { effectiveCoverUrl } from "@/lib/covers";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { defaultGameThemeColor, sampleCoverColors } from "./game-theme-colors";
 
-const presetColors = [
+export const presetColors = [
   ["Ocre", defaultGameThemeColor],
   ["Azul", "#346ab4"],
   ["Verde", "#387152"],
@@ -108,7 +108,7 @@ export function GameThemeDialog({
           Color personalizado
         </label>
         {onCustomizePalette && (
-          <button type="button" className="text-button" aria-haspopup="dialog" onClick={onCustomizePalette}>
+          <button type="button" className="text-button" onClick={onCustomizePalette}>
             Personalizar colores del diario
           </button>
         )}
