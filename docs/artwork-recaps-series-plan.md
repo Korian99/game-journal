@@ -1,6 +1,6 @@
 # Covers, recaps, and game series
 
-**State:** Artwork phase and checkpoints 0–6 are complete locally. Checkpoint 6 (series progress and recovery verification) awaits deployment approval. The checkpoint 5 migration was applied to production on 2026-11-03 as version 20261103164019.
+**State:** Artwork phase and checkpoints 0–6 are complete. Checkpoint 6 needs no migration; its UI shipped with the main branch (commit `7476492`) and recovery was re-verified against snapshot version 8 on 2026-12-14. The checkpoint 5 migration was applied to production on 2026-11-03 as version 20261103164019.
 **Prepared:** 2026-10-30
 
 This plan adds game cover art, private monthly and yearly recaps, and user-defined game series. The artwork phase is complete, including the separately reviewed source-sheet import. Focused checks and independent review passed, and the authorized production rollout and artwork import are complete. Git records the completed implementation history.
@@ -50,7 +50,7 @@ Checkpoint 0 verifies these defaults against the current data model, ownership a
 | [x] | 3 | Define recap calculations |
 | [x] | 4 | Present and export recaps |
 | [x] | 5 | Create and edit ordered series with recovery compatibility |
-| [ ] | 6 | Show series progress and verify recovery |
+| [x] | 6 | Show series progress and verify recovery |
 
 ### 0. Confirm decisions and map existing data
 
@@ -117,6 +117,8 @@ Checkpoint 0 verifies these defaults against the current data model, ownership a
 - **Focused verification:** Domain tests for replays, multiple playthroughs, trash/restore and permanent game removal; desktop/mobile browser flow through reorder and progress; synthetic older/newer backup round trip.
 - **Commit boundary:** Series progress UI and its focused tests. Recovery format changes belong to checkpoint 5. A production migration or rollout is a separate, explicitly approved decision.
 - **Checkpoint 6 verification (2026-11-03):** The private series view shows ordered artwork with numbered fallbacks, completed/total progress, the first incomplete member, and explicit empty/completed states. Any active completed playthrough qualifies once per member; dates and replays do not inflate progress. Missing active playthroughs leave membership and its denominator intact. Focused series and backup tests: 20 passed; TypeScript and scoped ESLint passed. The desktop/mobile browser flow verified reorder/reload, progress, broken artwork, missing/restored completions, and completion of all members. The isolated database runner verified the real version 7 JSON/Excel/manifest restore to another owner, including order gaps, unchanged progress, and the next incomplete member. Formats 3–6 remain readable. No schema or backup-format change is needed. Changes are verified locally; production rollout remains separate.
+
+- **Checkpoint 6 recovery re-check (2026-12-14):** Snapshot version 8 (member appearance, migration `20261119164646`) was added after the 2026-11-03 verification. Its capture function still emits `game_series` and `game_series_members`, and `restore.ts` inserts them after games and before playthroughs with the target owner. New `tests/series-recovery.test.ts` builds a version 8 bundle with a replay, a trashed last completion, a position gap, and an empty series; series order, progress, and the next incomplete member are identical after JSON/Excel/manifest verification, restoring the trashed playthrough restores the completion, and `scripts/restore-backup.ts` produces the same series counts and owner-remapped SQL. Formats 3 and 6 restore without series rows. Full Vitest (527 passed, 1 skipped), TypeScript, ESLint, and the mocked `e2e/mocked/series.spec.ts` flow passed. The disposable database runner (`tests/run-series-database.mjs`) and `npm run test:database` (all SQL suites plus restore) passed.
 
 ## Shared implementation gates
 
