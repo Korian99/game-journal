@@ -2133,6 +2133,54 @@ tbody tr.wishlist-discounted td:first-child,
 .stats-metric > small {
   color: var(--muted);
 }
+.stats-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.stats-chart h2,
+.stats-chart p {
+  margin: 0;
+}
+.stats-chart p {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.stats-chart ol {
+  display: flex;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.stats-chart li {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.stats-bar-track {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  height: 170px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.stats-bar {
+  width: min(34px, 60%);
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+}
+.stats-bar-zero {
+  color: var(--muted);
+}
+.stats-bar-label {
+  display: block;
+  padding-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
 .stats-details {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
@@ -2247,6 +2295,7 @@ tbody tr.wishlist-discounted td:first-child,
   .stats-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .stats-charts,
   .stats-details {
     grid-template-columns: 1fr;
   }

@@ -33,6 +33,13 @@ export function estimateHours(
     return null;
   return values[["story", "extras", "completionist"].indexOf(target)];
 }
+const ratingBands = [
+  { label: "Menos de 60", from: 0 },
+  { label: "60–69", from: 60 },
+  { label: "70–79", from: 70 },
+  { label: "80–89", from: 80 },
+  { label: "90–100", from: 90 },
+];
 export function statistics(
   records: JournalEntry[],
   options: { year: string; target: EstimateTarget; platform?: string },
@@ -90,6 +97,10 @@ export function statistics(
     current.hours += record.hours ?? 0;
     consoles.set(key, current);
   }
+  const finished = cohort.filter((record) => inYear(record.finished));
+  const finishedByMonth = Array<number>(12).fill(0);
+  for (const record of finished)
+    finishedByMonth[new Date(dateOrder(record.finished)!).getUTCMonth()]++;
   const completed = cohort.filter(
     (record) => record.status === "completed",
   ).length;
@@ -102,7 +113,8 @@ export function statistics(
       ),
     ).size,
     started: cohort.filter((record) => inYear(record.started)).length,
-    finished: cohort.filter((record) => inYear(record.finished)).length,
+    finished: finished.length,
+    finishedByMonth,
     completed,
     completionRate: cohort.length ? (completed / cohort.length) * 100 : null,
     hours: hours.reduce((sum, record) => sum + record.hours!, 0),
@@ -111,6 +123,14 @@ export function statistics(
       ? ratings.reduce((a, b) => a + b, 0) / ratings.length
       : null,
     ratingCount: ratings.length,
+    ratingBands: ratingBands.map(({ label, from }, index) => {
+      const next = ratingBands[index + 1]?.from ?? Infinity;
+      return {
+        label,
+        count: ratings.filter((rating) => rating >= from && rating < next)
+          .length,
+      };
+    }),
     estimatedHours: estimates.reduce((a, b) => a + b, 0),
     estimateCount: estimates.length,
     estimateSkipped: cohort.length - estimates.length,
