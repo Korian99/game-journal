@@ -5,7 +5,7 @@ import { notebookSchema } from "./notebook";
 import { BookOpen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/dialog";
-import { SidePanel } from "@/components/ui/side-panel";
+import { SidePanel, sidePanelQuery } from "@/components/ui/side-panel";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { NotebookForm, notebookFormMessages } from "./notebook-form";
@@ -19,7 +19,7 @@ export function Notebook({
   onAppendToGame: (id: string, text: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
-  const beside = useMediaQuery("(min-width: 1100px)");
+  const beside = useMediaQuery(sidePanelQuery);
   const trigger = useRef<HTMLButtonElement>(null);
   const [content, setContent] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -82,7 +82,10 @@ export function Notebook({
   function closeNotebook() {
     if (saving !== null) return;
     setOpen(false);
-    if (beside) trigger.current?.focus();
+    if (!beside) return;
+    // The page cannot take the focus while a dialog is open over it.
+    const dialog = document.querySelector<HTMLElement>(".modal-content[role=dialog]");
+    (dialog ?? trigger.current)?.focus();
   }
 
   async function save() {

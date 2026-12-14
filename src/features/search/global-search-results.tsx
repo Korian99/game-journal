@@ -1,5 +1,5 @@
 import type { KeyboardEventHandler, RefObject } from "react";
-import { ArrowDownLeft } from "lucide-react";
+import { ArrowDownLeft, Plus } from "lucide-react";
 import { GameCover } from "@/features/entries/game-cover";
 import { effectiveCoverUrl } from "@/lib/covers";
 import type { JournalEntry } from "@/lib/journal/journal-types";
@@ -18,7 +18,10 @@ export function GlobalSearchResults({
   disabled,
   resultsRef,
   onKeyDown,
+  storeQuery,
+  online,
   onChoose,
+  onAdd,
   onShowMore,
 }: {
   ready: boolean;
@@ -31,7 +34,10 @@ export function GlobalSearchResults({
   disabled: boolean;
   resultsRef: RefObject<HTMLDivElement | null>;
   onKeyDown: KeyboardEventHandler<HTMLDivElement>;
+  storeQuery: string;
+  online: boolean;
   onChoose: (entry: JournalEntry) => void;
+  onAdd: () => void;
   onShowMore: () => void;
 }) {
   return (
@@ -118,6 +124,21 @@ export function GlobalSearchResults({
             ))}
           </section>
         ))}
+        {ready && storeQuery.length >= 2 && (
+          <button
+            type="button"
+            className="global-search-result global-search-add"
+            data-search-add
+            disabled={disabled || !online}
+            onClick={onAdd}
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span className="global-search-result-meta">
+              <span>Buscar «{storeQuery}» en Steam o Nintendo</span>
+              <small>Para agregarlo como juego nuevo</small>
+            </span>
+          </button>
+        )}
       </div>
       {moreCount > 0 && (
         <button

@@ -15,7 +15,7 @@ src/
     imports/           Spreadsheet and Google import flows
     journal/           Shared application shell and collection UI
     library/           Biblioteca modules: games/, history/, series/, and shared collection UI
-    notebook/          Shared notebook interface and data
+    notebook/          Shared notebook interface and data (see docs/notebook.md)
     notifications/     Notification drawer, navigation, and read state
     search/            Global search
     settings/          Data checks, backups, and account settings

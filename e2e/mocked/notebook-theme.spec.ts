@@ -467,6 +467,25 @@ test("browser back keeps a dirty detail draft and a missing detail returns to th
   await expect.poll(() => new URL(page.url()).searchParams.has("detail")).toBe(false);
 });
 
+test("going back right after an edit keeps the detail draft", async ({ page }) => {
+  await mockApp(page);
+  await page.goto("./?tab=library&year=all");
+  await page.locator(".library-table").getByRole("button", { name: "Ver detalles de Theme fixture", exact: true }).click();
+  await page.getByRole("tab", { name: "Más", exact: true }).click();
+  const scale = page.getByRole("combobox", { name: "Escala de producción", exact: true });
+  await scale.evaluate(async (node: HTMLSelectElement) => {
+    node.value = "indie";
+    node.dispatchEvent(new Event("change", { bubbles: true }));
+    // Microtasks only: React's next scheduled task has not run yet.
+    for (let index = 0; index < 20; index++) await Promise.resolve();
+    history.pushState(null, "", "/?tab=library&year=all");
+    dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page.getByText("Guardá o cancelá la edición antes de salir de la ficha.")).toBeVisible();
+  await expect(scale).toHaveValue("indie");
+  expect(new URL(page.url()).searchParams.has("detail")).toBe(true);
+});
+
 test("Biblioteca list scroll returns focus to the game edit button", async ({ page }) => {
   await mockApp(page, true);
   for (const width of [390, 1280]) {
