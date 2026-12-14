@@ -2,6 +2,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { JournalApp } from "../../src/features/journal/journal-app";
 import { AppearanceScript } from "../../src/features/settings/appearance-script";
+import type { InitialJournal } from "../../src/features/journal/use-journal-data";
 import type { MemberAppearance } from "../../src/features/settings/use-member-appearance";
 import "../../src/app/globals.css";
 if (!localStorage.getItem("journal-library-layout")) {
@@ -12,10 +13,14 @@ const root = document.getElementById("root")!;
 const initialAppearance = JSON.parse(
   sessionStorage.getItem("fixture-server-appearance") ?? "null",
 ) as MemberAppearance | null;
+// Stands in for the games and prices that the real page reads on the server.
+const initialJournal = JSON.parse(
+  sessionStorage.getItem("fixture-server-journal") ?? "null",
+) as InitialJournal | null;
 const app = (
   <>
     {initialAppearance && <AppearanceScript appearance={initialAppearance.preferences} />}
-    <JournalApp initialAppearance={initialAppearance} />
+    <JournalApp initialAppearance={initialAppearance} initialJournal={initialJournal} />
   </>
 );
 if (new URLSearchParams(location.search).has("ssrHydration")) {

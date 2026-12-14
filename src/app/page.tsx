@@ -5,6 +5,7 @@ import {
   writeJournalLocation,
 } from "@/lib/journal/journal-location";
 import { JournalApp } from "@/features/journal/journal-app";
+import { readJournal } from "@/features/journal/read-journal";
 import { AppearanceScript } from "@/features/settings/appearance-script";
 import { readMemberAppearance } from "@/features/settings/read-member-appearance";
 export const dynamic = "force-dynamic";
@@ -28,14 +29,18 @@ export default async function Home({
     redirect("/login?next=" + encodeURIComponent(next));
   }
   const memberId = session.user.id;
-  // Colors are not worth failing the page: the app retries from the browser.
-  const preferences = await readMemberAppearance(session.db, memberId).catch(() => null);
+  // Neither read is worth failing the page: the app retries from the browser.
+  const [preferences, journal] = await Promise.all([
+    readMemberAppearance(session.db, memberId).catch(() => null),
+    readJournal(session).catch(() => null),
+  ]);
   return (
     <>
       {preferences && <AppearanceScript appearance={preferences} />}
       <JournalApp
         initialLocation={initialLocation}
         initialAppearance={preferences && { memberId, preferences }}
+        initialJournal={journal}
       />
     </>
   );
