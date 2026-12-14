@@ -100,3 +100,36 @@ test("the undo message does not cover the save bar of a new edit", async ({ page
   const messageBox = (await message.boundingBox())!;
   expect(messageBox.y + messageBox.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
 });
+
+test("deleting from an open game in the library shows only the undo message", async ({ page }) => {
+  const entry = {
+    ...emptyRecord,
+    id: "20000000-0000-4000-8000-000000000399",
+    title: "Juego terminado",
+    status: "completed",
+    updated_at: "2026-10-21T10:00:00Z",
+  };
+  let records = [entry];
+  await page.route("**/api/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/records" && route.request().method() === "DELETE") {
+      records = [];
+      return route.fulfill({ json: { ok: true } });
+    }
+    return route.fulfill({
+      json:
+        path === "/api/records"
+          ? { records, member: { role: "member", display_name: "Fixture" } }
+          : [],
+    });
+  });
+  await page.goto("./?tab=library&year=all");
+  await openFullGame(page, entry.title);
+  await page.getByRole("button", { name: "Opciones del juego" }).click();
+  await page.getByRole("button", { name: "Eliminar entrada", exact: true }).click();
+  await page.getByRole("button", { name: "Confirmar eliminación", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Deshacer", exact: true })).toBeVisible();
+  expect(await page.locator(".floating-messages .banner").allTextContents()).toEqual([
+    "Entrada en Papelera.Deshacer",
+  ]);
+});

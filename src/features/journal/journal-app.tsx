@@ -1150,6 +1150,8 @@ export function JournalApp({
                               removeRecord(current.id!);
                             });
                             if (removed) {
+                              // Drops the warning about the open game going missing.
+                              setNotice("");
                               setUndoEntry({
                                 id: current.id!,
                                 expires: Date.now() + 10000,
