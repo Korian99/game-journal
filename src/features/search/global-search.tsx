@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Gamepad2, Search } from "lucide-react";
 import { GlobalSearchDialog } from "./global-search-dialog";
 import { searchJournal } from "./search";
 import type { JournalEntry } from "@/lib/journal/journal-types";
@@ -17,6 +17,7 @@ export function GlobalSearch({
   dirty,
   saveError,
   canOpen,
+  currentGame,
   onChoose,
   onRetry,
 }: {
@@ -28,6 +29,8 @@ export function GlobalSearch({
   dirty: boolean;
   saveError: string;
   canOpen: () => boolean;
+  /** Set when the bar can show the current game in place of the search. */
+  currentGame?: { showing: boolean; onToggle: () => void };
   onChoose: (
     entry: JournalEntry,
     decision?: SearchDecision,
@@ -41,6 +44,7 @@ export function GlobalSearch({
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const navigating = useRef(false);
   const groups = useMemo(
     () => searchJournal(records, query, offers),
@@ -116,20 +120,38 @@ export function GlobalSearch({
   }
   return (
     <>
-      <button
-        ref={trigger}
-        type="button"
-        className="global-search-trigger"
-        aria-label="Buscar en todos mis juegos"
-        aria-keyshortcuts="Control+K Meta+K"
-        title="Buscar en todos mis juegos (Ctrl+K)"
-        disabled={blocked}
-        onClick={show}
-      >
-        <Search size={17} />
-        <span>Buscar en todos mis juegos</span>
-        <kbd>Ctrl K</kbd>
-      </button>
+      {!currentGame?.showing && (
+        <button
+          ref={trigger}
+          type="button"
+          className="global-search-trigger"
+          aria-label="Buscar en todos mis juegos"
+          aria-keyshortcuts="Control+K Meta+K"
+          title="Buscar en todos mis juegos (Ctrl+K)"
+          disabled={blocked}
+          onClick={show}
+        >
+          <Search size={17} />
+          <span>Buscar en todos mis juegos</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+      )}
+      {currentGame && (
+        <button
+          ref={toggle}
+          type="button"
+          className="global-search-toggle"
+          aria-label={currentGame.showing ? "Mostrar la búsqueda" : "Mostrar el juego en curso"}
+          title={currentGame.showing ? "Mostrar la búsqueda" : "Mostrar el juego en curso"}
+          onClick={currentGame.onToggle}
+        >
+          {currentGame.showing ? (
+            <Search size={17} aria-hidden="true" />
+          ) : (
+            <Gamepad2 size={17} aria-hidden="true" />
+          )}
+        </button>
+      )}
       <GlobalSearchDialog
         open={open}
         query={query}
@@ -138,7 +160,7 @@ export function GlobalSearch({
         state={state}
         onClose={close}
         onRestoreFocus={() => {
-          if (!navigating.current) trigger.current?.focus();
+          if (!navigating.current) (trigger.current ?? toggle.current)?.focus();
         }}
         onQueryChange={(value) => {
           setQuery(value);

@@ -961,7 +961,7 @@ body:has(.notebook-app) .inline-edit-bar.is-confirmation .inline-bar-actions {
   margin: 0;
 }
 
-.notebook-app.has-game-theme .topbar :is(.global-search-trigger, .notebook-trigger, .notification-count) {
+.notebook-app.has-game-theme .topbar :is(.global-search-toggle, .notebook-trigger, .notification-count) {
   min-width: 44px;
   min-height: 44px;
   justify-content: center;
@@ -973,12 +973,10 @@ body:has(.notebook-app) .inline-edit-bar.is-confirmation .inline-bar-actions {
   background: transparent;
 }
 
-.notebook-app.has-game-theme .topbar > .global-search-trigger {
+.notebook-app.has-game-theme .topbar > .global-search-toggle {
+  display: inline-flex;
+  align-items: center;
   margin-inline-start: auto;
-}
-
-.notebook-app.has-game-theme .topbar .global-search-trigger > :is(span, kbd) {
-  display: none;
 }
 
 .notebook-app.has-game-theme .topbar-right .avatar {
