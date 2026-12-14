@@ -54,3 +54,24 @@ it("uses Biblioteca cohorts, distinguishes unique games and never duplicates dev
     data.consoles.find((item) => item.name === "Varias consolas")?.hours,
   ).toBe(10);
 });
+it("counts finished games by month of the chosen year and reviews by score band", () => {
+  const played = { ...emptyRecord, status: "completed" as const };
+  const records = [
+    { ...played, finished: "2026-01-10", rating: 59.5 },
+    { ...played, finished: "31/01/2026", rating: 60 },
+    { ...played, finished: "2026-12-31", rating: 100 },
+    { ...played, started: "2026-02-01", finished: "2025-12-20", rating: 89.9 },
+    { ...played, period: "2026", finished: "", rating: null },
+    { ...emptyRecord, status: "wishlist" as const, finished: "2026-03-01", rating: 90 },
+  ];
+  const data = statistics(records, { year: "2026", target: "story" });
+  expect(data.finishedByMonth).toEqual([2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+  expect(data.finishedByMonth.reduce((sum, count) => sum + count, 0)).toBe(data.finished);
+  expect(statistics(records, { year: "", target: "story" }).ratingBands).toEqual([
+    { label: "Menos de 60", count: 1 },
+    { label: "60–69", count: 1 },
+    { label: "70–79", count: 0 },
+    { label: "80–89", count: 1 },
+    { label: "90–100", count: 1 },
+  ]);
+});

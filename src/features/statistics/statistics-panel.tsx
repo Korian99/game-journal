@@ -6,7 +6,10 @@ import { statistics, estimateTargets } from "./statistics";
 import { viewYears } from "@/lib/journal/view-config";
 import type { useJournalLocation } from "@/features/journal/use-journal-location";
 import { ConsoleStatisticsTable } from "./console-statistics-table";
+import { StatisticsChart } from "./statistics-chart";
 import { StatisticsFilters } from "./statistics-filters";
+
+const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const number = (value: number | null, suffix = "") =>
   value == null
     ? "—"
@@ -64,6 +67,11 @@ export function StatisticsPanel({
     }),
     comparison = statistics(records, {
       year: compareYear,
+      target: estimateTarget,
+      platform,
+    }),
+    allYears = statistics(records, {
+      year: "",
       target: estimateTarget,
       platform,
     });
@@ -136,6 +144,23 @@ export function StatisticsPanel({
             )}
           </article>
         ))}
+      </div>
+      <div className="stats-charts">
+        <StatisticsChart
+          title="Terminados por mes"
+          description={year || "Todos los años"}
+          bars={months.map((label, index) => ({
+            label,
+            count: current.finishedByMonth[index],
+          }))}
+          empty="Sin juegos terminados con fecha en esta selección."
+        />
+        <StatisticsChart
+          title="Distribución de reseñas"
+          description="Todos los años"
+          bars={allYears.ratingBands}
+          empty="Sin reseñas en esta selección."
+        />
       </div>
       <p className="fine-print">
         Horas totales registradas en las partidas seleccionadas; pueden incluir
