@@ -124,10 +124,13 @@ for (const failRefresh of [false, true]) {
           exact: true,
         })
         .click();
-      await page.getByRole("tab", { name: "Reseña", exact: true }).click();
+      // Biblioteca shows the restored review in the notebook detail summary.
       await expect(
-        page.getByLabel("Comentarios adicionales · privados"),
-      ).toHaveValue(entry.review_details);
+        page.getByRole("button", {
+          name: "Editar Comentarios adicionales de " + entry.title,
+          exact: true,
+        }),
+      ).toHaveText(entry.review_details);
     },
   );
 }

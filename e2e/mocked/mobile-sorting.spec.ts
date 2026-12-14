@@ -39,6 +39,8 @@ const collectionViews = [
 test("collection sorting is visible, usable on mobile, and keeps URL sort state", async ({
   page,
 }) => {
+  // Walks every collection at two sizes; it takes about half the default timeout on its own.
+  test.slow();
   const records = (["completed", "wishlist", "upcoming"] as const).flatMap(
     (status, group) =>
       ["Zulu fixture", "Alpha fixture"].map((title, index) => {

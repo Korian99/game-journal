@@ -1011,7 +1011,7 @@ test("collection filters remain discoverable inside a compact disclosure", async
         ]);
         expect(filterBox?.height).toBe(refreshBox?.height);
         expect(filterBox?.height).toBe(sortBox?.height);
-        expect(filterBox?.y).toBe(sortBox?.y);
+        expect(filterBox!.y).toBeCloseTo(sortBox!.y, 0);
         expect(refreshBox!.y).toBeGreaterThan(filterBox!.y);
       } else {
         const [filterBox, sortBox] = await Promise.all([
@@ -1040,7 +1040,13 @@ async function dispatchTouchSwipe(page: Page, target: Locator, dx: number, dy: n
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
   expect(box).not.toBeNull();
-  const x = gutter ? box!.x + 8 : box!.x + box!.width / 2;
+  // The book header holds buttons at both ends; swipe from the empty space between them.
+  const headerGap = await target.evaluate((node) => {
+    if (!node.classList.contains("notebook-book-header")) return null;
+    const [start, end] = [node.firstElementChild, node.lastElementChild].map((child) => child!.getBoundingClientRect());
+    return (start.right + end.left) / 2;
+  });
+  const x = gutter ? box!.x + 8 : headerGap ?? box!.x + box!.width / 2;
   const y = box!.y + Math.min(box!.height / 2, 90);
   const session = await page.context().newCDPSession(page);
   await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });

@@ -3094,6 +3094,12 @@ tbody.game-entry-group + tbody.game-entry-group > tr:first-child > td {
   min-height: 44px;
   font-size: 16px;
 }
+/* Chrome ignores line-height on selects, so a fallback for Trebuchet MS with a taller
+   normal line height made the status select 2px taller than its action button. */
+.quick-editor-body select {
+  height: 44px;
+  padding-block: 0;
+}
 .quick-editor-actions {
   display: grid;
   gap: 8px;

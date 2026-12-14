@@ -60,7 +60,7 @@ async function setup(
               : [],
     });
   });
-  await page.goto(`./?tab=${status === "wishlist" ? "wishlist" : "library"}&year=all`);
+  await page.goto(`./?tab=${status === "wishlist" ? "wishlist" : "journal"}&year=all`);
   await page
     .getByRole("button", { name: "Editar rápidamente " + base.title, exact: true })
     .click();

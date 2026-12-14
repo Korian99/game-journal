@@ -2,10 +2,12 @@ import { expect, test } from "@playwright/test";
 import { join } from "node:path";
 import { readFile } from "node:fs/promises";
 import { emptyRecord } from "../../src/lib/types";
+import { mockMemberAppearance } from "./mock-member-appearance";
 
 test("creates and downloads a curated monthly recap with an opt-in note", async ({
   page,
 }) => {
+  const memberId = "10000000-0000-4000-8000-000000000001";
   const records = [
     {
       ...emptyRecord,
@@ -45,7 +47,10 @@ test("creates and downloads a curated monthly recap with an opt-in note", async 
     const url = new URL(route.request().url());
     if (url.pathname === "/api/records")
       return route.fulfill({
-        json: { records, member: { display_name: "Fixture", role: "member" } },
+        json: {
+          records,
+          member: { id: memberId, display_name: "Fixture", role: "member" },
+        },
       });
     if (url.pathname === "/api/notifications")
       return route.fulfill({
@@ -71,6 +76,8 @@ test("creates and downloads a curated monthly recap with an opt-in note", async 
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="600"><rect width="420" height="600" fill="#4c6a54"/><circle cx="210" cy="190" r="110" fill="#d9b26b"/><path d="M40 520 170 310l90 140 65-80 55 150" fill="#23382c"/><text x="28" y="570" fill="white" font-size="28">GAME COVER</text></svg>',
     }),
   );
+  // Light mode is a saved member appearance; the legacy key is migrated on first load.
+  await mockMemberAppearance(page, () => memberId);
   await page.addInitScript(() =>
     localStorage.setItem("journal-theme", "light"),
   );
@@ -155,6 +162,7 @@ test("creates and downloads a curated monthly recap with an opt-in note", async 
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await expect(page.locator("html")).toHaveClass(/(^|\s)light(\s|$)/);
   const lightPreview = await page
     .getByRole("img", { name: "Vista previa del resumen" })
     .getAttribute("src");

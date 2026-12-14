@@ -52,7 +52,7 @@ test("the library survives notification failure and protects unsaved edits", asy
       });
     return route.fulfill({ json: [] });
   });
-  await page.goto("./?year=2026");
+  await page.goto("./?tab=journal&year=all");
   await expect(
     page.locator("table").getByText("Library fixture", { exact: true }),
   ).toBeVisible();
@@ -144,7 +144,7 @@ test("a successful save stays successful when the following refresh fails", asyn
               : [],
     });
   });
-  await page.goto("./?year=2026");
+  await page.goto("./?tab=journal&year=all");
   await page
     .getByRole("button", {
       name: "Ver detalles de " + "Save fixture",
@@ -228,7 +228,7 @@ test("a failed save preserves the shared draft and supports keyboard tab navigat
                 : [],
     });
   });
-  await page.goto("./?year=2026");
+  await page.goto("./?tab=journal&year=all");
   await page
     .getByRole("button", {
       name: "Ver detalles de " + "Conflict fixture",

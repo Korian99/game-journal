@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
+// Biblioteca opens the embedded notebook detail from its pencil; Histórico keeps the Edición rápida dialog.
 import { emptyRecord } from "../../src/lib/types";
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 const id = "20000000-0000-4000-8000-000000000001";
@@ -101,7 +102,7 @@ test("cards do not open on taps or scrolling and only the pencil opens a panel w
   page,
 }) => {
   const f = await setup(page);
-  await page.goto("./?tab=library&year=all");
+  await page.goto("./?tab=journal&year=all");
   await page.getByRole("heading", { name: "Quick fixture", exact: true }).tap();
   await page.mouse.wheel(0, 250);
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -126,7 +127,7 @@ test("quick saves show progress, preserve other fields and can be undone", async
   page,
 }) => {
   const f = await setup(page);
-  await page.goto("./?tab=library&year=all");
+  await page.goto("./?tab=journal&year=all");
   await pencil(page).tap();
   await panel(page)
     .getByLabel("Estado", { exact: true })
@@ -163,7 +164,8 @@ test("failed saves preserve the draft and every dismissal including browser Back
   page,
 }) => {
   const f = await setup(page);
-  await page.goto("./?tab=library&year=all");
+  await page.goto("./?tab=journal&year=all");
+  await expect(pencil(page)).toBeVisible();
   const url = page.url();
   await pencil(page).tap();
   await panel(page).getByLabel("Hs. jugadas", { exact: true }).fill("15");
@@ -202,7 +204,7 @@ test("opening the full form transfers the draft without saving and retains dirty
   page,
 }) => {
   const f = await setup(page);
-  await page.goto("./?tab=library&year=all");
+  await page.goto("./?tab=journal&year=all");
   await pencil(page).tap();
   await panel(page).getByLabel("Hs. jugadas", { exact: true }).fill("18");
   await panel(page)
@@ -229,7 +231,7 @@ test("wide touch devices get deliberate editing instead of inline table controls
 }) => {
   await setup(page);
   await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto("./?tab=library&year=all");
+  await page.goto("./?tab=journal&year=all");
   await expect(page.locator(".table-scroll")).toBeHidden();
   await expect(pencil(page)).toBeVisible();
   await page.getByRole("heading", { name: "Quick fixture", exact: true }).tap();
@@ -261,7 +263,7 @@ test("a swipe starting on the pencil scrolls without editing", async ({
 }) => {
   const f = await setup(page);
   f.addCopies(12);
-  await page.goto("./?tab=library&year=all");
+  await page.goto("./?tab=journal&year=all");
   const box = (await pencil(page).boundingBox())!;
   const session = await page.context().newCDPSession(page);
   const x = box.x + box.width / 2,
@@ -294,7 +296,7 @@ test("a changed server revision blocks the quick save and preserves the local dr
   page,
 }) => {
   const f = await setup(page);
-  await page.goto("./?tab=library&year=all");
+  await page.goto("./?tab=journal&year=all");
   await pencil(page).tap();
   await panel(page).getByLabel("Hs. jugadas", { exact: true }).fill("19");
   f.remoteUpdate();
@@ -314,7 +316,7 @@ test("offline quick editing stays read-only and an unchanged full-form transfer 
   context,
 }) => {
   const f = await setup(page);
-  await page.goto("./?tab=library&year=all");
+  await page.goto("./?tab=journal&year=all");
   await pencil(page).tap();
   await panel(page)
     .getByRole("button", { name: "Abrir formulario completo", exact: true })

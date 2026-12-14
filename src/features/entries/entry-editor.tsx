@@ -42,6 +42,7 @@ import {
 } from "@/lib/covers";
 import { useEffect, useId, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { ScoringGuideButton } from "@/features/settings/scoring-guide-dialog";
+import { EntryActionsMenu } from "./entry-actions-menu";
 
 import {
   type PriceHistory,
@@ -492,7 +493,19 @@ export function EntryEditor({
       >
         <div className="notebook-book-header">
           <button type="button" className="library-notebook-back" onClick={requestClose} disabled={busy || saving}>← Biblioteca</button>
-          <ScoringGuideButton />
+          <div className="notebook-book-header-actions">
+            <ScoringGuideButton />
+            {entry.id && (
+              <EntryActionsMenu
+                triggerId={editorId + "-options"}
+                busy={busy || saving || !online}
+                onDeleteRequest={() => {
+                  setDeleteError("");
+                  setConfirmDelete(true);
+                }}
+              />
+            )}
+          </div>
         </div>
         {editorBody}
       </section>

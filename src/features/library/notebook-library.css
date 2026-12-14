@@ -1437,6 +1437,12 @@
   margin: 0;
 }
 
+.notebook-book-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .notebook-book-editor .editor-tabs button {
   padding-inline: 2px;
   font-size: 11px;

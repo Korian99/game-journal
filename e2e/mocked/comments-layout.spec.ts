@@ -204,6 +204,9 @@ for (const view of ["library", "journal"]) {
       await card.screenshot({
         path: "test-results/" + view + "-comments-mobile.png",
       });
+      // Biblioteca opens an embedded notebook detail instead of the full modal
+      // editor; the cover reset and Reseña tab are checked through Histórico.
+      if (view !== "journal") return;
       records[1].cover = undefined;
       records[1].pages = [];
       await page.reload();
