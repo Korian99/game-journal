@@ -459,3 +459,42 @@ test("saving an inline draft before opening a search result waits for the confir
   await expect(page).toHaveURL(new RegExp("tab=upcoming.*entry=" + id(4)));
   expect(f.writes).toHaveLength(1);
 });
+
+const trigger = (page: Page) =>
+  page.getByRole("button", { name: "Buscar en todos mis juegos", exact: true });
+
+test("search stays available while a game is open in Biblioteca", async ({ page }) => {
+  await setup(page);
+  await page.goto("./?tab=library&year=all&detail=" + id(2));
+  await expect(page.locator(".library-notebook-back")).toBeVisible();
+  await expect(trigger(page)).toBeEnabled();
+  await trigger(page).click();
+  await search(page).fill("Future");
+  await page.getByRole("button", { name: /Abrir partida.*Future/ }).click();
+  await expect(page).toHaveURL(new RegExp("tab=upcoming.*entry=" + id(4)));
+});
+
+test("search keeps a game with unsaved changes open and explains why", async ({ page }) => {
+  const f = await setup(page);
+  await page.goto("./?tab=library&year=all&detail=" + id(2));
+  await page.getByRole("tab", { name: "Más", exact: true }).click();
+  const scale = page.getByRole("combobox", { name: "Escala de producción", exact: true });
+  await scale.selectOption("indie");
+  await trigger(page).click();
+  await expect(page.getByText("Guardá o cancelá la edición antes de salir de la ficha.")).toBeVisible();
+  await expect(search(page)).toHaveCount(0);
+  await expect(scale).toHaveValue("indie");
+  expect(f.writes).toHaveLength(0);
+});
+
+test("only busy buttons show the loading cursor", async ({ page }) => {
+  await setup(page);
+  await page.goto("./?tab=library&year=all");
+  await expect(trigger(page)).toBeEnabled();
+  expect(await trigger(page).evaluate((button: HTMLButtonElement) => {
+    button.disabled = true;
+    const disabled = getComputedStyle(button).cursor;
+    button.setAttribute("aria-busy", "true");
+    return [disabled, getComputedStyle(button).cursor];
+  })).toEqual(["not-allowed", "wait"]);
+});

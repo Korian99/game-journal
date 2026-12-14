@@ -55,6 +55,9 @@ button {
 }
 button:disabled {
   opacity: 0.5;
+  cursor: not-allowed;
+}
+button:disabled[aria-busy="true"] {
   cursor: wait;
 }
 a {
@@ -1935,7 +1938,7 @@ tbody tr.wishlist-discounted td:first-child,
 }
 .entry-actions-menu > summary[aria-disabled="true"] {
   opacity: 0.5;
-  cursor: wait;
+  cursor: not-allowed;
 }
 .entry-menu-popover {
   position: absolute;

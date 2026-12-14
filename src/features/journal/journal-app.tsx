@@ -751,7 +751,7 @@ export function JournalApp({
               busy ||
               savingEntry ||
               inlineEditing.saving ||
-              !!editingEntry || !!detailEntryId ||
+              !!editingEntry ||
               !!quickEntry ||
               !!batch ||
               !!duplicate ||
@@ -759,6 +759,7 @@ export function JournalApp({
             }
             dirty={inlineEditing.dirty}
             saveError={inlineEditing.error}
+            canOpen={() => detailNavigationGuard.current()}
             onRetry={() => void reloadRecords()}
             onChoose={async (entry, decision) => {
               if (!entry.id || !getRecord(entry.id)) {
@@ -1250,9 +1251,14 @@ export function JournalApp({
           onReturnFocus={() => {
             if (paletteFromGame.current) return;
             const trigger = themeTrigger.current;
-            const fallback = Array.from(document.querySelectorAll<HTMLButtonElement>(
-              ".now-playing-settings, .global-search-trigger:not(:disabled), .library-use-theme button",
-            )).find((button) => button.getClientRects().length > 0);
+            // In order of preference: the open game's own button comes before the search.
+            const fallback = [
+              ".now-playing-settings",
+              ".library-use-theme button",
+              ".global-search-trigger:not(:disabled)",
+            ].flatMap((selector) =>
+              Array.from(document.querySelectorAll<HTMLButtonElement>(selector)),
+            ).find((button) => button.getClientRects().length > 0);
             (trigger?.getClientRects().length ? trigger : fallback)?.focus();
           }}
         />
