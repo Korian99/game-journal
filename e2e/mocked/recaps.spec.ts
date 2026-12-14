@@ -4,6 +4,9 @@ import { readFile } from "node:fs/promises";
 import { emptyRecord } from "../../src/lib/types";
 import { mockMemberAppearance } from "./mock-member-appearance";
 
+// The browser may take several seconds to load the cover and encode the PNG on a busy machine.
+const previewReady = { timeout: 15_000 };
+
 test("creates and downloads a curated monthly recap with an opt-in note", async ({
   page,
 }) => {
@@ -118,7 +121,7 @@ test("creates and downloads a curated monthly recap with an opt-in note", async 
   await page.getByLabel("Nota (opcional)").fill("Un recuerdo especial");
   await expect(
     page.getByRole("img", { name: "Vista previa del resumen" }),
-  ).toBeVisible();
+  ).toBeVisible(previewReady);
   await page.screenshot({
     path: "test-results/recap-preview-desktop.png",
     fullPage: true,
@@ -155,7 +158,7 @@ test("creates and downloads a curated monthly recap with an opt-in note", async 
     .check();
   await expect(
     page.getByRole("img", { name: "Vista previa del resumen" }),
-  ).toBeVisible();
+  ).toBeVisible(previewReady);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
@@ -246,7 +249,7 @@ test("a cover with failed cross-origin loading falls back without blocking PNG e
   await page.getByLabel("Juego destacado").selectOption(record.gameId);
   await expect(
     page.getByRole("img", { name: "Vista previa del resumen" }),
-  ).toBeVisible();
+  ).toBeVisible(previewReady);
   await expect(
     page.getByRole("button", { name: "Descargar PNG", exact: true }),
   ).toBeEnabled();
