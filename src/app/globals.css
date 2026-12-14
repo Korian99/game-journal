@@ -1849,6 +1849,10 @@ tbody tr.wishlist-discounted td:first-child,
   background: #e7f2e5;
   border-color: #78a66b80;
 }
+:root.light :is(.status.completed, .discount, .released-badge) {
+  color: #264a26;
+  background: #2f5a2f1a;
+}
 .priority-mark {
   display: inline-flex;
   flex-shrink: 0;
