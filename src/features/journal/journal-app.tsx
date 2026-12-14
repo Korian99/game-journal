@@ -57,7 +57,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveResponseSchema } from "@/lib/contracts";
 import { DriveBackupPanel } from "@/features/settings/drive-backup-panel";
 import { BackupStatus } from "@/features/settings/backup-status";
@@ -100,6 +100,7 @@ const nav = [
   ["shared", "Compartido conmigo", Users],
   ["settings", "Configuración", Settings],
 ] as const;
+const topbarSearchKey = "journal-topbar-search";
 export function JournalApp({
   initialLocation,
   initialAppearance,
@@ -162,6 +163,18 @@ export function JournalApp({
   );
   // The pinned game's record arrives after the first paint; its color is already known.
   const gameColor = gameTheme?.color ?? (loading ? preferences.game?.color : undefined);
+  const [topbarSearch, setTopbarSearch] = useState(false);
+  useLayoutEffect(() => {
+    try {
+      setTopbarSearch(localStorage.getItem(topbarSearchKey) === "1");
+    } catch {}
+  }, []);
+  function toggleTopbarSearch() {
+    setTopbarSearch(!topbarSearch);
+    try {
+      localStorage.setItem(topbarSearchKey, topbarSearch ? "0" : "1");
+    } catch {}
+  }
   const palette = preferences.palette;
   useJournalPalette(palette);
   const [paletteMemberId, setPaletteMemberId] = useState<string | null>(null);
@@ -721,7 +734,7 @@ export function JournalApp({
           >
             <Menu size={21} />
           </button>
-          {gameTheme && (
+          {gameTheme && !topbarSearch && (
             <div className="now-playing">
               <button type="button" className="now-playing-open" onClick={openNowPlaying}>
                 <span aria-hidden="true"><GameThemeArtwork entry={gameTheme.entry} /></span>
@@ -760,6 +773,7 @@ export function JournalApp({
             dirty={inlineEditing.dirty}
             saveError={inlineEditing.error}
             canOpen={() => detailNavigationGuard.current()}
+            currentGame={gameColor ? { showing: !topbarSearch, onToggle: toggleTopbarSearch } : undefined}
             onRetry={() => void reloadRecords()}
             onChoose={async (entry, decision) => {
               if (!entry.id || !getRecord(entry.id)) {
@@ -1255,6 +1269,7 @@ export function JournalApp({
             const fallback = [
               ".now-playing-settings",
               ".library-use-theme button",
+              ".global-search-toggle",
               ".global-search-trigger:not(:disabled)",
             ].flatMap((selector) =>
               Array.from(document.querySelectorAll<HTMLButtonElement>(selector)),

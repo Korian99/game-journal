@@ -118,6 +118,7 @@ test("Jugando ahora selects privately, opens the playthrough and respects dirty 
   const topbar = page.locator(".topbar");
   const brand = { name: /Game Journal/ };
   const search = page.getByRole("button", { name: "Buscar en todos mis juegos" });
+  const toggle = topbar.getByRole("button", { name: "Mostrar la búsqueda" });
   const activeDesktop = page.getByRole("navigation", { name: "Navegación principal" }).locator("[aria-current=page]");
   await page.goto("./?tab=library&year=all");
   const originalNav = await activeDesktop.evaluate((node) => getComputedStyle(node).backgroundColor);
@@ -152,11 +153,9 @@ test("Jugando ahora selects privately, opens the playthrough and respects dirty 
     await page.setViewportSize({ width, height: 900 });
     await expect(topbar.getByRole("button", { name: /^Jugando ahora / })).toBeVisible();
     await expect(sidebar.getByRole("link", brand)).toBeVisible();
-    await expect(search.getByText("Buscar en todos mis juegos", { exact: true })).toBeHidden();
-    await expect(search.getByText("Ctrl K", { exact: true })).toBeHidden();
-    await expect(search).toBeVisible();
+    await expect(search).toHaveCount(0);
     const gameBounds = (await shortcut.boundingBox())!;
-    const searchBounds = (await search.boundingBox())!;
+    const searchBounds = (await toggle.boundingBox())!;
     expect(searchBounds.x).toBeGreaterThanOrEqual(gameBounds.x + gameBounds.width);
     expect(Math.abs(searchBounds.y + searchBounds.height / 2 - (gameBounds.y + gameBounds.height / 2))).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -165,7 +164,7 @@ test("Jugando ahora selects privately, opens the playthrough and respects dirty 
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog", { name: "Buscar en todos mis juegos" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(search).toBeFocused();
+  await expect(toggle).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole("button", { name: `Ver detalles de ${wideCoverTitle}` }).click();
   await page.getByRole("tab", { name: "Más", exact: true }).click();
@@ -197,8 +196,8 @@ test("Jugando ahora selects privately, opens the playthrough and respects dirty 
   await page.reload();
   await expect(shortcut).toHaveAccessibleName("Jugando ahora Final Fantasy VI");
   await expect(topbar.getByRole("link", brand)).toHaveCount(0, { timeout: 1500 });
-  await expect(search.getByText("Buscar en todos mis juegos", { exact: true })).toBeHidden();
-  await expect(search).toBeVisible();
+  await expect(search).toHaveCount(0);
+  await expect(toggle).toBeVisible();
   await expect(topbar.getByRole("button", { name: /^Jugando ahora / })).toBeVisible();
   await expect(manage).toHaveCount(0);
   await topbar.screenshot({ path: testInfo.outputPath("jugando-ahora-mobile-dark.png"), animations: "disabled" });
@@ -230,7 +229,7 @@ test("Jugando ahora selects privately, opens the playthrough and respects dirty 
     const bounds = (await shortcut.boundingBox())!;
     expect(bounds.height).toBeGreaterThanOrEqual(44);
     let right = bounds.x + bounds.width;
-    for (const control of [search, notebook, notifications]) {
+    for (const control of [toggle, notebook, notifications]) {
       const box = (await control.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(right - 1);
       expect(Math.abs(box.y + box.height / 2 - (bounds.y + bounds.height / 2))).toBeLessThanOrEqual(1);
