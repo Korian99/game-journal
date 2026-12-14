@@ -3,6 +3,7 @@ import { pagesSchema } from "@/lib/validation";
 
 import { apiRequest } from "@/lib/api-client";
 import { priceHistorySchema } from "@/lib/contracts";
+import { hypeLevels } from "@/lib/hype-levels";
 import { statuses } from "@/lib/types";
 
 import type { FormEvent } from "react";
@@ -99,8 +100,8 @@ export function MainTab({
                 Hype
                 <select form={formId} aria-label="Hype" value={draft.hype} onChange={(event) => updateDraftField("hype", event.target.value)}>
                   <option value="" disabled>Elegí el hype…</option>
-                  {draft.hype && !["Bajo", "Medio", "Dunno", "Alto", "Hyper"].includes(draft.hype) && <option value={draft.hype}>{draft.hype} (actual)</option>}
-                  {["Bajo", "Medio", "Dunno", "Alto", "Hyper"].map((level) => <option key={level} value={level}>{level}</option>)}
+                  {draft.hype && !hypeLevels.includes(draft.hype) && <option value={draft.hype}>{draft.hype} (actual)</option>}
+                  {hypeLevels.map((level) => <option key={level} value={level}>{level}</option>)}
                 </select>
               </label>
             </>}

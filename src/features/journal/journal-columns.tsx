@@ -9,6 +9,7 @@ import {
   releaseLabel,
   releaseOrder,
 } from "@/lib/releases";
+import { hypeLevels } from "@/lib/hype-levels";
 import { statuses, type Offer, type Status } from "@/lib/types";
 import {
   dateOrder,
@@ -290,7 +291,7 @@ export function useJournalColumns({
         {
           id: "hype",
           accessorFn: (record) => {
-            const rank = ["Bajo", "Medio", "Dunno", "Alto", "Hyper"].indexOf(
+            const rank = hypeLevels.indexOf(
               record.hype.trim(),
             );
             return rank < 0 ? undefined : rank;

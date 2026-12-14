@@ -335,3 +335,21 @@ test("offline quick editing stays read-only and an unchanged full-form transfer 
   await panel(page).getByRole("button", { name: "Cerrar", exact: true }).tap();
   expect(f.pending).toHaveLength(0);
 });
+test("Próximos quick editing changes the hype and only upcoming games offer it", async ({ page }) => {
+  const f = await setup(page, "upcoming");
+  await page.goto("./?tab=upcoming&year=all");
+  await pencil(page).tap();
+  const hype = panel(page).getByRole("combobox", { name: "Hype", exact: true });
+  await expect(hype).toHaveValue("");
+  const status = panel(page).getByRole("combobox", { name: "Estado", exact: true });
+  await status.selectOption("wishlist");
+  await expect(hype).toHaveCount(0);
+  await status.selectOption("upcoming");
+  await hype.selectOption("Hyper");
+  await panel(page).getByRole("button", { name: "Guardar", exact: true }).tap();
+  await expect.poll(() => f.pending.length).toBe(1);
+  expect(f.pending[0].request().postDataJSON()).toMatchObject({ status: "upcoming", hype: "Hyper" });
+  await f.succeed(0);
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator(".upcoming-mobile-hype")).toContainText("Hyper");
+});

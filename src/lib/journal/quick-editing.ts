@@ -6,6 +6,7 @@ export type QuickFields = {
   hours: string;
   rating: string;
   priority: string;
+  hype: string;
 };
 export function quickFields(entry: JournalEntry): QuickFields {
   return {
@@ -13,6 +14,7 @@ export function quickFields(entry: JournalEntry): QuickFields {
     hours: String(entry.hours ?? ""),
     rating: String(entry.rating ?? ""),
     priority: String(entry.priority ?? ""),
+    hype: entry.hype,
   };
 }
 export function quickDraft(
@@ -27,6 +29,7 @@ export function quickDraft(
     hours: numeric(fields.hours),
     rating: numeric(fields.rating),
     priority: fields.priority,
+    hype: fields.hype,
   });
   if (!parsed.success)
     throw Error(
@@ -41,7 +44,7 @@ export function quickUnchanged(
   try {
     const candidate = quickDraft(entry, fields),
       original = recordSchema.parse(entry);
-    return (["status", "hours", "rating", "priority"] as const).every(
+    return (["status", "hours", "rating", "priority", "hype"] as const).every(
       (key) => candidate[key] === original[key],
     );
   } catch {

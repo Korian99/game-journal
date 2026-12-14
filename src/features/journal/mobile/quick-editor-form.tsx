@@ -1,6 +1,7 @@
 import { LoaderCircle } from "lucide-react";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { QuickFields } from "@/lib/journal/quick-editing";
+import { hypeLevels } from "@/lib/hype-levels";
 import { statuses } from "@/lib/types";
 
 export const quickEditorFormMessages = {
@@ -126,17 +127,40 @@ export function QuickEditorForm({
             </label>
           </div>
         ) : (
-          <label>
-            Prioridad
-            <input
-              type="text"
-              value={fields.priority}
-              maxLength={100}
-              onChange={(event) =>
-                onFieldChange("priority", event.target.value)
-              }
-            />
-          </label>
+          <div className={fields.status === "upcoming" ? "quick-editor-numbers" : undefined}>
+            <label>
+              Prioridad
+              <input
+                type="text"
+                value={fields.priority}
+                maxLength={100}
+                onChange={(event) =>
+                  onFieldChange("priority", event.target.value)
+                }
+              />
+            </label>
+            {fields.status === "upcoming" && (
+              <label>
+                Hype
+                <select
+                  value={fields.hype}
+                  onChange={(event) => onFieldChange("hype", event.target.value)}
+                >
+                  <option value="" disabled>
+                    Elegí el hype…
+                  </option>
+                  {fields.hype && !hypeLevels.includes(fields.hype) && (
+                    <option value={fields.hype}>{fields.hype} (actual)</option>
+                  )}
+                  {hypeLevels.map((level) => (
+                    <option key={level} value={level}>
+                      {level}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
         )}
       </fieldset>
       {error && (
