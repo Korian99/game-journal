@@ -1,6 +1,6 @@
 import type { FormEvent } from "react";
-import { formatDateTime } from "@/lib/journal/view-config";
 import { OfferEditor } from "@/features/stores/offer-editor";
+import { PriceHistoryChart } from "@/features/stores/price-history-chart";
 import type { EditorContext } from "./editor-context";
 import { EntryPagesList } from "./entry-pages-list";
 import { EntryPageForm } from "./entry-page-form";
@@ -74,12 +74,7 @@ export function EntryPagesPanel({
       {priceHistory && (
         <div className="history">
           {priceHistory.length ? (
-            priceHistory.map((quote) => (
-              <p key={quote.id}>
-                {formatDateTime(quote.created_at)} · {quote.currency}{" "}
-                {quote.price} · {quote.discount}% OFF
-              </p>
-            ))
+            <PriceHistoryChart history={priceHistory} />
           ) : (
             <p>Todavía no hay cambios de precio registrados.</p>
           )}

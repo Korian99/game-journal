@@ -1,5 +1,20 @@
 import type { Offer } from "@/lib/types";
+import { formatOfferPrice, formatPrice } from "@/features/stores/format-offer-price";
 import { LoaderCircle } from "lucide-react";
+
+/** Says nothing for a full price that never changed: it is always the lowest. */
+function LowestPrice({ offer: { price, currency, discount, lowest } }: { offer: Offer }) {
+  if (!lowest || price === null || lowest.currency !== currency) return null;
+  if (lowest.price < price)
+    return (
+      <small className="wishlist-lowest muted">
+        Mínimo registrado: {formatPrice(lowest.price, currency)}
+      </small>
+    );
+  return discount > 0 ? (
+    <small className="wishlist-lowest at-lowest">★ Igual al mínimo registrado</small>
+  ) : null;
+}
 
 export function WishlistPrice({
   offers,
@@ -34,16 +49,10 @@ export function WishlistPrice({
               <span className="discount">−{offer.discount}%</span>
             )}
             <span className="wishlist-price">
-              {offer.price === null
-                ? "Sin precio"
-                : new Intl.NumberFormat("es-AR", {
-                    style: "currency",
-                    currency: offer.currency ?? "USD",
-                  }).format(offer.price) +
-                  " " +
-                  (offer.currency ?? "")}
+              {formatOfferPrice(offer)}
             </span>
           </span>
+          <LowestPrice offer={offer} />
           {offers.length > 1 && (
             <small className="muted">
               {offer.store === "steam" ? "Steam" : "Nintendo"} · {offer.region}

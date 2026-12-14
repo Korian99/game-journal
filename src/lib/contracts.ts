@@ -73,6 +73,10 @@ export const offerSchema = z.object({
   error: text.nullable(),
   watched: z.boolean(),
   target_price: nullableNumber,
+  lowest: z
+    .object({ price: z.number().finite(), currency: text, created_at: text })
+    .nullable()
+    .optional(),
 });
 export const offersSchema = z.array(offerSchema);
 export const recordsResponseSchema = z.object({
