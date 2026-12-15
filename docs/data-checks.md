@@ -22,7 +22,7 @@ Preference switches update individually. Commands validate authentication, membe
 
 ## Database and recovery rollout
 
-Migration: [journal_data_checks.sql](../supabase/migrations/20261026170348_journal_data_checks.sql). Review it together with lib/backups/bundle.ts and lib/backups/restore.ts before production approval.
+Migration: [journal_data_checks.sql](../supabase/migrations/20261027152607_journal_data_checks.sql). Review it together with lib/backups/bundle.ts and lib/backups/restore.ts before production approval.
 
 1. Publish the compatible backup reader (accepting versions 3–6) before changing snapshot generation. Keep the new client unpublished until its database functions exist.
 2. Apply the separately approved additive migration: two owner-scoped tables, explicit grants/RLS, narrow authenticated RPCs, dismissal invalidation and format-6 daily snapshots. Existing game/play data is not backfilled or edited.
