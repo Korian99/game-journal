@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import { emptyRecord } from "../src/lib/types";
-import { estimateHours, statistics } from "../src/features/statistics/statistics";
+import { estimateHours, statistics, topRated } from "../src/features/statistics/statistics";
 it("accepts clear triples or story-only numbers, skipping ambiguous estimates", () => {
   expect(estimateHours("10 - 15 - 30", "extras")).toBe(15);
   expect(estimateHours("10,5 / 20 / 35 h", "completionist")).toBe(35);
@@ -74,4 +74,16 @@ it("counts finished games by month of the chosen year and reviews by score band"
     { label: "80–89", count: 1 },
     { label: "90–100", count: 1 },
   ]);
+});
+it("lists the three best reviews once per game", () => {
+  const review = (gameId: string, rating: number | null) => ({ ...emptyRecord, gameId, rating });
+  const best = topRated([
+    review("a", 70),
+    review("b", 95),
+    review("b", 90),
+    review("c", null),
+    review("d", 88),
+    review("e", 60),
+  ]);
+  expect(best.map(({ gameId, rating }) => [gameId, rating])).toEqual([["b", 95], ["d", 88], ["a", 70]]);
 });

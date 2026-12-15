@@ -40,6 +40,18 @@ const ratingBands = [
   { label: "80–89", from: 80 },
   { label: "90–100", from: 90 },
 ];
+/** The three best reviews. A game played more than once appears once. */
+export function topRated(records: JournalEntry[]) {
+  const seen = new Set<string>();
+  return records
+    .filter((record) => record.rating != null)
+    .sort((a, b) => b.rating! - a.rating!)
+    .filter((record) => {
+      const game = record.gameId ?? record.id ?? record.title.toLocaleLowerCase("es");
+      return !seen.has(game) && seen.add(game);
+    })
+    .slice(0, 3);
+}
 export function statistics(
   records: JournalEntry[],
   options: { year: string; target: EstimateTarget; platform?: string },
@@ -98,9 +110,11 @@ export function statistics(
     consoles.set(key, current);
   }
   const finished = cohort.filter((record) => inYear(record.finished));
-  const finishedByMonth = Array<number>(12).fill(0);
-  for (const record of finished)
-    finishedByMonth[new Date(dateOrder(record.finished)!).getUTCMonth()]++;
+  const finishedGamesByMonth = Array.from({ length: 12 }, (): JournalEntry[] => []);
+  for (const record of [...finished].sort(
+    (a, b) => dateOrder(a.finished)! - dateOrder(b.finished)!,
+  ))
+    finishedGamesByMonth[new Date(dateOrder(record.finished)!).getUTCMonth()].push(record);
   const completed = cohort.filter(
     (record) => record.status === "completed",
   ).length;
@@ -114,7 +128,9 @@ export function statistics(
     ).size,
     started: cohort.filter((record) => inYear(record.started)).length,
     finished: finished.length,
-    finishedByMonth,
+    finishedGamesByMonth,
+    finishedByMonth: finishedGamesByMonth.map((games) => games.length),
+    topRated: topRated(cohort),
     completed,
     completionRate: cohort.length ? (completed / cohort.length) * 100 : null,
     hours: hours.reduce((sum, record) => sum + record.hours!, 0),
