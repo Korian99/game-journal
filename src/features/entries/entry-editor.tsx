@@ -15,6 +15,7 @@ import {
   invalidOfferTargetMessage,
 } from "./editor/entry-editor-form";
 import { renderEntryStartDialog } from "./editor/entry-start-dialog";
+import { QuickAddForm } from "./editor/quick-add-form";
 import {
   storePreviewSchema,
   type StorePreview,
@@ -25,8 +26,9 @@ import {
   storeCoverSourcePages,
 } from "@/features/stores/restore-store-cover";
 import { periodAfterDateEdits } from "@/lib/journal/entry-period";
-import { datesAfterStatusChange, defaultNewEntryStatus, statusAfterDateEdits } from "@/lib/journal/entry-status";
-import { parseRelease } from "@/lib/releases";
+import { datesAfterStatusChange, defaultNewEntryStatus, statusAfterDateEdits, storeEntryStatus } from "@/lib/journal/entry-status";
+import { parseRelease, recordRelease, unknownReleaseDate } from "@/lib/releases";
+import { releaseSchema } from "@/lib/validation";
 import { upcomingReleaseUpdate } from "@/features/stores/upcoming-release";
 import type { JournalView } from "@/lib/journal/journal-location";
 import type {
@@ -144,7 +146,7 @@ export function EntryEditor({
     setTargetError("");
     await onSave(candidate, targetChanges.updates);
   }
-  const [step, setStep] = useState<"choose" | "page" | "search" | "editor">(
+  const [step, setStep] = useState<"choose" | "page" | "search" | "quick" | "editor">(
     entry.id || entry.gameId ? "editor" : "choose",
   );
   const [storePreview, setStorePreview] = useState<StorePreview | null>(null);
@@ -201,6 +203,7 @@ export function EntryEditor({
     preview: StorePreview,
     { replaceProviderCover = false }: { replaceProviderCover?: boolean } = {},
   ) {
+    const quick = step === "choose";
     setDraft((current) => {
       const platforms = [
         ...new Set(
@@ -246,8 +249,10 @@ export function EntryEditor({
           ]),
         ],
       };
+      if (quick && recordRelease(next).kind === "unknown")
+        next.release = unknownReleaseDate;
       if (!statusExplicitlyChosen.current && !next.id && !next.gameId)
-        next.status = defaultNewEntryStatus(
+        next.status = (quick ? storeEntryStatus : defaultNewEntryStatus)(
           next,
           new Date(),
           preview.quote.status === "upcoming",
@@ -260,7 +265,7 @@ export function EntryEditor({
     setReleaseError("");
     setReleaseSaveError("");
     setActiveTab("main");
-    setStep("editor");
+    setStep(quick ? "quick" : "editor");
     const releaseUpdate = upcomingReleaseUpdate(
       view,
       entry.status,
@@ -388,7 +393,43 @@ export function EntryEditor({
       onCancel: () => setConfirmDelete(false),
       onConfirm: deleteEntry,
     });
-  if (step !== "editor")
+  if (step === "quick" && storePreview)
+    return renderEntryEditorDialog({
+      editing: false,
+      saving,
+      optionsId: editorId + "-options",
+      deleteDisabled: true,
+      onClose: requestClose,
+      onDeleteRequest: () => {},
+      children: (
+        <QuickAddForm
+          draft={draft}
+          preview={storePreview}
+          online={online}
+          saving={saving}
+          disabled={busy || saving}
+          releaseError={releaseError}
+          actionError={actionError}
+          onFieldChange={(key, value) => {
+            // A date typed here must not swap the form that is being filled in.
+            if (key === "release") statusExplicitlyChosen.current = true;
+            setReleaseError("");
+            updateDraftField(key, value);
+          }}
+          onSave={() => {
+            const release = releaseSchema.safeParse(draft.release ?? "");
+            if (!release.success) {
+              setReleaseError(release.error.issues[0].message);
+              updateDraftField("status", "upcoming");
+              return;
+            }
+            void saveDraft(draft);
+          }}
+          onFull={() => setStep("editor")}
+        />
+      ),
+    });
+  if (step !== "editor" && step !== "quick")
     return renderEntryStartDialog({
       entryTitle: entry.title,
       onClose: requestClose,

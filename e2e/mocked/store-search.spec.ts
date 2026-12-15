@@ -215,10 +215,10 @@ test("Nintendo search saves the AR page when no US counterpart is verified", asy
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
   await page.getByRole("button", { name: /The Legend of Zelda/ }).click();
   await expect(
-    page.getByLabel("Nombre del juego", { exact: true }),
-  ).toHaveValue("The Legend of Zelda: Breath of the Wild");
+    page.getByRole("heading", { name: "The Legend of Zelda: Breath of the Wild", exact: true }),
+  ).toBeVisible();
   await page
-    .getByRole("button", { name: "Guardar entrada", exact: true })
+    .getByRole("button", { name: "Guardar en Lista de deseos", exact: true })
     .click();
   await expect.poll(() => saves.length).toBe(1);
   expect(saves[0]).toMatchObject({
@@ -260,8 +260,8 @@ for (const viewport of [
     );
     await result.click();
     await expect(
-      page.getByLabel("Nombre del juego", { exact: true }),
-    ).toHaveValue("Portal 2");
+      page.getByRole("heading", { name: "Portal 2", exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("complementary", { name: "Datos de la tienda" }),
     ).toBeVisible();
@@ -271,7 +271,7 @@ for (const viewport of [
     ]);
     expect(saves).toHaveLength(0);
     await page
-      .getByRole("button", { name: "Guardar entrada", exact: true })
+      .getByRole("button", { name: "Guardar en Lista de deseos", exact: true })
       .click();
     await expect.poll(() => saves.length).toBe(1);
     expect(saves[0]).toMatchObject({
@@ -353,8 +353,8 @@ for (const viewport of [
     expect(providers).toEqual(["nintendo"]);
     await result.click();
     await expect(
-      page.getByLabel("Nombre del juego", { exact: true }),
-    ).toHaveValue("The Legend of Zelda: Breath of the Wild");
+      page.getByRole("heading", { name: "The Legend of Zelda: Breath of the Wild", exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("complementary", { name: "Datos de la tienda" }),
     ).toBeVisible();
@@ -366,7 +366,7 @@ for (const viewport of [
     ]);
     expect(saves).toHaveLength(0);
     await page
-      .getByRole("button", { name: "Guardar entrada", exact: true })
+      .getByRole("button", { name: "Guardar en Lista de deseos", exact: true })
       .click();
     await expect.poll(() => saves.length).toBe(1);
     expect(saves[0]).toMatchObject({

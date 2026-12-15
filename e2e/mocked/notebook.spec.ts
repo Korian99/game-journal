@@ -681,8 +681,9 @@ test("conference games go from the top search to the stores with the notes open"
   await expect(notes).toBeVisible();
   await page.screenshot({ path: join(tmpdir(), "notes-stores.png"), animations: "disabled" });
   await start.getByRole("button", { name: /Future game/ }).click();
-  await expect(title).toHaveValue("Future game");
-  await editor.getByRole("button", { name: "Guardar entrada" }).click();
+  await expect(editor.getByRole("heading", { name: "Future game", exact: true })).toBeVisible();
+  await expect(notes).toBeVisible();
+  await editor.getByRole("button", { name: "Guardar en Próximos" }).click();
   await expect(editor).toHaveCount(0);
 
   // Enter goes straight to the stores when the journal has no match.
