@@ -180,83 +180,38 @@ test("yearly library summary stays readable across themes and viewports", async 
   }
 });
 
-test("playing row highlight uses the shared olive accent in both themes", async ({ page }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("journal-theme", "light"),
-  );
+test("the game being played gets a bigger card in both themes", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("journal-theme", "light"));
   await mockApp(page);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("./?tab=library");
-
   const shell = page.locator(".app-shell.notebook-app");
-  const row = page.locator(".library-table .library-playing");
-  const rowStripe = row.locator("td:first-child");
-  const completed = page
-    .locator(".library-table tbody tr")
-    .filter({ hasText: "Theme fixture" });
-  await expect(shell).toHaveCSS("--accent", "#a46b32");
-  await expect(shell).toHaveCSS("--collection-highlight", "#a4a432");
-  await page.locator(".notebook-library-add").click();
-  await expect(page.locator(".modal-content")).toHaveCSS("--accent", "#a46b32");
-  await page.keyboard.press("Escape");
-
-  const lightRowStyles = await row.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return { background: style.backgroundColor };
-  });
-  expect(
-    await rowStripe.evaluate((element) => getComputedStyle(element).boxShadow),
-  ).toContain("164, 164, 50");
-  expect(lightRowStyles.background).not.toBe(
-    await shell.evaluate(
-      (element) => getComputedStyle(element).backgroundColor,
-    ),
-  );
-  const completedShadow = await completed.evaluate(
-    (element) =>
-      getComputedStyle(element.querySelector("td:first-child")!).boxShadow,
-  );
-  expect(completedShadow).not.toContain("164, 164, 50");
-  await row.screenshot({
-    path: join(tmpdir(), "notebook-playing-highlight-light-row.png"),
-    animations: "disabled",
-  });
-  await page.screenshot({
-    path: join(tmpdir(), "notebook-playing-highlight-light-library.png"),
-    animations: "disabled",
-  });
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  const mobileRow = page.locator(
-    ".notebook-entry-card.library-playing:not(.notification-highlight)",
-  );
-  await expect(mobileRow).toBeVisible();
-  expect(
-    await mobileRow.evaluate((element) => getComputedStyle(element).boxShadow),
-  ).toContain("164, 164, 50");
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
-  await mobileRow.screenshot({
-    path: join(tmpdir(), "notebook-playing-highlight-light-390.png"),
-    animations: "disabled",
-  });
-
-  await page.evaluate(() => {
-    document.documentElement.classList.remove("light");
-    localStorage.setItem("journal-theme", "dark");
-  });
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(shell).toHaveCSS("--accent", "#c4a25a");
-  const darkShadow = await rowStripe.evaluate(
-    (element) => getComputedStyle(element).boxShadow,
-  );
-  expect(darkShadow).toContain("164, 164, 50");
-  await page.setViewportSize({ width: 390, height: 844 });
-  const darkMobileShadow = await mobileRow.evaluate(
-    (element) => getComputedStyle(element).boxShadow,
-  );
-  expect(darkMobileShadow).not.toContain("164, 164, 50");
+  for (const [width, card] of [
+    [1280, ".library-table .game-entry-group"],
+    [390, ".notebook-entry-card"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("./?tab=library");
+    const playing = page.locator(card).filter({ has: page.locator(".status.playing") }).first();
+    const other = page.locator(card).filter({ hasText: "Theme fixture" });
+    const title = (item: typeof playing) =>
+      item
+        .locator(".inline-title strong, h2")
+        .evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    expect(await title(playing)).toBeGreaterThan(await title(other));
+    for (const [theme, accent] of [
+      ["light", "rgb(164, 107, 50)"],
+      ["dark", "rgb(196, 162, 90)"],
+    ] as const) {
+      await page.evaluate(
+        (light) => document.documentElement.classList.toggle("light", light),
+        theme === "light",
+      );
+      await expect(shell).toHaveCSS("color-scheme", theme);
+      await expect(playing.locator(".review-mark")).toHaveCSS("background-color", accent);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
 });
 
 test("Biblioteca edits open a grouped book page and return to the list", async ({ page }) => {

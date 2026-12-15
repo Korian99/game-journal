@@ -1,6 +1,7 @@
 import { formatDate } from "@/lib/journal/view-config";
 import type { JournalRecord } from "@/lib/types";
 import type { JournalEntry } from "@/lib/journal/journal-types";
+import { hoursProgress } from "./hours-progress";
 import { InlineField } from "@/features/journal/inline/inline-field";
 export function ReviewMark({
   rating,
@@ -17,12 +18,29 @@ export function ReviewMark({
     </span>
   );
 }
+/** Hours played against the estimates. The numbers are already in the text. */
+function HoursBar({ record }: { record: JournalEntry }) {
+  const progress = hoursProgress(record.hours, record.estimated);
+  if (!progress) return null;
+  return (
+    <span className="hours-bar" aria-hidden="true">
+      <i style={{ width: progress.played + "%" }} />
+      {progress.marks.map((mark, index) => (
+        <u key={index} style={{ left: mark + "%" }} />
+      ))}
+    </span>
+  );
+}
 export function LibraryPlaythrough({
   record,
   inline = false,
+  showFinished = false,
+  showProgress = false,
 }: {
   record: JournalEntry;
   inline?: boolean;
+  showFinished?: boolean;
+  showProgress?: boolean;
 }) {
   return (
     <span className="library-playthrough">
@@ -36,6 +54,18 @@ export function LibraryPlaythrough({
           <span>{formatDate(record.started) || "—"}</span>
         )}
       </span>
+      {showFinished && (
+        <span className="library-finished">
+          <span>Terminé:</span>{" "}
+          {inline ? (
+            <InlineField entry={record} view="library" field="finished">
+              {formatDate(record.finished) || "—"}
+            </InlineField>
+          ) : (
+            <span>{formatDate(record.finished) || "—"}</span>
+          )}
+        </span>
+      )}
       <span className="mobile-game-hours">
         <span>Hs. jugadas:</span>{" "}
         {inline ? (
@@ -56,38 +86,7 @@ export function LibraryPlaythrough({
           <span>{record.estimated || "—"}</span>
         )}
       </span>
-    </span>
-  );
-}
-export function LibraryFinishReason({
-  record,
-  showLabel = false,
-  inline = false,
-}: {
-  record: JournalEntry;
-  showLabel?: boolean;
-  inline?: boolean;
-}) {
-  return (
-    <span className="library-finish-reason">
-      <span className="library-finished">
-        <span>Terminé:</span>{" "}
-        {inline ? (
-          <InlineField entry={record} view="library" field="finished">
-            {formatDate(record.finished) || "—"}
-          </InlineField>
-        ) : (
-          <span>{formatDate(record.finished) || "—"}</span>
-        )}
-      </span>
-      {showLabel && <b>Por qué</b>}
-      {inline ? (
-        <InlineField entry={record} view="library" field="reason">
-          <span className="entry-text-cell">{record.reason || "—"}</span>
-        </InlineField>
-      ) : (
-        <span className="entry-text-cell">{record.reason || "—"}</span>
-      )}
+      {showProgress && <HoursBar record={record} />}
     </span>
   );
 }

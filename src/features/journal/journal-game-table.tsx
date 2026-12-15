@@ -14,7 +14,7 @@ import { OwnershipBadge } from "@/features/entries/ownership-badge";
 import { PriorityMark } from "@/features/entries/priority-mark";
 import { WishlistPrice } from "@/features/wishlist/wishlist-price";
 import { NotebookLibraryEntries } from "@/features/library/notebook-library-entries";
-import { GameRowArtwork } from "@/features/entries/game-cover";
+import { CoverGlow, GameRowArtwork } from "@/features/entries/game-cover";
 import type { ReactNode } from "react";
 import { useHydrated, useMediaQuery } from "@/hooks/use-media-query";
 
@@ -192,7 +192,7 @@ export function JournalGameTable({
           ))
         )}
       </div>}
-      {showTable && <div className="table-scroll journal-desktop-table">
+      {showTable && <div className={"table-scroll journal-desktop-table" + (commentsBelow ? " cover-cards" : "")}>
         <table
           className={
             view === "upcoming"
@@ -237,11 +237,7 @@ export function JournalGameTable({
             return (
               <tbody
                 key={r.original.id ?? r.id}
-                className={
-                  hasComments
-                    ? "game-entry-group has-comments-art"
-                    : "game-entry-group"
-                }
+                className="game-entry-group"
               >
                 <tr
                   data-entry-id={r.original.id}
@@ -262,7 +258,16 @@ export function JournalGameTable({
                         {renderCell(c)}
                       </div>
                       {c.id === r.getVisibleCells().at(-1)?.id && (
-                        <GameRowArtwork cover={r.original.cover} wide />
+                        <>
+                          {entryRowClass(r.original) === "library-playing" && (
+                            <CoverGlow cover={r.original.cover} className="cover-card-glow" />
+                          )}
+                          <GameRowArtwork
+                            cover={r.original.cover}
+                            wide={!commentsBelow}
+                            blankTitle={commentsBelow ? r.original.title : undefined}
+                          />
+                        </>
                       )}
                     </td>
                   ))}

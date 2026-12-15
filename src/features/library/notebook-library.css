@@ -258,27 +258,9 @@
   display: none;
 }
 
-.notebook-library .library-table {
-  width: 100%;
-  table-layout: fixed;
-}
 
-.notebook-library .library-table th:nth-child(1),
-.notebook-library .library-table td:nth-child(1) {
-  width: 28%;
-}
 
-.notebook-library .library-table th:nth-child(2),
-.notebook-library .library-table td:nth-child(2) {
-  width: 22%;
-}
 
-.notebook-library .library-table th:nth-child(3),
-.notebook-library .library-table td:nth-child(3),
-.notebook-library .library-table th:nth-child(4),
-.notebook-library .library-table td:nth-child(4) {
-  width: 25%;
-}
 
 .notebook-library-summary {
   overflow: hidden;
@@ -713,20 +695,8 @@
   color: var(--muted);
 }
 
-.notebook-library .library-table th {
-  background: var(--raised);
-  color: var(--muted);
-  border-color: var(--line);
-}
 
-.notebook-library .library-table td {
-  border-color: var(--line);
-}
 
-.notebook-library .library-table tbody tr:hover,
-.notebook-library .library-table tbody tr:focus-within {
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-}
 
 .notebook-library .status {
   border-color: color-mix(in srgb, var(--text) 24%, var(--line));
@@ -1170,12 +1140,6 @@
   .cover-editor { align-items: flex-start; gap: 11px; padding: 11px; }
   .game-cover-feature { width: 82px; }
   .cover-editor-actions { align-items: flex-start; }
-}
-@media (max-width: 640px) {
-  .notebook-library-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  .notebook-library-heading > div:first-child { grid-column: 1 / -1; }
-  .notebook-library-heading > .library-layout-switch { grid-column: 1; grid-row: 2; justify-self: start; }
-  .notebook-library-heading .notebook-library-add { grid-column: 2; grid-row: 2; }
 }
 
 /* Open field notebook layout for Biblioteca. */

@@ -7,13 +7,23 @@ import type { Cover } from "@/lib/covers";
 export function GameRowArtwork({
   cover,
   wide = false,
+  blankTitle,
 }: {
   cover?: Cover;
   wide?: boolean;
+  /** Shows a plain tile with the first letter when there is no cover. */
+  blankTitle?: string;
 }) {
   const url = effectiveCoverUrl(cover);
   const [failedUrl, setFailedUrl] = useState("");
-  if (!url || failedUrl === url) return null;
+  if (!url || failedUrl === url)
+    return blankTitle === undefined ? null : (
+      <span
+        className="cover-blank"
+        data-initial={[...blankTitle.trim()][0]?.toUpperCase()}
+        aria-hidden="true"
+      />
+    );
   return (
     <span
       className={`game-row-art${wide ? " game-row-art-wide" : ""}`}
@@ -27,6 +37,23 @@ export function GameRowArtwork({
         referrerPolicy="no-referrer"
         onError={() => setFailedUrl(url)}
       />
+    </span>
+  );
+}
+
+/** A blurred copy of a cover, used only as background colour. */
+export function CoverGlow({
+  cover,
+  className,
+}: {
+  cover?: Cover;
+  className: string;
+}) {
+  const url = effectiveCoverUrl(cover);
+  if (!url) return null;
+  return (
+    <span className={"cover-glow " + className} aria-hidden="true">
+      <img key={url} src={url} alt="" decoding="async" referrerPolicy="no-referrer" />
     </span>
   );
 }
