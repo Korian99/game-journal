@@ -10,7 +10,7 @@ export function NotebookSummary({ entry }: { entry: JournalEntry }) {
   return (
           <div className="library-notebook-page is-current" data-entry-id={entry.id}>
               <div className="library-notebook-page-heading">
-                <div className="library-notebook-cover"><GameCover cover={entry.cover} title={entry.title} size="feature" /></div>
+                <div className="library-notebook-cover" data-initial={[...entry.title.trim()][0]?.toUpperCase()}><GameCover cover={entry.cover} title={entry.title} size="feature" /></div>
                 <div>
                   <h2><InlineField entry={entry} field="title" view="library">{entry.title}</InlineField></h2>
                   <p><InlineField entry={entry} field="device" view="library">{entry.device || entry.platforms || "Plataforma sin definir"}</InlineField></p>
@@ -32,7 +32,7 @@ export function NotebookSummary({ entry }: { entry: JournalEntry }) {
               <div className="library-notebook-notes">
                 <h3>Notas finales</h3>
                 <div className="notebook-summary-pair">
-                <section><h4>Terminé:</h4> <InlineField entry={entry} field="finished" view="library">{formatDate(entry.finished) || "—"}</InlineField></section>
+                <section className="library-notebook-finished"><h4>Terminé:</h4> <InlineField entry={entry} field="finished" view="library">{formatDate(entry.finished) || "—"}</InlineField></section>
                 <section><h4>Impresiones</h4><InlineField entry={entry} field="impression" view="library"><span className="library-notebook-writing">{entry.impression || "Agregar"}</span></InlineField></section>
                 </div>
                 <section><h4>Por qué</h4><InlineField entry={entry} field="reason" view="library"><span className="library-notebook-writing">{entry.reason || "Agregar"}</span></InlineField></section>

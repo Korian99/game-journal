@@ -1,0 +1,447 @@
+/* A game's page: a sheet from an album, with the cover as a taped photo. */
+.library-notebook-spread {
+  --handwriting: var(--font-handwriting, "Caveat"), "Segoe Print", cursive;
+  container: game-page / inline-size;
+  color: var(--text);
+}
+
+.notebook-book-editor {
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.75' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+  position: relative;
+  overflow: hidden;
+  padding: 0 34px 40px 68px;
+  border-radius: 8px 14px 14px 8px;
+  background:
+    var(--paper-grain),
+    radial-gradient(circle at 30px 34px, var(--bg) 9px, transparent 10px) 0 0 / 100% 92px,
+    var(--surface);
+  box-shadow:
+    5px 6px 0 -1px var(--raised),
+    6px 7px 0 -1px var(--line),
+    0 26px 44px -18px rgb(0 0 0 / 50%);
+  font: 16px/1.8 Georgia, "Palatino Linotype", serif;
+  touch-action: pan-y pinch-zoom;
+}
+
+.notebook-book-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 18px 0 8px;
+}
+
+.notebook-book-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.notebook-book-header-actions :is(button, summary) {
+  color: var(--text);
+}
+
+.library-notebook-back {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 9px 0 0;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+}
+
+.library-notebook-back:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.library-notebook-back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Index tabs */
+.notebook-book-editor .editor-tabs {
+  display: flex;
+  gap: 5px;
+  margin: 0 0 14px;
+  padding: 0;
+  border-bottom: 3px solid var(--accent);
+}
+
+.notebook-book-editor .editor-tabs [role="tab"] {
+  min-height: 42px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  color: var(--text);
+  background: var(--raised);
+  font: 15px var(--font-body);
+  white-space: nowrap;
+}
+
+.notebook-book-editor .editor-tabs [role="tab"][aria-selected="true"] {
+  color: var(--ink);
+  background: var(--accent);
+}
+
+.notebook-book-editor .editor-tabs [role="tab"][aria-selected="true"]:focus-visible {
+  outline-color: var(--ink);
+}
+
+/* Principal and Más */
+.notebook-book-editor .modal-body.entry-editor {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.notebook-book-editor .editor-panel {
+  padding: 8px 0 0;
+  box-shadow: none;
+}
+
+.notebook-book-editor :is(.entry-editor-actions, .cover-editor) {
+  background: transparent;
+}
+
+.notebook-book-editor .editor-panel:not([id$="-panel-summary"]) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  max-width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--text);
+  background: color-mix(in srgb, var(--raised) 48%, transparent);
+  box-shadow: none;
+  font: inherit;
+}
+
+.notebook-book-editor .editor-panel:not([id$="-panel-summary"]) :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Resumen: photo, title and score */
+.library-notebook-page-heading {
+  position: relative;
+  display: grid;
+  grid-template-columns: 350px minmax(0, 1fr);
+  align-items: center;
+  gap: 38px;
+  padding-top: 14px;
+}
+
+.library-notebook-cover {
+  position: relative;
+  padding: 8px 8px 24px;
+  background: #fbf7ec;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 30%),
+    0 12px 20px -6px rgb(0 0 0 / 45%);
+  transform: rotate(-2.2deg);
+}
+
+.library-notebook-cover::before {
+  position: absolute;
+  z-index: 1;
+  top: -12px;
+  left: calc(50% - 41px);
+  width: 82px;
+  height: 23px;
+  background: color-mix(in srgb, var(--accent) 80%, transparent);
+  content: "";
+  transform: rotate(-3deg);
+}
+
+.library-notebook-cover .game-cover,
+.library-notebook-cover img,
+.library-notebook-cover:empty::after {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 460 / 240;
+  border: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+/* No cover, or it did not load. */
+.library-notebook-cover:empty::after {
+  display: grid;
+  place-content: center;
+  color: var(--text);
+  background: var(--raised);
+  content: attr(data-initial);
+  font: 64px/1 Georgia, "Palatino Linotype", serif;
+}
+
+.library-notebook-page-heading h2 {
+  margin: 0 122px 8px 0;
+  color: var(--text);
+  font: normal 42px/1.06 Georgia, "Palatino Linotype", serif;
+  letter-spacing: -1px;
+  overflow-wrap: anywhere;
+}
+
+.library-notebook-page-heading h2 .inline-value {
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+}
+
+.library-notebook-page-heading p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.app-shell.notebook-app.notebook-library .library-notebook-page .status {
+  padding: 4px 10px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--accent);
+  font: bold 13px/1.3 var(--font-body);
+  transform: rotate(-2deg);
+}
+
+.library-notebook-page-heading .notebook-entry-actions {
+  position: absolute;
+  top: 8px;
+  right: 0;
+}
+
+.notebook-library .library-notebook-page .review-mark {
+  display: grid;
+  width: 92px;
+  height: 92px;
+  flex: none;
+  place-content: center;
+  justify-items: center;
+  border: 4px solid var(--accent);
+  border-radius: 50%;
+  outline: 2px solid var(--accent);
+  outline-offset: -10px;
+  color: var(--text);
+  background: none;
+  transform: rotate(9deg);
+}
+
+.notebook-library .library-notebook-page .review-mark b {
+  color: var(--text);
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-size: 32px;
+  font-variant-numeric: lining-nums;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.notebook-library .library-notebook-page .review-mark small {
+  color: var(--text);
+  font-variant-numeric: lining-nums;
+}
+
+.library-notebook-page-heading .notebook-entry-actions .inline-editor {
+  width: 92px;
+  min-width: 0;
+}
+
+/* Dates and hours: a ticket with a perforated edge */
+.library-notebook-meta {
+  margin-top: 26px;
+}
+
+.library-notebook-meta .library-playthrough {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  gap: 0;
+  filter: drop-shadow(0 4px 5px rgb(0 0 0 / 25%));
+}
+
+.library-notebook-meta .library-playthrough > span {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 12px 24px;
+  background:
+    radial-gradient(circle at 0 50%, transparent 6px, var(--raised) 6.5px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 6px, var(--raised) 6.5px) 100% 0 / 51% 100% no-repeat;
+  color: var(--text);
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-size: 19px;
+  font-variant-numeric: lining-nums;
+}
+
+.library-notebook-meta .library-playthrough > span > span:first-child {
+  color: var(--muted);
+  font: 13px var(--font-body);
+  white-space: nowrap;
+}
+
+.library-notebook-meta .library-playthrough > span + span {
+  border-left: 2px dashed color-mix(in srgb, var(--text) 34%, transparent);
+}
+
+.library-notebook-meta .inline-value {
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+/* The reminder: a paper note */
+.library-notebook-reminder {
+  max-width: 560px;
+  margin: 26px 0 8px;
+  padding: 13px 20px 16px;
+  background: color-mix(in srgb, var(--accent) 26%, var(--surface));
+  box-shadow: 0 10px 14px -9px rgb(0 0 0 / 50%);
+  transform: rotate(-0.6deg);
+}
+
+.library-notebook-writing {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.library-notebook-reminder :is(.inline-value, .library-notebook-writing, textarea, input),
+.library-notebook-notes :is(.inline-impression, .inline-reason) .library-notebook-writing,
+.library-notebook-notes section:not(.library-notebook-finished) .inline-editor input {
+  color: var(--text);
+  font: 600 25px/1.16 var(--handwriting);
+}
+
+.library-notebook-notes section:not(.library-notebook-finished) .inline-editor {
+  min-width: min(420px, 100%);
+}
+
+/* Final notes */
+.library-notebook-notes {
+  margin-top: 24px;
+}
+
+.library-notebook-notes h3 {
+  margin: 0 0 13px;
+  color: var(--text);
+  font: normal 23px/1.2 Georgia, "Palatino Linotype", serif;
+}
+
+.library-notebook-notes h4 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font: 13px/1.3 var(--font-body);
+}
+
+.library-notebook-notes section {
+  min-width: 0;
+  margin: 0 0 18px;
+}
+
+.library-notebook-notes .inline-value {
+  color: var(--text);
+}
+
+.library-notebook-notes .inline-review_details .library-notebook-writing {
+  font: 16.5px/1.7 Georgia, "Palatino Linotype", serif;
+}
+
+.notebook-summary-pair {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.notebook-summary-pair .inline-value {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.notebook-summary-pair .inline-finished {
+  white-space: nowrap;
+}
+
+.library-notebook-page .inline-pencil {
+  color: var(--accent);
+  opacity: 0.85;
+}
+
+.library-notebook-page .inline-value:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.library-notebook-empty-note {
+  color: var(--muted);
+  font: italic 15px/1.5 Georgia, "Palatino Linotype", serif;
+}
+
+/* Phones, and the desktop page beside the open Cuaderno */
+@container game-page (max-width: 700px) {
+  .notebook-book-editor {
+    padding: 0 14px 28px 32px;
+    background:
+      var(--paper-grain),
+      radial-gradient(circle at 14px 34px, var(--bg) 6px, transparent 7px) 0 0 / 100% 70px,
+      var(--surface);
+  }
+
+  .notebook-book-editor .editor-tabs [role="tab"] {
+    padding: 7px 14px;
+    font-size: 14px;
+  }
+
+  .library-notebook-page-heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .library-notebook-cover {
+    max-width: 420px;
+  }
+
+  .library-notebook-page-heading h2 {
+    margin-right: 108px;
+    font-size: 31px;
+  }
+
+  .library-notebook-page-heading .notebook-entry-actions {
+    top: auto;
+    bottom: 0;
+  }
+
+  .notebook-library .library-notebook-page .review-mark {
+    width: 80px;
+    height: 80px;
+  }
+
+  .library-notebook-meta .library-playthrough {
+    display: grid;
+    width: 100%;
+    max-width: 420px;
+    grid-template-columns: 1.15fr 1fr;
+  }
+
+  .library-notebook-meta .library-playthrough > span {
+    padding: 10px 11px;
+    font-size: 16px;
+  }
+
+  .library-notebook-meta .library-playthrough > span > span:first-child {
+    font-size: 12px;
+  }
+
+  .library-notebook-meta .library-playthrough > span:nth-child(3) {
+    grid-column: 1 / -1;
+    border-top: 2px dashed color-mix(in srgb, var(--text) 34%, transparent);
+    border-left: 0;
+  }
+
+  .notebook-summary-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

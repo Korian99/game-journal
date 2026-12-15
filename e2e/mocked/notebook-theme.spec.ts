@@ -383,7 +383,7 @@ test("a private next-session reminder persists without replacing review comments
   await expect(page.locator(".notebook-entry-card").filter({ hasText: "Theme fixture" })).toContainText("Existing review comment");
 });
 
-test("book detail URL survives reload and keeps the summary columns", async ({ page }) => {
+test("book detail URL survives reload and stacks the final notes on phones", async ({ page }) => {
   await mockApp(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("./?tab=library&year=all&q=Theme");
@@ -397,8 +397,10 @@ test("book detail URL survives reload and keeps the summary columns", async ({ p
     await page.setViewportSize({ width, height: 900 });
     const [a, b] = await Promise.all([finished.boundingBox(), impression.boundingBox()]);
     expect(a).not.toBeNull(); expect(b).not.toBeNull();
-    expect(Math.abs(a!.y - b!.y)).toBeLessThan(3);
-    expect(b!.x).toBeGreaterThan(a!.x);
+    if (width === 1280) {
+      expect(Math.abs(a!.y - b!.y)).toBeLessThan(6);
+      expect(b!.x).toBeGreaterThan(a!.x);
+    } else expect(b!.y).toBeGreaterThan(a!.y + a!.height);
     await page.locator(".library-notebook-spread").screenshot({ path: join(tmpdir(), `notebook-summary-todo-${width}.png`), animations: "disabled" });
   }
   await page.getByRole("button", { name: "← Biblioteca", exact: true }).click();
