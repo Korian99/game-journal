@@ -7,6 +7,7 @@ Después de desplegar la web, abrir la app instalada → Configuración → Noti
 
 - **Descuentos nuevos:** páginas seguidas de juegos en Deseos o Próximos. Solo un descuento que empieza o mejora de precio; el primer precio guardado establece la referencia y no avisa de ofertas antiguas.
 - **Por debajo de Objetivo:** usa el Objetivo de Páginas en su moneda original, con comparación estricta precio < objetivo. Si ambas opciones están activadas, el aviso de objetivo reemplaza al aviso general para ese mismo cambio. Una oferta igual al objetivo todavía puede dar un aviso general si esa opción está activada.
+- **Precio mínimo:** los avisos de descuento y de Objetivo agregan “Mínimo registrado desde el …” o “Iguala el mínimo registrado desde el …” cuando el precio baja hasta el menor guardado para esa página y moneda. La fecha es la del primer precio guardado, porque no se conocen precios anteriores. No crea avisos adicionales: una baja sin descuento sigue sin avisar.
 - **Nuevos lanzamientos:** fechas exactas registradas, también desde los datos originales de Sheets, o Steam pasando de próximo a disponible/early access/free. No se inventa un día para temporadas/años ni se mueve el juego de Próximos. Un aviso por juego. Se omiten fechas anteriores al día de activación para no enviar lanzamientos viejos.
 - Páginas → **Avisarme de descuentos** permite silenciar una página. Las páginas actuales de Deseos/Próximos se iniciaron activas al añadir esta función; los objetivos existentes se conservaron.
 

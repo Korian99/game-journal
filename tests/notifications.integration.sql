@@ -65,6 +65,30 @@ begin
  update public.playthroughs set data='{"status":"completed"}' where game_id=gid;
  perform public.record_quote(oid,'{"price":1,"regular":40,"currency":"USD","discount":98,"status":"available"}',(select checked_at::text from public.offers where id=oid));
  if(select count(*) from public.notifications where game_id=gid)<>n+1 then raise exception 'Muted/completed game alert';end if;
+ -- Sale alerts mention the lowest recorded price. What creates an alert does not change.
+ declare lid uuid; last_body text;
+ begin
+ update public.notification_preferences set discounts=true,targets=true where owner_id='99999999-9999-4999-8999-999999999991';
+ update public.playthroughs set data='{"status":"wishlist"}' where game_id=gid;
+ insert into public.offers(owner_id,game_id,url,store,product,region) values('99999999-9999-4999-8999-999999999991',gid,'https://store.steampowered.com/app/400/','steam','400','AR') returning id into lid;
+ perform public.record_quote(lid,'{"price":20,"regular":20,"currency":"USD","discount":0,"status":"available"}',null);
+ perform public.record_quote(lid,'{"price":10,"regular":20,"currency":"USD","discount":50,"status":"available"}',(select checked_at::text from public.offers where id=lid));
+ select body into last_body from public.notifications where offer_id=lid;
+ if last_body not like 'Nuevo descuento: STEAM · AR · USD 10 · 50\% OFF · Mínimo registrado desde el __/__/____' then raise exception 'New low: %',last_body;end if;
+ perform public.record_quote(lid,'{"price":20,"regular":20,"currency":"USD","discount":0,"status":"available"}',(select checked_at::text from public.offers where id=lid));
+ perform public.record_quote(lid,'{"price":12,"regular":20,"currency":"USD","discount":40,"status":"available"}',(select checked_at::text from public.offers where id=lid));
+ if (select count(*) from public.notifications where offer_id=lid and body like '%USD 12 · 40\% OFF')<>1 then raise exception 'A sale above the low must not mention it';end if;
+ -- One transaction has one clock, so move the last check back to tell this alert from the first one.
+ update public.offers set checked_at=checked_at-interval '3 hours' where id=lid;
+ perform public.record_quote(lid,'{"price":10,"regular":20,"currency":"USD","discount":50,"status":"available"}',(select checked_at::text from public.offers where id=lid));
+ if (select count(*) from public.notifications where offer_id=lid and body like '%OFF · Iguala el mínimo registrado desde el __/__/____')<>1 then raise exception 'Tie with the low missing';end if;
+ perform public.record_quote(lid,'{"price":8,"regular":8,"currency":"USD","discount":0,"status":"available"}',(select checked_at::text from public.offers where id=lid));
+ if (select count(*) from public.notifications where offer_id=lid)<>3 then raise exception 'A cut without a sale must not alert';end if;
+ update public.offers set target_price=6,target_currency='USD' where id=lid;
+ perform public.record_quote(lid,'{"price":5,"regular":8,"currency":"USD","discount":38,"status":"available"}',(select checked_at::text from public.offers where id=lid));
+ if (select count(*) from public.notifications where offer_id=lid and kind='target' and body like '¡Por debajo%· Mínimo registrado desde el __/__/____')<>1 then raise exception 'Target alert must mention the low';end if;
+ if (select count(*) from public.notifications where offer_id=lid)<>4 then raise exception 'One change must create one alert';end if;
+ end;
 end $tests$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
