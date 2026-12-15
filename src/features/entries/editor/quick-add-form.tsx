@@ -6,6 +6,7 @@ import type { JournalEntry } from "@/lib/journal/journal-types";
 import { releaseLabel, unknownReleaseDate } from "@/lib/releases";
 import { statuses } from "@/lib/types";
 import { GameCover } from "../game-cover";
+import { HowLongToBeatLink } from "../how-long-to-beat-link";
 import { getOwnershipInfo, ownershipOptions } from "../ownership-badge";
 import { ReleaseField } from "../release-field";
 import { StorePreviewCard } from "./store-preview-card";
@@ -137,16 +138,19 @@ export function QuickAddForm({
                   ))}
                 </select>
               </label>
-              <label>
-                Hs. estimadas
-                <input
-                  type="text"
-                  value={draft.estimated}
-                  onChange={(event) =>
-                    onFieldChange("estimated", event.target.value)
-                  }
-                />
-              </label>
+              <div className="estimated-field">
+                <label>
+                  Hs. estimadas
+                  <input
+                    type="text"
+                    value={draft.estimated}
+                    onChange={(event) =>
+                      onFieldChange("estimated", event.target.value)
+                    }
+                  />
+                </label>
+                <HowLongToBeatLink title={draft.title} />
+              </div>
             </div>
             <StorePreviewCard preview={preview} />
           </>

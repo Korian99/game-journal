@@ -93,6 +93,9 @@ test("a released game asks only for the Lista de deseos data", async ({
   await page.getByLabel("Prioridad").fill("2");
   await page.getByRole("dialog").getByLabel("Acceso").selectOption("En familia");
   await page.getByLabel("Hs. estimadas").fill("8");
+  await expect(
+    page.getByRole("link", { name: "Ver en HowLongToBeat" }),
+  ).toHaveAttribute("href", "https://howlongtobeat.com/?q=Portal%202");
   await page.getByRole("button", { name: "Guardar en Lista de deseos" }).click();
   await expect.poll(() => saves.length).toBe(1);
   expect(saves[0]).toMatchObject({
@@ -174,6 +177,9 @@ test("the full form keeps what was typed in the quick form", async ({
   await expect(
     page.getByLabel("Nombre del juego", { exact: true }),
   ).toHaveValue("Portal 2");
+  await expect(
+    page.getByRole("link", { name: "Ver en HowLongToBeat" }),
+  ).toBeVisible();
   await expect(page.getByLabel("Estado", { exact: true })).toHaveValue(
     "wishlist",
   );

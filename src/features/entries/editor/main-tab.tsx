@@ -10,6 +10,7 @@ import type { FormEvent } from "react";
 import { EntryPagesPanel } from "./entry-pages-panel";
 import { entryPageFallbackError } from "./entry-page-form";
 import { getOwnershipInfo, ownershipOptions } from "../ownership-badge";
+import { HowLongToBeatLink } from "../how-long-to-beat-link";
 import { PlatformPicker } from "../platform-picker";
 
 import type { EditorContext } from "./editor-context";
@@ -134,7 +135,12 @@ export function MainTab({
               </select>
             </label>
             {renderField("priority", "Prioridad")}
-            {!omitSummaryFields && renderField("estimated", "Horas estimadas")}
+            {!omitSummaryFields && (
+              <div className="estimated-field">
+                {renderField("estimated", "Horas estimadas")}
+                <HowLongToBeatLink title={draft.title} />
+              </div>
+            )}
           </div>
           <EntryPagesPanel
             online={online}

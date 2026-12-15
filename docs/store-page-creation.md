@@ -12,7 +12,7 @@ Elegir un resultado del buscador al agregar un juego nuevo abre un formulario r�
 - **Lista de deseos**: prioridad, acceso y horas estimadas, con el precio de la tienda. Es el destino cuando el juego ya salió.
 - Si la tienda solo informa el año en curso o una de sus temporadas, va a Próximos únicamente cuando lo marca como próximo.
 
-Los botones de destino cambian de lista si la fecha es incorrecta, y **Abrir formulario completo** conserva lo cargado. Cambiar la fecha en el formulario rápido no cambia la lista elegida. El aviso de duplicados es el mismo que en el formulario completo.
+Los botones de destino cambian de lista si la fecha es incorrecta, y **Abrir formulario completo** conserva lo cargado. Cambiar la fecha en el formulario rápido no cambia la lista elegida. **Ver en HowLongToBeat**, junto a las horas estimadas del formulario rápido y del completo, abre ese sitio con el nombre ya buscado; las horas se escriben a mano. El aviso de duplicados es el mismo que en el formulario completo.
 
 ## Datos y límites
 

@@ -3217,6 +3217,18 @@ tbody.game-entry-group + tbody.game-entry-group > tr:first-child > td {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 14px;
 }
+.estimated-field {
+  margin-bottom: 18px;
+}
+.estimated-field label {
+  margin-bottom: 8px;
+}
+.how-long-to-beat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
 .quick-add-actions {
   display: flex;
   flex-wrap: wrap;
