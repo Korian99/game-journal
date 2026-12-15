@@ -16,7 +16,7 @@ export function recapTextLines(
   const words = text.trim().split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let line = "";
-  for (const [index, word] of words.entries()) {
+  for (const word of words) {
     if (measure(word) > maxWidth) {
       if (line) {
         if (lines.length + 1 >= maxLines) {
@@ -30,12 +30,11 @@ export function recapTextLines(
     }
     const candidate = line ? line + " " + word : word;
     if (line && measure(candidate) > maxWidth) {
-      if (lines.length + 1 >= maxLines && index < words.length - 1) {
+      if (lines.length + 1 >= maxLines) {
         lines.push(ellipsize(line, maxWidth, measure));
         return lines;
       }
       lines.push(line);
-      if (lines.length >= maxLines) return lines;
       line = word;
     } else line = candidate;
   }
@@ -67,7 +66,7 @@ export type RecapPngInput = {
   theme: "light" | "dark";
 };
 
-function loadCover(url: string): Promise<HTMLImageElement | undefined> {
+export function loadCover(url: string): Promise<HTMLImageElement | undefined> {
   return new Promise((resolve) => {
     const image = new Image();
     const timeout = window.setTimeout(() => {
@@ -198,6 +197,10 @@ export async function createRecapPng(input: RecapPngInput): Promise<Blob> {
   ctx.font = "20px Trebuchet MS";
   ctx.fillText("MI DIARIO DE JUEGOS", 82, 1310);
 
+  return canvasPng(canvas);
+}
+
+export function canvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) =>

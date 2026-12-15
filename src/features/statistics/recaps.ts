@@ -79,6 +79,12 @@ function datePeriod(
   };
 }
 
+/** The month of a completed playthrough, when its finish date is full and valid. */
+export function recapFinishDate(record: JournalEntry) {
+  if ("deleted_at" in record && record.deleted_at) return undefined;
+  return record.status === "completed" ? datePeriod(record.finished) : undefined;
+}
+
 function exclusionReason(value: string): keyof RecapDateExclusions {
   const text = value.trim();
   if (!text) return "missing";
