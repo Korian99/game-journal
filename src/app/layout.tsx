@@ -1,5 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { Caveat } from "next/font/google";
 import "./globals.css";
+
+// Handwriting for the notes on a game's page. Next serves it from this site.
+const handwriting = Caveat({
+  subsets: ["latin"],
+  weight: "600",
+  display: "swap",
+  preload: false,
+  variable: "--font-handwriting",
+});
+
 export const metadata: Metadata = {
   title: "Game Journal · Tu historia jugando",
   description:
@@ -18,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" className={handwriting.variable} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

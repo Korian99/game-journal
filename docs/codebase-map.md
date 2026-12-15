@@ -46,6 +46,7 @@ Put feature-specific UI and domain modules together under `src/features`; use `s
 | src/features/journal/journal-columns.tsx        | Defines the table columns and sort behavior for each view.                                                                                  |
 | src/features/journal/journal-game-table.tsx     | Renders the sorted desktop rows and mobile cards.                                                                                           |
 | src/features/library/cover-cards.css            | Lays out those rows and cards as cover cards, for desktop, narrow windows, and touch screens.                                               |
+| src/features/library/game-page.css              | Styles a game's page in Biblioteca as an album sheet, with the cover as a taped photo.                                                      |
 | src/features/journal/journal-toolbar.tsx        | Renders search and filter controls.                                                                                                         |
 | src/features/library/journal-summary.tsx        | Renders the totals and games per console for the filtered collection.                                                                       |
 | src/features/entries/entry-editor.tsx           | Owns the entry draft, form tabs, validation feedback, and deletion confirmation.                                                            |

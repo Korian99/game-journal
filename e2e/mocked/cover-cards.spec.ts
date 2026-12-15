@@ -126,6 +126,32 @@ test("only the game being played compares its hours with the estimates", async (
   }
 });
 
+test("every field on the game page opens its editor without leaving the page", async ({ page }) => {
+  await mockApp(page);
+  await page.goto("./?tab=library&year=all&detail=" + entry.id);
+  const sheet = page.locator(".notebook-book-editor");
+  // This game has no cover, so the photo shows its first letter.
+  await expect(page.locator(".library-notebook-cover")).toHaveAttribute("data-initial", "J");
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const field of [
+      "title", "device", "status", "rating", "started", "hours", "estimated",
+      "reminder", "finished", "impression", "reason", "review_details",
+    ]) {
+      await page.locator(".library-notebook-page .inline-" + field).click();
+      const editor = page.locator(".library-notebook-page .inline-editor");
+      await expect(editor).toBeVisible();
+      const [outer, inner] = await Promise.all([sheet.boundingBox(), editor.boundingBox()]);
+      expect(inner!.x, field + " at " + width).toBeGreaterThanOrEqual(outer!.x);
+      expect(inner!.x + inner!.width, field + " at " + width).toBeLessThanOrEqual(
+        outer!.x + outer!.width,
+      );
+      await page.keyboard.press("Escape");
+      await expect(editor).toHaveCount(0);
+    }
+  }
+});
+
 test("the score is edited in place from the card", async ({ page }) => {
   await mockApp(page);
   await page.goto("./?tab=library&year=all");
