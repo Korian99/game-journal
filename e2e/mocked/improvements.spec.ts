@@ -81,7 +81,7 @@ test("editor saves adopt canonical dates and preserve statistics URL controls", 
   await page.getByRole("link", { name: "Biblioteca", exact: true }).click();
   await expect(
     page
-      .locator("table .library-finish-reason")
+      .locator("table .library-finished")
       .getByText("22/10/2026", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Estadísticas", exact: true }).click();

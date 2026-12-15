@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/journal/view-config";
 import { GameComments } from "@/features/journal/game-comments";
 import { LibraryPlaythrough, ReviewMark } from "./library-game-details";
 import { Pencil } from "lucide-react";
-import { GameRowArtwork } from "@/features/entries/game-cover";
+import { CoverGlow, GameRowArtwork } from "@/features/entries/game-cover";
 import { NotebookSummary } from "./notebook-summary";
 
 export function NotebookLibraryEntries({
@@ -47,6 +47,7 @@ export function NotebookLibraryEntries({
         {entries.map((entry) => {
           const impression = entry.impression.trim();
           const finished = formatDate(entry.finished);
+          const playing = view === "library" && entry.status === "playing";
           return (
             <article
               className={[
@@ -62,7 +63,8 @@ export function NotebookLibraryEntries({
               data-entry-id={entry.id}
               tabIndex={-1}
             >
-              <GameRowArtwork cover={entry.cover} />
+              {playing && <CoverGlow cover={entry.cover} className="cover-card-glow" />}
+              <GameRowArtwork cover={entry.cover} blankTitle={entry.title} />
               <div className="notebook-entry-main">
                 <div className="notebook-entry-identity">
                   <h2>{entry.title}</h2>
@@ -98,7 +100,7 @@ export function NotebookLibraryEntries({
               </div>
 
               <div className="notebook-entry-playthrough">
-                <LibraryPlaythrough record={entry} />
+                <LibraryPlaythrough record={entry} showProgress={playing} />
                 {(view === "journal" || finished) && (
                   <span className="notebook-entry-finished">
                     <span>Terminé:</span> {finished || "—"}

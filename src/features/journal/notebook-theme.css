@@ -35,22 +35,6 @@ body:has(.notebook-app) .modal-content {
   background: var(--bg);
 }
 
-:root.light
-  .notebook-library
-  .mobile-games
-  .notebook-entry-card.mobile-game-played.library-playing:not(
-    .notification-highlight
-  ) {
-  background: color-mix(
-    in srgb,
-    var(--collection-highlight) 12%,
-    var(--surface)
-  );
-  box-shadow:
-    inset 3px 0 var(--collection-highlight),
-    0 4px 12px color-mix(in srgb, #000 10%, transparent);
-}
-
 .settings-groups {
   display: grid;
   gap: 30px;

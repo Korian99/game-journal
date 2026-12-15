@@ -25,10 +25,7 @@ import { useMemo } from "react";
 import { LoaderCircle } from "lucide-react";
 import { JournalReview } from "@/features/library/history/journal-review";
 import { HypeBadge } from "@/features/entries/hype-badge";
-import {
-  LibraryFinishReason,
-  LibraryPlaythrough,
-} from "@/features/library/library-game-details";
+import { LibraryPlaythrough } from "@/features/library/library-game-details";
 import { OwnershipBadge, getOwnershipInfo } from "@/features/entries/ownership-badge";
 import { PriorityMark } from "@/features/entries/priority-mark";
 import { WishlistPrice } from "@/features/wishlist/wishlist-price";
@@ -91,9 +88,12 @@ export function useJournalColumns({
         sortUndefined: false,
         sortDescFirst: false,
         cell: ({ row }) => (
-          <InlineField entry={row.original} view={view} field="release">
-            {releaseLabel(row.original)}
-          </InlineField>
+          <>
+            <span className="cover-card-label">Lanzamiento</span>
+            <InlineField entry={row.original} view={view} field="release">
+              {releaseLabel(row.original)}
+            </InlineField>
+          </>
         ),
       },
       status: {
@@ -117,9 +117,12 @@ export function useJournalColumns({
             sort.find((item) => item.id === "period")?.desc,
           ),
         cell: ({ row }) => (
-          <InlineField entry={row.original} view={view} field="period">
-            {row.original.period || "—"}
-          </InlineField>
+          <>
+            <span className="cover-card-label">Período</span>
+            <InlineField entry={row.original} view={view} field="period">
+              {row.original.period || "—"}
+            </InlineField>
+          </>
         ),
       },
       hours: {
@@ -173,7 +176,12 @@ export function useJournalColumns({
           sortingFn: "basic",
           sortUndefined: "last",
           cell: ({ row }) => (
-            <LibraryPlaythrough record={row.original} inline />
+            <LibraryPlaythrough
+              record={row.original}
+              inline
+              showFinished
+              showProgress={row.original.status === "playing"}
+            />
           ),
         },
         {
@@ -199,16 +207,16 @@ export function useJournalColumns({
           id: key === "review_details" ? "notes" : key,
           accessorKey: key,
           header: label,
-          cell: ({ getValue, row }) =>
-            key === "reason" ? (
-              <LibraryFinishReason record={row.original} inline />
-            ) : (
+          cell: ({ getValue, row }) => (
+            <>
+              <span className="cover-card-label">{label}</span>
               <InlineField entry={row.original} view={view} field={key}>
                 <span className="entry-text-cell">
                   {getValue<string>() || "—"}
                 </span>
               </InlineField>
-            ),
+            </>
+          ),
         })),
       ];
     if (view === "journal")

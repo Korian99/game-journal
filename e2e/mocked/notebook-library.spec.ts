@@ -473,7 +473,11 @@ test("the library keeps its filters and editor in a responsive notebook layout",
     await page.setViewportSize({ width, height: 844 });
     await expectMobileToolbarAligned(page, width);
     const firstCard = page.locator(".notebook-entry-card").first();
-    await expect(firstCard.getByRole("heading")).toHaveCSS("font-size", "20px");
+    // The game being played has the larger title.
+    await expect(firstCard.getByRole("heading")).toHaveCSS("font-size", "29px");
+    await expect(
+      page.locator(".notebook-entry-card").nth(1).getByRole("heading"),
+    ).toHaveCSS("font-size", "22px");
     await expect(firstCard.locator(".review-mark")).toBeVisible();
     expect(
       await firstCard.evaluate((node) => node.getBoundingClientRect().top),
@@ -742,14 +746,17 @@ test("row artwork appears in every collection view and missing or failed art sta
       "no-referrer",
     );
     const rowBounds = await row.boundingBox();
-    const artBounds = await row.locator(".game-row-art-wide").boundingBox();
+    const artBounds = await row.locator(".game-row-art").boundingBox();
     expect(rowBounds).not.toBeNull();
     expect(artBounds).not.toBeNull();
-    expect(
-      Math.abs(
-        artBounds!.x + artBounds!.width - (rowBounds!.x + rowBounds!.width),
-      ),
-    ).toBeLessThanOrEqual(1);
+    if (view === "library" || view === "journal")
+      expect(artBounds!.x + artBounds!.width).toBeLessThan(rowBounds!.x);
+    else
+      expect(
+        Math.abs(
+          artBounds!.x + artBounds!.width - (rowBounds!.x + rowBounds!.width),
+        ),
+      ).toBeLessThanOrEqual(1);
     if (view === "library")
       await page.screenshot({
         path: "test-results/artwork-full-row-desktop.png",
@@ -806,6 +813,10 @@ test("row artwork appears in every collection view and missing or failed art sta
       .filter({ hasText: "Failed art" })
       .locator(".game-row-art"),
   ).toHaveCount(0);
+  for (const [title, initial] of [["No art", "N"], ["Failed art", "F"]])
+    await expect(
+      page.locator(".game-data-row").filter({ hasText: title }).locator(".cover-blank"),
+    ).toHaveAttribute("data-initial", initial);
   await page
     .locator(".game-data-row")
     .filter({ hasText: "No art" })

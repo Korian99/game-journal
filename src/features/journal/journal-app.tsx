@@ -88,8 +88,11 @@ import {
   StatisticsPanelHeader,
 } from "@/features/statistics/statistics-panel";
 import { SeriesManager } from "@/features/library/series/series-manager";
+import { CoverGlow } from "@/features/entries/game-cover";
+import { effectiveCoverUrl } from "@/lib/covers";
 import "@/features/library/notebook-library.css";
 import "./notebook-theme.css";
+import "@/features/library/cover-cards.css";
 
 const nav = [
   ["library", "Biblioteca", Library],
@@ -625,6 +628,14 @@ export function JournalApp({
       },
     },
   };
+  const glowEntries = detailEntry
+    ? [detailEntry]
+    : table.getRowModel().rows.map(({ original }) => original);
+  const withCover = glowEntries.filter(({ cover }) => effectiveCoverUrl(cover));
+  /** The cover that colours the page: the game being played, or the first one listed. */
+  const glowCover = (
+    withCover.find(({ status }) => status === "playing") ?? withCover[0]
+  )?.cover;
   /** Something is open or saving that a search or a new game would replace. */
   const dialogsBlocked =
     busy ||
@@ -762,6 +773,9 @@ export function JournalApp({
           <span>Más</span>
         </button>
       </nav>
+      {(view === "journal" || (view === "library" && !seriesActive)) && (
+        <CoverGlow cover={glowCover} className="page-glow" />
+      )}
       <main className="main">
         <header className="topbar">
           <button

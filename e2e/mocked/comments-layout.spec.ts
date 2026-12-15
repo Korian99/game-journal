@@ -114,22 +114,18 @@ for (const view of ["library", "journal"]) {
         .filter({ hasText: "FINAL FANTASY VII" });
       const comments = main.locator("xpath=following-sibling::tr[1]");
       const entryGroup = main.locator("xpath=ancestor::tbody[1]");
-      const art = main.locator(".game-row-art-wide");
-      await expect(entryGroup).toHaveClass(/has-comments-art/);
+      const art = main.locator(".game-row-art");
       await expect(art).toHaveCount(1);
       await expect(art.locator("img")).toHaveAttribute("src", /comments\.jpg/);
       const groupBox = (await entryGroup.boundingBox())!;
-      const mainBox = (await main.boundingBox())!;
       const commentsBox = (await comments.boundingBox())!;
       const artBox = (await art.boundingBox())!;
-      expect(groupBox.y + groupBox.height).toBeCloseTo(
-        commentsBox.y + commentsBox.height,
-        0,
-      );
-      expect(artBox.y).toBeCloseTo(mainBox.y, 0);
-      expect(artBox.y + artBox.height).toBeCloseTo(
-        commentsBox.y + commentsBox.height,
-        0,
+      // The cover stays whole at the left; the comments sit beside it.
+      expect(artBox.width / artBox.height).toBeCloseTo(460 / 215, 1);
+      expect(artBox.x - groupBox.x).toBeLessThan(24);
+      expect(commentsBox.x).toBeGreaterThan(artBox.x + artBox.width);
+      expect(commentsBox.y + commentsBox.height).toBeLessThanOrEqual(
+        groupBox.y + groupBox.height,
       );
       expect(
         await art
@@ -143,11 +139,12 @@ for (const view of ["library", "journal"]) {
       expect(await comments.locator(".game-comments-text").textContent()).toBe(
         longComment,
       );
-      const tableBox = (await table.boundingBox())!;
       const commentBox = (await comments
         .locator(".game-comments")
         .boundingBox())!;
-      expect(commentBox.width).toBeGreaterThan(tableBox.width * 0.9);
+      expect(commentBox.width).toBeGreaterThan(
+        (groupBox.x + groupBox.width - artBox.x - artBox.width) * 0.85,
+      );
       await page.locator(".table-scroll").screenshot({
         path: "test-results/" + view + "-comments-desktop.png",
       });
@@ -171,7 +168,7 @@ for (const view of ["library", "journal"]) {
       const consoleLabel = main.locator(".inline-device");
       await expect(consoleLabel).toHaveText("PC");
       expect((await consoleLabel.boundingBox())!.height).toBeLessThanOrEqual(
-        22,
+        28,
       );
       await page.locator(".table-scroll").screenshot({
         path: "test-results/" + view + "-comments-narrow.png",

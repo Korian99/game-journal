@@ -1,0 +1,597 @@
+/*
+ * Biblioteca and Histórico as cover cards. On desktop the cards are still the
+ * rows of a table, so sorting and inline editing keep their elements.
+ */
+.app-shell.notebook-app {
+  position: relative;
+  isolation: isolate;
+}
+
+.cover-glow {
+  position: absolute;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.cover-glow img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.page-glow {
+  inset: 0 0 auto;
+  height: 760px;
+  opacity: 0.32;
+  mask-image: linear-gradient(#000 20%, transparent);
+}
+
+:root.light .page-glow {
+  opacity: 0.16;
+}
+
+.page-glow img {
+  filter: blur(70px) saturate(1.5);
+}
+
+/* The shell paints the same colour below the glow. */
+.notebook-app:has(> .page-glow) .main {
+  background: transparent;
+}
+
+.notebook-app .avatar {
+  color: var(--text);
+}
+
+.cover-card-glow {
+  inset: 0;
+  border-radius: 17px;
+}
+
+.cover-card-glow img {
+  filter: blur(28px) saturate(1.3);
+  transform: scale(1.3);
+}
+
+.cover-card-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+}
+
+.notebook-library .table-panel {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.notebook-library-summary {
+  border-color: var(--row-line);
+  border-radius: 14px;
+}
+
+/* Score, status and covers shared by the desktop and phone cards. */
+:is(.cover-cards, .notebook-entry-card) {
+  --card-line: color-mix(in srgb, var(--text) 13%, transparent);
+}
+
+.notebook-library :is(.cover-cards, .notebook-entry-card) .review-mark {
+  display: grid;
+  flex: none;
+  place-content: center;
+  justify-items: center;
+  gap: 0;
+  width: 52px;
+  height: 50px;
+  min-height: 0;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--accent);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 40%);
+}
+
+.notebook-library :is(.cover-cards, .notebook-entry-card) .review-mark b {
+  color: inherit;
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-size: 22px;
+  font-weight: bold;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}
+
+.notebook-library :is(.cover-cards, .notebook-entry-card) .review-mark small {
+  color: inherit;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.app-shell.notebook-app.notebook-library :is(.cover-cards, .notebook-entry-card) .status {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 99px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+  font-size: 12px;
+}
+
+.app-shell.notebook-app.notebook-library :is(.cover-cards, .notebook-entry-card) .status.playing {
+  background: color-mix(in srgb, var(--accent) 26%, var(--bg));
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+:is(.cover-cards .game-entry-group, .notebook-entry-card)
+  :is(.game-row-art, .cover-blank) {
+  aspect-ratio: 460 / 215;
+  overflow: hidden;
+  border-radius: 10px;
+  mask-image: none;
+}
+
+:is(.cover-cards, .notebook-entry-card) .game-row-art img {
+  opacity: 1;
+}
+
+.cover-blank {
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 50%, var(--surface)),
+    var(--raised)
+  );
+  font: 44px Georgia, "Palatino Linotype", serif;
+}
+
+.cover-blank::before {
+  content: attr(data-initial);
+}
+
+.hours-bar {
+  position: relative;
+  display: block;
+  align-self: center;
+  height: 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text) 24%, transparent);
+}
+
+.hours-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.hours-bar u {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 10px;
+  background: var(--text);
+}
+
+/* ---------- Desktop ---------- */
+.table-scroll.cover-cards {
+  overflow: visible;
+  container-type: inline-size;
+}
+
+.cover-cards table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.cover-cards thead tr {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cover-cards thead tr:hover,
+.cover-cards tbody tr:hover {
+  background: none;
+}
+
+.cover-cards th {
+  padding: 0;
+  background: none;
+}
+
+.cover-cards th button {
+  min-height: 30px;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid var(--card-line);
+  border-radius: 99px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  font-size: 12.5px;
+}
+
+.cover-cards .game-entry-group {
+  --cover: 240px;
+  --inset: 12px;
+  position: relative;
+  isolation: isolate;
+  display: block;
+  min-height: calc(var(--cover) * 215 / 460 + 2 * var(--inset) + 14px);
+  padding: 14px 18px 14px calc(var(--cover) + var(--inset) + 24px);
+  border: 1px solid var(--card-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+}
+
+.cover-cards .game-entry-group :is(.game-row-art, .cover-blank) {
+  position: absolute;
+  z-index: 0;
+  inset: var(--inset) auto auto var(--inset);
+  width: var(--cover);
+  box-shadow: 0 10px 20px -8px rgb(0 0 0 / 55%);
+}
+
+/* The card places the cover, the score and the pencil, so its cells must not. */
+.cover-cards .game-entry-group :is(tr, td, .game-cell),
+.cover-cards .game-data-row > td > .game-row-cell-content {
+  position: static;
+  isolation: auto;
+}
+
+.cover-cards .game-data-row {
+  display: grid;
+  grid-template-columns: 176px 196px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 8px 24px;
+}
+
+.cover-cards .game-entry-group + .game-entry-group > tr:first-child > td,
+.cover-cards tbody td {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cover-cards .game-data-row > td:nth-child(-n + 2) {
+  grid-row: 1 / 3;
+}
+
+.cover-cards .journal-table .game-data-row {
+  grid-template-columns: 176px 108px 84px minmax(0, 1fr);
+  grid-template-rows: auto;
+}
+
+.cover-cards .journal-table .game-data-row > td {
+  grid-row: 1;
+}
+
+.cover-cards .game-cell {
+  display: block;
+  max-width: none;
+}
+
+.cover-cards .game-cell small {
+  max-width: none;
+  margin: 0;
+  overflow: visible;
+  white-space: normal;
+  font-size: 13px;
+}
+
+.cover-cards .game-cell .library-game-identity {
+  gap: 7px;
+}
+
+.cover-cards .game-cell .inline-title strong {
+  font: 20px/1.2 Georgia, "Palatino Linotype", serif;
+  overflow-wrap: anywhere;
+}
+
+.cover-cards .library-game-identity .status {
+  margin-top: 0;
+}
+
+.cover-cards .game-cell > .inline-value[data-inline-slot="badge"] {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--inset) + var(--cover) * 215 / 460 - 30px);
+  left: calc(var(--inset) + var(--cover) - 44px - var(--badge-extra, 0px));
+  width: auto;
+  border-radius: 12px;
+}
+
+.cover-cards .game-cell > .inline-value[data-inline-slot="badge"]:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.cover-cards .game-cell > .inline-value[data-inline-slot="badge"] .inline-pencil {
+  display: none;
+}
+
+.cover-cards .game-cell > .inline-details {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--inset) + 4px);
+  left: calc(var(--inset) + 4px);
+  width: 32px;
+  height: 32px;
+  border-color: transparent;
+  border-radius: 9px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+}
+
+.cover-cards .game-cell > .inline-editor {
+  margin-bottom: 8px;
+}
+
+.cover-cards .library-playthrough {
+  gap: 7px;
+  font-size: 14px;
+}
+
+.cover-cards .library-playthrough > span:not(.hours-bar) {
+  justify-content: space-between;
+}
+
+.cover-cards :is(.cover-card-label, .game-comments-label) {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cover-cards .entry-text-cell {
+  width: auto;
+}
+
+.cover-cards .inline-impression .entry-text-cell {
+  font: italic 16px/1.5 Georgia, "Palatino Linotype", serif;
+}
+
+.cover-cards .journal-review-summary {
+  gap: 7px;
+  font-size: 14px;
+}
+
+.cover-cards .game-comments-row {
+  display: block;
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid var(--card-line);
+}
+
+.cover-cards .game-comments-row > td {
+  display: block;
+}
+
+.cover-cards .game-comments-text {
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+/* The game being played. */
+.cover-cards .game-entry-group:has(> .library-playing) {
+  --cover: 420px;
+  --badge-extra: 10px;
+  --inset: 20px;
+  padding: 20px 24px 20px calc(var(--cover) + var(--inset) + 26px);
+  border-radius: 18px;
+  box-shadow: 0 24px 46px -20px rgb(0 0 0 / 55%);
+}
+
+.cover-cards .library-playing {
+  grid-template-columns: minmax(0, 1fr) 206px;
+  min-height: calc(var(--cover) * 215 / 460 + 24px);
+}
+
+.cover-cards .library-playing > td:nth-child(-n + 2) {
+  grid-row: 1;
+}
+
+.cover-cards .library-playing > td:nth-child(n + 3) {
+  margin-top: 8px;
+}
+
+.cover-cards .library-playing .inline-title strong {
+  font-size: 32px;
+  line-height: 1.08;
+  letter-spacing: -0.5px;
+}
+
+.notebook-library .cover-cards .library-playing .review-mark {
+  width: 62px;
+  height: 60px;
+}
+
+.notebook-library .cover-cards .library-playing .review-mark b {
+  font-size: 28px;
+}
+
+.cover-cards .library-playing :is(small, .cover-card-label),
+.cover-cards .library-playing .library-playthrough > span > span:first-child,
+.cover-cards .library-playing + .game-comments-row .game-comments-label {
+  color: var(--text);
+}
+
+.cover-cards .library-playing + .game-comments-row {
+  margin-left: calc(-1 * (var(--cover) + 26px));
+}
+
+.cover-cards .game-data-row.notification-highlight,
+.cover-cards .game-data-row.notification-highlight + .game-comments-row {
+  background: none;
+  box-shadow: none;
+}
+
+.cover-cards .game-entry-group:has(> .notification-highlight) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Narrow windows, or the Cuaderno open beside the list. */
+@container (max-width: 880px) {
+  .cover-cards .game-entry-group,
+  .cover-cards .game-entry-group:has(> .library-playing) {
+    --cover: 200px;
+    --inset: 12px;
+    padding: 14px 16px 14px calc(var(--cover) + var(--inset) + 20px);
+  }
+
+  .cover-cards .game-entry-group:has(> .library-playing) {
+    --cover: 260px;
+  }
+
+  .cover-cards .game-data-row,
+  .cover-cards .library-playing {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    gap: 10px 20px;
+  }
+
+  .cover-cards .game-data-row > td:nth-child(-n + 2) {
+    grid-row: 1;
+  }
+
+  .cover-cards .journal-table .game-data-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cover-cards .journal-table .game-data-row > td {
+    grid-row: auto;
+  }
+
+  .cover-cards .journal-table .game-data-row > td:is(:first-child, :last-child) {
+    grid-column: 1 / -1;
+  }
+
+  .cover-cards .library-playing .inline-title strong {
+    font-size: 26px;
+  }
+
+  .cover-cards .library-playing + .game-comments-row {
+    margin-left: 0;
+  }
+}
+
+@container (max-width: 620px) {
+  .cover-cards .game-entry-group,
+  .cover-cards .game-entry-group:has(> .library-playing) {
+    --cover: 150px;
+  }
+
+  .cover-cards .game-data-row,
+  .cover-cards .library-playing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cover-cards .library-table .game-data-row > td:nth-child(n) {
+    grid-row: auto;
+  }
+
+  .cover-cards .library-playthrough > span:not(.hours-bar) {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- Phone and touch screens ---------- */
+.notebook-library .mobile-games .notebook-entry-card.mobile-game-played {
+  gap: 12px;
+  align-content: start;
+  padding: 10px 12px 12px;
+  border-color: var(--card-line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: none;
+}
+
+.mobile-games .notebook-entry-card > :is(.game-row-art, .cover-blank) {
+  position: relative;
+  inset: auto;
+  width: calc(100% + 4px);
+  margin: 0 -2px;
+}
+
+.mobile-games .notebook-entry-card > .cover-blank {
+  height: 92px;
+  aspect-ratio: auto;
+  font-size: 40px;
+}
+
+.mobile-games .notebook-entry-card > .cover-card-glow {
+  position: absolute;
+  z-index: -1;
+}
+
+.notebook-entry-card .notebook-entry-actions {
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  margin-top: -42px;
+}
+
+.notebook-library .notebook-entry-card .notebook-entry-actions .review-mark {
+  width: 56px;
+  height: 54px;
+}
+
+.notebook-library .notebook-entry-card .notebook-entry-actions .review-mark b {
+  font-size: 25px;
+}
+
+.notebook-library .notebook-entry-card .mobile-edit-button {
+  border-color: var(--card-line);
+  border-radius: 11px;
+}
+
+.notebook-entry-card .notebook-entry-identity h2 {
+  font-size: 22px;
+}
+
+.notebook-entry-card .notebook-entry-impression-preview {
+  color: var(--text);
+  font: italic 16px/1.4 Georgia, "Palatino Linotype", serif;
+}
+
+.notebook-entry-card :is(.notebook-entry-playthrough, .notebook-entry-reflections) {
+  border-color: var(--card-line);
+}
+
+.notebook-entry-card .notebook-entry-reflections > summary {
+  color: var(--text);
+}
+
+.notebook-library .mobile-games .notebook-entry-card.library-playing {
+  box-shadow: 0 20px 36px -18px rgb(0 0 0 / 55%);
+}
+
+.notebook-entry-card.library-playing .notebook-entry-identity h2 {
+  font-size: 29px;
+  line-height: 1.1;
+}
+
+.notebook-entry-card.library-playing
+  :is(.notebook-entry-identity p, .notebook-entry-playthrough span, h3, .game-comments-label) {
+  color: var(--text);
+}
+
+.notebook-library .mobile-games .notebook-entry-card.notification-highlight {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Tablets fit more than one card across. */
+@media (min-width: 761px) and (pointer: coarse) {
+  .notebook-library .notebook-entry-list {
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    align-items: start;
+  }
+}
