@@ -32,6 +32,20 @@ export function defaultNewEntryStatus(
   return upcomingQuote ? "upcoming" : "wishlist";
 }
 
+/** The list for a game picked in the store search: without a date it is not out yet. */
+export function storeEntryStatus(
+  entry: NewEntryRelease,
+  now = new Date(),
+  upcomingQuote = false,
+): Status {
+  const { kind } = recordRelease(entry);
+  return defaultNewEntryStatus(
+    entry,
+    now,
+    upcomingQuote || kind === "unknown" || kind === "unknown-date",
+  );
+}
+
 export function statusAfterDateEdits(
   draft: DatedEntry,
   original?: DatedEntry,

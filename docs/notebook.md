@@ -9,12 +9,12 @@ Changes should protect that flow:
 1. Write game names in Cuaderno during the conference, one per line.
 2. Each line shows **En tu diario** when the journal already has a game with that name. Otherwise it has a search button.
 3. The search button opens **Agregar juego** with that name already searched in the store. The part after ` - ` or `(` is left out of the search, so comments can follow the name.
-4. Pick the result and save. If no store lists the game yet, choose **Completar manualmente**; the name is kept.
+4. Pick the result and save the quick form, which asks only for what Próximos or Lista de deseos shows. If no store lists the game yet, choose **Completar manualmente**; the name is kept.
 5. Repeat with the next line. On desktop, Cuaderno stays in view throughout.
 
 Typing a name in **Buscar** and choosing **Buscar «name» en Steam o Nintendo** reaches the same place.
 
-Games that a store marks as upcoming, or that have a future release date, are saved in Próximos by default.
+Games picked from the store search go to Próximos by default when the store marks them as upcoming, gives a future release date, or gives no date. The quick form can switch them to Lista de deseos.
 
 ## Reminder of a game in progress
 

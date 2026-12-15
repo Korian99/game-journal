@@ -4,6 +4,16 @@ Al agregar un juego nuevo, se puede elegir **Usar una página** o **Completar ma
 
 La primera opción acepta una sola página de producto de Steam o Nintendo por consulta. `POST /api/store-preview` verifica la cuenta activa y consulta la tienda desde Node; no crea juegos, ofertas ni historial. El usuario revisa y completa el borrador y recién **Guardar entrada** usa el flujo normal de validación, duplicados y revisión del servidor.
 
+## Formulario rápido desde el buscador
+
+Elegir un resultado del buscador al agregar un juego nuevo abre un formulario rápido con los datos que muestra la lista de destino:
+
+- **Próximos**: lanzamiento y hype. Es el destino cuando la fecha es futura o la tienda no informa ninguna; en ese caso el lanzamiento queda como **Fecha desconocida**.
+- **Lista de deseos**: prioridad, acceso y horas estimadas, con el precio de la tienda. Es el destino cuando el juego ya salió.
+- Si la tienda solo informa el año en curso o una de sus temporadas, va a Próximos únicamente cuando lo marca como próximo.
+
+Los botones de destino cambian de lista si la fecha es incorrecta, y **Abrir formulario completo** conserva lo cargado. Cambiar la fecha en el formulario rápido no cambia la lista elegida. **Ver en HowLongToBeat**, junto a las horas estimadas del formulario rápido y del completo, abre ese sitio con el nombre ya buscado; las horas se escriben a mano. El aviso de duplicados es el mismo que en el formulario completo.
+
 ## Datos y límites
 
 - Steam: nombre, PC cuando la API declara un sistema compatible, lanzamiento reconocible y cotización regional (precio actual, regular, moneda, descuento y disponibilidad).
@@ -22,6 +32,7 @@ El endpoint acepta solo los hosts y formatos de producto permitidos por `parseSt
 ## Archivos y verificación
 
 - `components/games/editor/entry-start.tsx`: elección inicial y consulta cancelable.
+- `src/features/entries/editor/quick-add-form.tsx`: formulario rápido del buscador.
 - `components/games/entry-editor.tsx`: borrador compartido y aplicación de campos.
 - `components/games/editor/store-preview-card.tsx`: cotización temporal.
 - `lib/offers/store-preview-contract.ts`: contrato validado, compartido con el cliente.
