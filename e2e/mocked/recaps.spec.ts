@@ -200,6 +200,62 @@ test("creates and downloads a curated monthly recap with an opt-in note", async 
   ).not.toBeChecked();
 });
 
+test("the yearly recap shows the top games, hours, platforms and month streak", async ({
+  page,
+}) => {
+  const game = (n: number, values: object) => ({
+    ...emptyRecord,
+    id: `10000000-0000-4000-8000-00000000002${n}`,
+    gameId: `20000000-0000-4000-8000-00000000002${n}`,
+    status: "completed" as const,
+    device: "PC",
+    ...values,
+  });
+  const records = [
+    game(1, { title: "March game", finished: "2026-03-10", hours: 12, rating: 80 }),
+    game(2, { title: "April game", finished: "2026-04-10", hours: 30, rating: 95 }),
+    game(3, { title: "June game", finished: "2026-06-10", device: "Steam Deck" }),
+  ];
+  await page.route("**/api/**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    return route.fulfill({
+      json:
+        pathname === "/api/records"
+          ? { records, member: { display_name: "Fixture", role: "member" } }
+          : pathname === "/api/notifications"
+            ? { items: [], unreadCount: 0, nextCursor: null, checkedAt: new Date().toISOString() }
+            : [],
+    });
+  });
+  await page.goto("./?tab=statistics");
+  await page.getByRole("button", { name: "Crear resumen", exact: true }).click();
+  await page.getByLabel("Período").selectOption("year");
+  await page.getByLabel("Año del resumen").selectOption("2026");
+  await expect(page.getByText("42 horas registradas", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(
+      "Racha más larga: 2 meses seguidos terminando juegos (marzo a abril)",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Dónde jugaste: PC (2), Steam Deck (1)", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Mejores reseñas: April game (95), March game (80)", { exact: true }),
+  ).toBeVisible();
+  const preview = page.getByRole("img", { name: "Vista previa del resumen" });
+  await expect(preview).toBeVisible(previewReady);
+  const before = await preview.getAttribute("src");
+  await page.getByLabel("Juego destacado").selectOption(records[2].gameId);
+  await expect.poll(() => preview.getAttribute("src"), previewReady).not.toBe(before);
+  await expect(
+    page.getByRole("button", { name: "Descargar PNG", exact: true }),
+  ).toBeEnabled();
+  await page.getByLabel("Período").selectOption("month");
+  await expect(page.getByText(/Racha más larga/)).toHaveCount(0);
+});
+
 test("a cover with failed cross-origin loading falls back without blocking PNG export", async ({
   page,
 }) => {

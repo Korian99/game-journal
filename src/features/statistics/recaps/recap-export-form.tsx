@@ -1,5 +1,6 @@
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { calculateRecap } from "../recaps";
+import { streakText, type YearRecap } from "../year-recap";
 import styles from "./recap-builder.module.css";
 
 export const recapPreviewErrorMessage =
@@ -7,6 +8,7 @@ export const recapPreviewErrorMessage =
 
 export function RecapExportForm({
   summary,
+  yearRecap,
   highlights,
   highlightId,
   note,
@@ -20,6 +22,7 @@ export function RecapExportForm({
   onDownload,
 }: {
   summary: ReturnType<typeof calculateRecap>;
+  yearRecap?: YearRecap;
   highlights: JournalEntry[];
   highlightId: string;
   note: string;
@@ -43,6 +46,31 @@ export function RecapExportForm({
           <strong>{summary.uniqueGamesFinished}</strong> juegos únicos
           terminados
         </p>
+        {yearRecap && (
+          <>
+            <p>
+              <strong>{yearRecap.hours.toLocaleString("es-AR")}</strong> horas
+              registradas
+            </p>
+            <p>{streakText(yearRecap.streak)}</p>
+            {yearRecap.platforms.length > 0 && (
+              <p>
+                Dónde jugaste:{" "}
+                {yearRecap.platforms
+                  .map(({ name, count }) => `${name} (${count})`)
+                  .join(", ")}
+              </p>
+            )}
+            {yearRecap.topGames.length > 0 && (
+              <p>
+                Mejores reseñas:{" "}
+                {yearRecap.topGames
+                  .map(({ title, rating }) => `${title} (${rating})`)
+                  .join(", ")}
+              </p>
+            )}
+          </>
+        )}
         <p>
           {summary.excludedCompletedWithoutFullFinishDate}{" "}
           {summary.excludedCompletedWithoutFullFinishDate === 1

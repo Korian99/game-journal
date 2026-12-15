@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { calculateRecap, type RecapPeriod } from "../recaps";
 import { createRecapPng } from "../recap-export";
+import { calculateYearRecap } from "../year-recap";
+import { createYearRecapPng } from "../year-recap-export";
 import { viewYears } from "@/lib/journal/view-config";
 import { RecapExportForm, recapPreviewErrorMessage } from "./recap-export-form";
 import { RecapPeriodControls } from "./recap-period-controls";
@@ -69,6 +71,13 @@ export function RecapBuilder({
         }
       : { type: "year", year: period.year };
   const summary = calculateRecap(records, { period: selectedPeriod });
+  const yearRecap = useMemo(
+    () =>
+      selectedPeriod.type === "year"
+        ? calculateYearRecap(records, selectedPeriod.year)
+        : undefined,
+    [records, selectedPeriod.type, selectedPeriod.year],
+  );
   const highlights = useMemo(() => {
     const unique = new Map<string, JournalEntry>();
     records.forEach((record, index) => {
@@ -116,18 +125,25 @@ export function RecapBuilder({
       return "";
     });
     setError("");
-    createRecapPng({
+    const shared = {
       year: selectedPeriod.year,
-      month: selectedPeriod.type === "month" ? selectedPeriod.month : undefined,
       finishedPlaythroughs: summary.finishedPlaythroughs,
       uniqueGames: summary.uniqueGamesFinished,
       excludedDates: summary.excludedCompletedWithoutFullFinishDate,
-      highlightTitle: highlight?.title,
-      cover: highlight?.cover,
       note: exportNote,
-      includeNote: !!exportNote.trim(),
       theme,
-    })
+    };
+    (yearRecap
+      ? createYearRecapPng({ ...shared, recap: yearRecap, highlight })
+      : createRecapPng({
+          ...shared,
+          month:
+            selectedPeriod.type === "month" ? selectedPeriod.month : undefined,
+          highlightTitle: highlight?.title,
+          cover: highlight?.cover,
+          includeNote: !!exportNote.trim(),
+        })
+    )
       .then((blob) => {
         if (!active) return;
         nextUrl = URL.createObjectURL(blob);
@@ -154,8 +170,8 @@ export function RecapBuilder({
     summary.finishedPlaythroughs,
     summary.uniqueGamesFinished,
     summary.excludedCompletedWithoutFullFinishDate,
-    highlight?.title,
-    highlight?.cover,
+    yearRecap,
+    highlight,
     exportNote,
     includeNote,
   ]);
@@ -219,6 +235,7 @@ export function RecapBuilder({
           <div className={styles.layout}>
             <RecapExportForm
               summary={summary}
+              yearRecap={yearRecap}
               highlights={highlights}
               highlightId={highlightId}
               note={note}
