@@ -240,6 +240,8 @@ export function JournalApp({
     detailDraftDirtyNow.current = dirty;
     setDetailDraftDirtyState(dirty);
   }, []);
+  const [recapOpen, setRecapOpen] = useState(false);
+  const closeRecap = useCallback(() => setRecapOpen(false), []);
   const [detailEditorRevision, setDetailEditorRevision] = useState(0);
   const detailBackRequest = useRef<(() => void) | null>(null);
   const [refreshingPrices, setRefreshingPrices] = useState(false);
@@ -631,7 +633,9 @@ export function JournalApp({
   };
   const glowEntries = detailEntry
     ? [detailEntry]
-    : table.getRowModel().rows.map(({ original }) => original);
+    : view === "statistics"
+      ? records
+      : table.getRowModel().rows.map(({ original }) => original);
   const withCover = glowEntries.filter(({ cover }) => effectiveCoverUrl(cover));
   /** The cover that colours the page: the game being played, or the first one listed. */
   const glowCover = (
@@ -774,7 +778,7 @@ export function JournalApp({
           <span>Más</span>
         </button>
       </nav>
-      {(view === "journal" || (view === "library" && !seriesActive)) && (
+      {(view === "journal" || view === "statistics" || (view === "library" && !seriesActive)) && (
         <CoverGlow cover={glowCover} className="page-glow" />
       )}
       <main className="main">
@@ -912,7 +916,10 @@ export function JournalApp({
           ) : view === "suggestions" ? (
             <SuggestionsPanelHeader />
           ) : view === "statistics" ? (
-            <StatisticsPanelHeader />
+            <StatisticsPanelHeader
+              recapOpen={recapOpen}
+              onCreateRecap={() => setRecapOpen(true)}
+            />
           ) : view === "shared" ? (
             <SharedGamesHeader />
           ) : view === "settings" ? (
@@ -1140,6 +1147,8 @@ export function JournalApp({
               location={journalLocation}
               recordsReady={resourceStates.records.checkedAt !== null}
               recordsError={!!resourceStates.records.error}
+              recapOpen={recapOpen}
+              onCloseRecap={closeRecap}
             />
           ) : view === "shared" ? (
             <SharedGames

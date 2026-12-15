@@ -1,13 +1,15 @@
 "use client";
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import { useState } from "react";
+import { useEffect } from "react";
+import { GameRowArtwork } from "@/features/entries/game-cover";
 import { RecapBuilder } from "./recaps/recap-builder";
 import { statistics, estimateTargets } from "./statistics";
 import { viewYears } from "@/lib/journal/view-config";
 import type { useJournalLocation } from "@/features/journal/use-journal-location";
 import { ConsoleStatisticsTable } from "./console-statistics-table";
-import { StatisticsChart } from "./statistics-chart";
+import { FinishedCoversChart, StatisticsChart } from "./statistics-chart";
 import { StatisticsFilters } from "./statistics-filters";
+import "./statistics.css";
 
 const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const number = (value: number | null, suffix = "") =>
@@ -17,14 +19,25 @@ const number = (value: number | null, suffix = "") =>
         value,
       ) + suffix;
 
-export function StatisticsPanelHeader() {
+export function StatisticsPanelHeader({
+  recapOpen,
+  onCreateRecap,
+}: {
+  recapOpen: boolean;
+  onCreateRecap: () => void;
+}) {
   return (
     <div className="page-heading">
       <div>
-        <h1>
+        <h1 className="statistics-title">
           Estadísticas<span className="accent">.</span>
         </h1>
       </div>
+      {!recapOpen && (
+        <button type="button" className="secondary" onClick={onCreateRecap}>
+          Crear resumen
+        </button>
+      )}
     </div>
   );
 }
@@ -34,20 +47,25 @@ export function StatisticsPanel({
   location,
   recordsReady = true,
   recordsError = false,
+  recapOpen,
+  onCloseRecap,
 }: {
   records: JournalEntry[];
   location: ReturnType<typeof useJournalLocation>;
   recordsReady?: boolean;
   recordsError?: boolean;
+  recapOpen: boolean;
+  /** Must keep its identity, because leaving Estadísticas also closes the recap. */
+  onCloseRecap: () => void;
 }) {
-  const [recapMode, setRecapMode] = useState(false);
-  if (recapMode)
+  useEffect(() => onCloseRecap, [onCloseRecap]);
+  if (recapOpen)
     return (
       <RecapBuilder
         records={records}
         recordsReady={recordsReady}
         recordsError={recordsError}
-        onBack={() => setRecapMode(false)}
+        onBack={onCloseRecap}
       />
     );
   const {
@@ -102,15 +120,6 @@ export function StatisticsPanel({
   ] as const;
   return (
     <section className="statistics">
-      <div className="panel" style={{ marginBottom: 14 }}>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => setRecapMode(true)}
-        >
-          Crear resumen
-        </button>
-      </div>
       <StatisticsFilters
         year={year}
         compareYear={compareYear}
@@ -123,6 +132,19 @@ export function StatisticsPanel({
         onTargetChange={setEstimateTarget}
         onPlatformChange={setPlatform}
       />
+      {current.topRated.length > 0 && (
+        <ol className="stats-top" aria-label="Mejores reseñas">
+          {current.topRated.map((game) => (
+            <li key={game.id ?? game.sourceKey}>
+              <span className="stats-top-cover">
+                <GameRowArtwork cover={game.cover} blankTitle={game.title} />
+                <span className="stats-top-score">{game.rating}</span>
+              </span>
+              <span className="stats-top-title" title={game.title}>{game.title}</span>
+            </li>
+          ))}
+        </ol>
+      )}
       <div className="stats-metrics">
         {metrics.map((metric) => (
           <article className="panel stats-metric" key={metric.key}>
@@ -146,12 +168,12 @@ export function StatisticsPanel({
         ))}
       </div>
       <div className="stats-charts">
-        <StatisticsChart
+        <FinishedCoversChart
           title="Terminados por mes"
           description={year || "Todos los años"}
-          bars={months.map((label, index) => ({
+          months={months.map((label, index) => ({
             label,
-            count: current.finishedByMonth[index],
+            games: current.finishedGamesByMonth[index],
           }))}
           empty="Sin juegos terminados con fecha en esta selección."
         />

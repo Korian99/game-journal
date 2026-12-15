@@ -31,11 +31,36 @@ test("charts show finished games by month and every review by score", async ({ p
   await expect(bars(page, "Distribución de reseñas")).toHaveText([
     "1Menos de 60", "060–69", "070–79", "280–89", "190–100",
   ]);
-  const heights = await bars(page, "Terminados por mes")
-    .locator(".stats-bar")
-    .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
-  expect(heights[0]).toBeCloseTo(heights[8] * 2, 0);
-  expect(heights[1]).toBe(0);
+  // One tile per finished game. These have no cover, so each shows its first letter.
+  const tiles = (month: number) => bars(page, "Terminados por mes").nth(month).locator(".cover-blank");
+  await expect(tiles(0)).toHaveCount(2);
+  await expect(tiles(0).first()).toHaveAttribute("data-initial", "U");
+  await expect(tiles(1)).toHaveCount(0);
+  await expect(tiles(8)).toHaveCount(1);
+  await expect(bars(page, "Mejores reseñas")).toHaveText(["95Dos", "88Tres", "82Uno"]);
+});
+
+test("a busy month shows four covers and adds up the rest", async ({ page }) => {
+  await open(page, Array.from({ length: 7 }, (_, index) => ({
+    ...games[0],
+    id: `20000000-0000-4000-8000-00000000001${index}`,
+    title: "Juego " + index,
+  })));
+  const january = bars(page, "Terminados por mes").first();
+  await expect(january.locator(".cover-blank")).toHaveCount(4);
+  await expect(january).toHaveText("+37ene");
+});
+
+test("the recap opens beside the title and closes when leaving Estadísticas", async ({ page }) => {
+  await open(page, games);
+  const create = page.getByRole("button", { name: "Crear resumen", exact: true });
+  await create.click();
+  await expect(create).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Resumen mensual", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).first().click();
+  await page.getByRole("button", { name: "Estadísticas", exact: true }).click();
+  await expect(create).toBeVisible();
+  await expect(bars(page, "Mejores reseñas")).toHaveCount(3);
 });
 
 test("charts follow the year and platform filters", async ({ page }) => {
