@@ -1,0 +1,23 @@
+name: Install dependencies
+description: >
+  Sets up Node and restores node_modules from the cache when package-lock.json
+  is unchanged; otherwise runs npm ci and saves the result for the next run.
+runs:
+  using: composite
+  steps:
+    - id: node
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        # Keeps the npm download cache too, so a cache miss below is not slower than before.
+        cache: npm
+    # The key includes the exact Node version and the lockfile, so any
+    # dependency or Node change starts from a clean npm ci.
+    - id: modules
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
+    - if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
