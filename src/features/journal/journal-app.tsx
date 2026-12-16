@@ -1078,6 +1078,22 @@ export function JournalApp({
                 importDisabled: busy || !online,
                 onImport: importSheet,
               }}
+              steamHours={{
+                records,
+                offers,
+                ready:
+                  resourceStates.records.checkedAt !== null &&
+                  resourceStates.offers.checkedAt !== null,
+                disabled:
+                  busy ||
+                  !online ||
+                  savingEntry ||
+                  inlineEditing.dirty ||
+                  inlineEditing.saving,
+                getRecord,
+                onSaved: acceptRecord,
+                onNotice: setNotice,
+              }}
               recentNotifications={{
                 notifications,
                 loadError: !!resourceStates.notifications.error,

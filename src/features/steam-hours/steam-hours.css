@@ -1,0 +1,67 @@
+.steam-hours > .muted {
+  margin-top: 0;
+}
+.steam-hours h3 {
+  margin: 22px 0 4px;
+}
+.steam-hours ul {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+.steam-hours li {
+  border-bottom: 1px solid var(--line);
+}
+.steam-hours li label {
+  display: grid;
+  grid-template-columns: auto 92px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  min-height: 64px;
+  margin: 0;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.steam-hours li input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.steam-hours-cover .game-cover,
+.steam-hours-cover img {
+  display: block;
+  width: 92px;
+  height: 43px;
+  margin: 0;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.steam-hours-title {
+  font: 16px Georgia, serif;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.steam-hours-title small {
+  display: block;
+  font-size: 12px;
+}
+.steam-hours-change {
+  font-size: 14px;
+  white-space: nowrap;
+  text-align: right;
+}
+.steam-hours-change strong {
+  color: var(--accent);
+}
+@media (max-width: 480px) {
+  .steam-hours li label {
+    grid-template-columns: auto 64px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .steam-hours-cover .game-cover,
+  .steam-hours-cover img {
+    width: 64px;
+    height: 30px;
+  }
+}

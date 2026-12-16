@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { SteamHoursPanel } from "@/features/steam-hours/steam-hours-panel";
 import { AdminInvite } from "./admin-invite";
 import { BackupStatus } from "./backup-status";
 import { DataCheckPanel } from "./data-check-panel";
@@ -27,6 +28,7 @@ export function SettingsScreen({
   isAdmin,
   dataChecks,
   importExport,
+  steamHours,
   recentNotifications,
   onNotificationSettingsChanged,
   onTrashChanged,
@@ -37,6 +39,7 @@ export function SettingsScreen({
   isAdmin: boolean;
   dataChecks: Omit<ComponentProps<typeof DataCheckPanel>, "online">;
   importExport: ComponentProps<typeof ImportExportPanel>;
+  steamHours: ComponentProps<typeof SteamHoursPanel>;
   recentNotifications: ComponentProps<typeof RecentNotificationsPanel>;
   onNotificationSettingsChanged: () => void;
   onTrashChanged: () => Promise<void>;
@@ -79,6 +82,7 @@ export function SettingsScreen({
           <DataCheckPanel {...dataChecks} online={online} />
           <TrashPanel onChanged={onTrashChanged} />
           <ImportExportPanel {...importExport} />
+          {isAdmin && <SteamHoursPanel {...steamHours} />}
         </div>
       </section>
       <section className="settings-group" aria-labelledby="settings-activity-title">
