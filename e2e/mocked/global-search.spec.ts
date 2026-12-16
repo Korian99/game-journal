@@ -237,6 +237,14 @@ test("keyboard search works from settings, preserves focus and does not steal ed
 }) => {
   await setup(page);
   await page.goto("./?tab=settings");
+  // Ctrl+K only works once the search button is on screen and enabled; under
+  // parallel load the key could arrive before the app finished loading.
+  await expect(
+    page.getByRole("button", {
+      name: "Buscar en todos mis juegos",
+      exact: true,
+    }),
+  ).toBeEnabled();
   await page.keyboard.press("Control+k");
   await expect(search(page)).toBeFocused();
   await search(page).fill("POKEMON!");
