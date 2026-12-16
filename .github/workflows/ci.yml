@@ -30,12 +30,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
       - id: install
-        run: npm ci
+        uses: ./.github/actions/install
       - name: Worker copies in sync
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node scripts/sync-worker-domain.mjs --check
@@ -65,11 +61,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.64.1-resolute
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install
       - name: Playwright image matches the installed version
         run: |
           installed="$(node -p "require('@playwright/test/package.json').version")"
@@ -91,9 +83,5 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install
       - run: npm run test:database
