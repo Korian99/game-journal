@@ -1,29 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { z } from "zod";
 import { apiRequest } from "@/lib/api-client";
 import {
   storePreviewSchema,
   type StorePreview,
 } from "@/features/stores/store-preview-contract";
-import { coverSchema } from "@/lib/covers";
+import { storeSearchSchema as searchSchema } from "@/features/stores/store-search-contract";
 import type { StoreSearchResult } from "@/features/stores/store-search";
 import { StoreSearchForm } from "./store-search-form";
 import { StoreSearchResults } from "./store-search-results";
-
-const searchSchema = z.object({
-  results: z.array(
-    z.object({
-      store: z.enum(["steam", "nintendo"]),
-      title: z.string(),
-      id: z.string(),
-      url: z.url(),
-      platform: z.string().optional(),
-      cover: coverSchema.optional(),
-    }),
-  ),
-});
 
 function storeForSavedUrl(value?: string): "steam" | "nintendo" {
   return value?.toLowerCase().includes("nintendo") ? "nintendo" : "steam";
@@ -34,6 +20,7 @@ export function StoreSearch({
   onLoaded,
   initialQuery = "",
   initialUrl,
+  initialResult,
   editing = false,
   onBack,
 }: {
@@ -44,20 +31,25 @@ export function StoreSearch({
   ) => void;
   initialQuery?: string;
   initialUrl?: string;
+  /** A result picked elsewhere: its page loads at once and it stays listed. */
+  initialResult?: StoreSearchResult;
   editing?: boolean;
   onBack?: () => void;
 }) {
-  const initialStore = storeForSavedUrl(initialUrl);
+  const initialStore = initialResult?.store ?? storeForSavedUrl(initialUrl);
   const [query, setQuery] = useState(initialQuery);
   const [store, setStore] = useState<"steam" | "nintendo">(initialStore);
-  const [results, setResults] = useState<StoreSearchResult[]>([]);
+  const [results, setResults] = useState<StoreSearchResult[]>(
+    initialResult ? [initialResult] : [],
+  );
   const [searching, setSearching] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
   const activeSearch = useRef<AbortController | null>(null);
   const activePreview = useRef<AbortController | null>(null);
-  const userChangedSearch = useRef(false);
+  // A picked result replaces the first search, which would hide it.
+  const userChangedSearch = useRef(!!initialResult);
 
   useEffect(
     () => () => {
@@ -151,6 +143,9 @@ export function StoreSearch({
 
   const searchRef = useRef(search);
   searchRef.current = search;
+  const selectRef = useRef<(result: StoreSearchResult) => Promise<void>>(
+    async () => {},
+  );
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -204,6 +199,12 @@ export function StoreSearch({
       }
     }
   }
+
+  selectRef.current = select;
+  useEffect(() => {
+    if (initialResult && online) void selectRef.current(initialResult);
+    // Only once, for the page chosen before the form opened.
+  }, []);
 
   return (
     <section

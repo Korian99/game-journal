@@ -13,6 +13,7 @@ import { entryDestination } from "@/lib/journal/entry-destination";
 import { useInlineEditing } from "./use-inline-editing";
 import { InlineEditBar } from "./inline/inline-edit-bar";
 import type { OfferTargetUpdate } from "@/features/stores/target-draft";
+import type { StoreSearchResult } from "@/features/stores/store-search";
 import { useNotificationNavigation } from "@/features/notifications/use-notification-navigation";
 import { ApiRequestError } from "@/lib/api-client";
 import { findDuplicates } from "@/lib/journal/duplicates";
@@ -247,6 +248,9 @@ export function JournalApp({
   const [refreshingPrices, setRefreshingPrices] = useState(false);
   const refreshInFlight = useRef(false);
   const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
+  // A store page chosen before the editor opened, such as from the notebook.
+  const [editingStorePage, setEditingStorePage] =
+    useState<StoreSearchResult>();
   const [editingDraft, setEditingDraft] = useState<JournalEntry | undefined>(
     undefined,
   );
@@ -269,20 +273,28 @@ export function JournalApp({
     const timeout = window.setTimeout(() => setNotice(""), 2500);
     return () => window.clearTimeout(timeout);
   }, [notice, setNotice]);
-  const openEntry = useCallback((entry: JournalEntry) => {
-    if (!detailNavigationGuard.current()) return;
-    setDetailEntryId("");
-    setDetailDraftDirty(false);
-    restoreNotebookEditorFocus.current = false;
-    setEditingDraft(undefined);
-    setEditingEntry(entry);
-  }, []);
+  const openEntry = useCallback(
+    (entry: JournalEntry, storePage?: StoreSearchResult) => {
+      if (!detailNavigationGuard.current()) return;
+      setDetailEntryId("");
+      setDetailDraftDirty(false);
+      restoreNotebookEditorFocus.current = false;
+      setEditingDraft(undefined);
+      setEditingStorePage(storePage);
+      setEditingEntry(entry);
+    },
+    [],
+  );
   function addEntry() {
     openEntry({ ...emptyRecord, status: "wishlist" });
   }
   /** Opens the store search with a title that was typed elsewhere. */
   function addEntryTitled(title: string) {
     openEntry({ ...emptyRecord, status: "wishlist", title });
+  }
+  /** Opens the quick add form with a store page found for a noted game. */
+  function addEntryFromStore(title: string, storePage: StoreSearchResult) {
+    openEntry({ ...emptyRecord, status: "wishlist", title }, storePage);
   }
   function openLibraryListEntry(entry: JournalEntry, navigate = false) {
     if (inlineEditing.dirty || inlineEditing.saving || busy || savingEntry) {
@@ -855,6 +867,7 @@ export function JournalApp({
               records={records}
               searchDisabled={!online || dialogsBlocked}
               onSearchGame={addEntryTitled}
+              onAddFromStore={addEntryFromStore}
               onSaveReminder={saveNotebookReminder}
             />
             <button
@@ -1375,6 +1388,7 @@ export function JournalApp({
           key={editingEntry.id ?? "new"}
           entry={editingEntry}
           initialDraft={editingDraft}
+          initialStorePage={editingStorePage}
           saving={savingEntry || inlineEditing.saving}
           actionError={error}
           offers={offers.filter((o) => o.game_id === editingEntry.gameId)}

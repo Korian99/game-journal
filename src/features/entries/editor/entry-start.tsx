@@ -6,6 +6,7 @@ import {
   storePreviewSchema,
   type StorePreview,
 } from "@/features/stores/store-preview-contract";
+import type { StoreSearchResult } from "@/features/stores/store-search";
 import { StoreSearch } from "./store-search";
 import { StorePageLookupForm } from "./store-page-lookup-form";
 
@@ -18,10 +19,12 @@ export function EntryStart({
   onLoaded,
   initialQuery = "",
   initialUrl,
+  initialStorePage,
   editing = false,
 }: {
   step: "choose" | "page" | "search";
   initialQuery?: string;
+  initialStorePage?: StoreSearchResult;
   initialUrl?: string;
   editing?: boolean;
   online: boolean;
@@ -74,6 +77,7 @@ export function EntryStart({
               online={online}
               onLoaded={onLoaded}
               initialQuery={initialQuery}
+              initialResult={initialStorePage}
             />
           )}
           <div className="entry-start-options">

@@ -449,6 +449,9 @@ for (const width of [1280, 390]) {
     const search = dialog.getByRole("button", { name: /en Steam o Nintendo/ });
     await expect(search).toHaveCount(3);
     await expect(dialog.getByTitle("En tu diario")).toHaveCount(1);
+    // Opening checks both stores for the three games not in the journal.
+    await expect.poll(() => searches.length).toBe(6);
+    searches.length = 0;
     await page.screenshot({ path: join(tmpdir(), `notebook-lines-${width}.png`), animations: "disabled" });
 
     // The invisible copy of the text wraps exactly like the notes.
@@ -667,6 +670,9 @@ test("conference games go from the top search to the stores with the notes open"
   await page.getByRole("button", { name: "Abrir cuaderno" }).click();
   const notes = notebook(page).getByRole("textbox", { name: "Notas", exact: true });
   await expect(notes).toHaveValue("Future game\nUnlisted game");
+  // Opening checks both stores for the noted games.
+  await expect.poll(() => searches.length).toBe(4);
+  searches.length = 0;
   const openSearch = page.getByRole("button", { name: "Buscar en todos mis juegos", exact: true });
   const query = page.getByRole("searchbox", { name: "Buscar en todos mis juegos", exact: true });
   const start = page.getByRole("dialog", { name: "¿Cómo querés cargar el juego?" });
