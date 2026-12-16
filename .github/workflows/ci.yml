@@ -56,6 +56,13 @@ jobs:
     name: Browser tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Playwright's official image already has Chromium and every system
+    # package it needs, so the job no longer installs them from the Ubuntu
+    # mirror on each run (that step took from 10s to almost 8 minutes).
+    # The tag must match the @playwright/test version in package-lock.json;
+    # the first step below fails with a clear message if they drift apart.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-resolute
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,17 +70,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - id: browser-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - if: steps.browser-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+      - name: Playwright image matches the installed version
+        run: |
+          installed="$(node -p "require('@playwright/test/package.json').version")"
+          if [ "$installed" != "1.64.1" ]; then
+            echo "::error::@playwright/test is $installed but the Browser tests container is v1.64.1. Update the container image tag in .github/workflows/ci.yml."
+            exit 1
+          fi
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: failure()
