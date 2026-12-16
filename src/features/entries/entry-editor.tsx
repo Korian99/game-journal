@@ -30,6 +30,7 @@ import { datesAfterStatusChange, defaultNewEntryStatus, statusAfterDateEdits, st
 import { parseRelease, recordRelease, unknownReleaseDate } from "@/lib/releases";
 import { releaseSchema } from "@/lib/validation";
 import { upcomingReleaseUpdate } from "@/features/stores/upcoming-release";
+import type { StoreSearchResult } from "@/features/stores/store-search";
 import type { JournalView } from "@/lib/journal/journal-location";
 import type {
   JournalEntry,
@@ -55,6 +56,7 @@ import {
 export function EntryEditor({
   entry,
   initialDraft,
+  initialStorePage,
   offers,
   members,
   grants,
@@ -76,6 +78,8 @@ export function EntryEditor({
 }: {
   entry: JournalEntry;
   initialDraft?: JournalEntry;
+  /** Loads this store page at once, as if it was picked in the store search. */
+  initialStorePage?: StoreSearchResult;
   actionError?: string;
   online?: boolean;
   view: JournalView;
@@ -441,6 +445,7 @@ export function EntryEditor({
       onManual: () => setStep("editor"),
       onLoaded: applyStorePreview,
       initialQuery: draft.title,
+      initialStorePage,
       initialUrl:
         draft.pages?.find((url) => url.toLowerCase().includes("nintendo")) ??
         draft.pages?.[0],

@@ -12,16 +12,25 @@ import type { JournalEntry } from "@/lib/journal/journal-types";
 import { NotebookForm, notebookFormMessages } from "./notebook-form";
 import { notebookGameMessages } from "./notebook-game-notes";
 import { readNoteLines } from "./note-lines";
+import {
+  createStoreMatchChecker,
+  type StoreMatches,
+} from "./store-matches";
+import { storeSearchSchema } from "@/features/stores/store-search-contract";
+import type { StoreSearchResult } from "@/features/stores/store-search";
 
 export function Notebook({
   records,
   searchDisabled,
   onSearchGame,
+  onAddFromStore,
   onSaveReminder,
 }: {
   records: JournalEntry[];
   searchDisabled: boolean;
   onSearchGame: (title: string) => void;
+  /** Opens the quick add form with a store page that has the noted name. */
+  onAddFromStore: (title: string, result: StoreSearchResult) => void;
   /** Rejects when the saved reminder is no longer `previous`. */
   onSaveReminder: (id: string, reminder: string, previous: string) => Promise<void>;
 }) {
@@ -61,6 +70,35 @@ export function Notebook({
     [content, journalTitles],
   );
   const disabled = loading || saving !== null || loadError || !loaded;
+  const [storeMatches, setStoreMatches] = useState<
+    ReadonlyMap<string, StoreMatches>
+  >(new Map());
+  const [storeChecker] = useState(() =>
+    createStoreMatchChecker(
+      (store, title, signal) =>
+        apiRequest(
+          `/api/store-search?store=${store}&q=${encodeURIComponent(title)}`,
+          "GET",
+          undefined,
+          storeSearchSchema,
+          AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+        ).then((response) => response.results),
+      setStoreMatches,
+    ),
+  );
+  useEffect(() => () => storeChecker.stop(), [storeChecker]);
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
+  // Each time the notebook opens, its lines not in the journal are looked up
+  // in the stores. Lines written while it is open wait for the next opening.
+  useEffect(() => {
+    if (!open || !loaded || searchDisabled) return;
+    void storeChecker.check(
+      linesRef.current
+        .filter((line) => line.title && !line.inJournal)
+        .map((line) => line.title),
+    );
+  }, [open, loaded, searchDisabled, storeChecker]);
 
   useEffect(() => {
     if (!saved) return;
@@ -183,8 +221,10 @@ export function Notebook({
       notes={{
         content,
         lines,
+        storeMatches,
         searchDisabled,
         onSearchGame,
+        onAddFromStore,
         onContentChange: (value) => {
           draft.current = true;
           setContent(value);

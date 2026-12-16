@@ -631,6 +631,85 @@ body:has(.notebook-app) #notebook-notes:focus-visible {
   }
 }
 
+/* Lines whose game now has a store page under the same name. */
+.notebook-line-stores {
+  display: flex;
+  height: var(--line-height);
+  min-width: 44px;
+  flex: 1;
+  justify-content: flex-end;
+  container-type: inline-size;
+}
+
+.notebook-line-stores-full {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.notebook-line-actions .notebook-line-stores-full button {
+  display: flex;
+  width: auto;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notebook-line-actions .notebook-line-stores-full button:last-child {
+  padding-inline-end: 14px;
+}
+
+.notebook-line-actions .notebook-line-stores-compact {
+  display: none;
+}
+
+.notebook-line-stores-full .notebook-line-stores-prefix {
+  padding-inline-end: 4px;
+}
+
+.notebook-line-stores-full button .notebook-line-stores-prefix {
+  padding: 0;
+  white-space: pre;
+}
+
+@container (max-width: 159px) {
+  .notebook-line-stores:not(.both) .notebook-line-stores-prefix {
+    display: none;
+  }
+}
+
+@container (max-width: 199px) {
+  .notebook-line-stores.both .notebook-line-stores-prefix {
+    display: none;
+  }
+}
+
+@container (max-width: 89px) {
+  .notebook-line-stores:not(.both) > .notebook-line-stores-full {
+    display: none;
+  }
+
+  .notebook-line-actions .notebook-line-stores:not(.both) > .notebook-line-stores-compact {
+    display: grid;
+  }
+}
+
+@container (max-width: 149px) {
+  .notebook-line-stores.both > .notebook-line-stores-full {
+    display: none;
+  }
+
+  .notebook-line-actions .notebook-line-stores.both > .notebook-line-stores-compact {
+    display: grid;
+  }
+}
+
 .notebook-modal-body > :not(.notebook-page) {
   flex: none;
   margin: 0;
