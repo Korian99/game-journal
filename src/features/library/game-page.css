@@ -455,3 +455,131 @@
     font-size: 13px;
   }
 }
+
+/* Page turn: the corner of a copy of the page peels up and over. */
+.page-turn {
+  z-index: 6;
+  pointer-events: none;
+}
+
+.page-turn-paper {
+  background:
+    var(--paper-grain),
+    var(--surface);
+}
+
+.page-turn-leaf,
+.page-turn-flap-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.page-turn-leaf {
+  overflow: hidden;
+}
+
+.page-turn-flap-wrap {
+  filter: drop-shadow(-6px 6px 10px rgb(0 0 0 / 38%));
+}
+
+.page-turn-flap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background-color: color-mix(in srgb, var(--surface) 80%, var(--accent));
+}
+
+/* The x axis of these runs across the fold, from the fold toward the lifted corner. */
+.page-turn-curl,
+.page-turn-shadow {
+  position: absolute;
+  top: -4000px;
+  left: 0;
+  width: 4000px;
+  height: 8000px;
+  transform-origin: 0 4000px;
+}
+
+.page-turn-curl {
+  --reach: 120px;
+  background: linear-gradient(
+    to right,
+    rgb(0 0 0 / 34%) 0,
+    color-mix(in srgb, var(--accent) 14%, transparent) calc(var(--reach) * 0.16),
+    rgb(0 0 0 / 0%) calc(var(--reach) * 0.45),
+    rgb(0 0 0 / 12%) var(--reach),
+    rgb(0 0 0 / 18%) calc(var(--reach) * 2)
+  );
+}
+
+.page-turn-shadow {
+  opacity: 0;
+  background: linear-gradient(to right, rgb(0 0 0 / 42%), rgb(0 0 0 / 12%) 26px, transparent 70px);
+}
+
+/* Curled corners at the foot of the page: right turns forward, left turns back. */
+.page-corner {
+  --corner: 34px;
+  --under: color-mix(in srgb, var(--surface) 82%, var(--text));
+  --flap-light: color-mix(in srgb, var(--surface) 70%, white);
+  --flap-dark: color-mix(in srgb, var(--surface) 78%, black);
+  position: absolute;
+  bottom: 0;
+  z-index: 5;
+  width: var(--corner);
+  height: var(--corner);
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  transition: width 0.22s ease, height 0.22s ease;
+}
+
+.page-corner::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  filter: drop-shadow(0 -2px 3px rgb(0 0 0 / 28%));
+}
+
+.page-corner-next {
+  right: 0;
+  border-bottom-right-radius: 14px;
+  background: linear-gradient(to top left, var(--under) 50%, transparent 50%);
+}
+
+.page-corner-next::after {
+  border-top-left-radius: 70% 70%;
+  background: linear-gradient(to top left, transparent 49%, var(--flap-dark) 50%, var(--flap-light) 62%, var(--surface) 82%, var(--flap-dark) 100%);
+}
+
+.page-corner-previous {
+  left: 0;
+  border-bottom-left-radius: 8px;
+  background: linear-gradient(to top right, var(--under) 50%, transparent 50%);
+}
+
+.page-corner-previous::after {
+  border-top-right-radius: 70% 70%;
+  background: linear-gradient(to top right, transparent 49%, var(--flap-dark) 50%, var(--flap-light) 62%, var(--surface) 82%, var(--flap-dark) 100%);
+}
+
+.page-corner:is(:hover, :focus-visible):not(:disabled) {
+  --corner: 50px;
+}
+
+.page-corner:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.page-corner:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-corner {
+    transition: none;
+  }
+}

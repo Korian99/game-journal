@@ -43,9 +43,10 @@ import {
   coverSchema,
   mergeProviderCover,
 } from "@/lib/covers";
-import { useEffect, useId, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { ScoringGuideButton } from "@/features/settings/scoring-guide-dialog";
 import { EntryActionsMenu } from "./entry-actions-menu";
+import { playPageTurn, reducedMotion, snapshotPage, type PageSnapshot } from "./editor/page-turn";
 
 import {
   type PriceHistory,
@@ -354,11 +355,34 @@ export function EntryEditor({
     }
   }
   const tabs = entryEditorTabs(embedded, !!entry.id);
+  const bookRef = useRef<HTMLElement>(null);
+  const pendingTurn = useRef<{ from: PageSnapshot; forward: boolean } | null>(null);
+  const stopTurn = useRef<(() => void) | null>(null);
   function selectTab(id: string) {
     if (inlineBlocked || busy || saving || (embedded && dirty && id === "summary"))
       return;
+    if (embedded && id !== activeTab && !reducedMotion()) {
+      const from = snapshotPage(document.getElementById(editorId + "-panel-" + activeTab), bookRef.current);
+      const order = tabs.map((tab) => tab.id);
+      pendingTurn.current = from ? { from, forward: order.indexOf(id) > order.indexOf(activeTab) } : null;
+    }
     setActiveTab(id);
   }
+  useLayoutEffect(() => {
+    const turn = pendingTurn.current;
+    pendingTurn.current = null;
+    const book = bookRef.current;
+    const to = document.getElementById(editorId + "-panel-" + activeTab);
+    if (!turn || !book || !to) return;
+    stopTurn.current?.();
+    stopTurn.current = playPageTurn({ book, from: turn.from, to, forward: turn.forward });
+  }, [activeTab, editorId]);
+  useEffect(() => () => stopTurn.current?.(), []);
+  const activeIndex = tabs.findIndex((tab) => tab.id === activeTab);
+  const previousTab = activeIndex > 0 ? tabs[activeIndex - 1] : undefined;
+  const nextTab = activeIndex >= 0 ? tabs[activeIndex + 1] : undefined;
+  const previousBlocked = !previousTab || inlineBlocked || busy || saving || (dirty && previousTab.id === "summary");
+  const turnBlocked = inlineBlocked || busy || saving;
   const updateDraftField = (key: keyof JournalEntry, value: unknown) => {
     if (key === "status") {
       statusExplicitlyChosen.current = true;
@@ -506,6 +530,7 @@ export function EntryEditor({
   if (embedded)
     return (
       <section
+        ref={bookRef}
         className="notebook-book-editor"
         aria-label="Datos del juego"
         onPointerDown={(event) => {
@@ -554,6 +579,26 @@ export function EntryEditor({
           </div>
         </div>
         {editorBody}
+        {previousTab && (
+          <button
+            type="button"
+            className="page-corner page-corner-previous"
+            aria-label={"Volver a la página anterior: " + previousTab.label}
+            title={"Página anterior: " + previousTab.label}
+            disabled={previousBlocked}
+            onClick={() => selectTab(previousTab.id)}
+          />
+        )}
+        {nextTab && (
+          <button
+            type="button"
+            className="page-corner page-corner-next"
+            aria-label={"Pasar a la página siguiente: " + nextTab.label}
+            title={"Página siguiente: " + nextTab.label}
+            disabled={turnBlocked}
+            onClick={() => selectTab(nextTab.id)}
+          />
+        )}
       </section>
     );
   return renderEntryEditorDialog({
