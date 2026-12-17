@@ -889,7 +889,8 @@ export function JournalApp({
             "content" +
             (["library", "journal", "wishlist", "upcoming"].includes(view)
               ? " collection-content"
-              : "")
+              : "") +
+            (detailEntry ? " has-game-page" : "")
           }
         >
           {["library", "journal"].includes(view) && (

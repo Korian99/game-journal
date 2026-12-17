@@ -88,21 +88,36 @@ test("the full form has no page turn or corners", async ({ page }) => {
   await expect(page.locator(".page-corner")).toHaveCount(0);
 });
 
-test("a shorter next page waits for the peel before the book shrinks", async ({ page }) => {
+test("the game page keeps one size on every tab and scrolls inside", async ({ page }) => {
   await page.clock.install();
   await mockApp(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("./?tab=library&year=all&detail=" + entryId);
   await expect(selected(page)).toHaveText("Resumen");
   const book = page.locator(".notebook-book-editor");
+  // The page reaches the bottom of the screen and the screen itself doesn't scroll.
+  await expect.poll(async () => {
+    const box = (await book.boundingBox())!;
+    return Math.round(800 - (box.y + box.height));
+  }).toBeLessThanOrEqual(40);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  await expect(page.getByRole("heading", { name: "Biblioteca", exact: true })).toBeHidden();
   const before = (await book.boundingBox())!.height;
+
+  const summary = page.getByRole("tabpanel", { name: "Resumen" });
+  expect(await summary.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+  await summary.evaluate((node) => (node.scrollTop = 200));
+
+  // Sesiones is short, Resumen is long: the page doesn't change size during or after the peel.
   await page.getByRole("tab", { name: "Sesiones", exact: true }).click();
-  await expect(selected(page)).toHaveText("Sesiones");
   await page.clock.runFor(700);
-  // Halfway through, the book keeps the Resumen height so the sheet isn't cut off.
-  expect((await book.boundingBox())!.height).toBeGreaterThanOrEqual(before - 1);
   await expect(page.locator(".page-turn")).toHaveCount(1);
+  expect(Math.abs((await book.boundingBox())!.height - before)).toBeLessThan(1);
   await page.clock.runFor(1500);
   await expect(page.locator(".page-turn")).toHaveCount(0);
-  await expect.poll(async () => (await book.boundingBox())!.height).toBeLessThan(before - 50);
-  await expect(book).not.toHaveAttribute("style", /min-height/);
+  expect(Math.abs((await book.boundingBox())!.height - before)).toBeLessThan(1);
+
+  // Going back to the list shows its heading again.
+  await page.getByRole("button", { name: "← Biblioteca" }).click();
+  await expect(page.getByRole("heading", { name: "Biblioteca", exact: true })).toBeVisible();
 });

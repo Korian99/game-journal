@@ -141,7 +141,8 @@ test("touching another field or outside disarms the prior field", async ({ page 
   await expect(trigger).not.toHaveClass(/is-touch-selected/);
   await expect(page.locator(".inline-editor")).toHaveCount(0);
 
-  await page.getByRole("heading", { name: "Biblioteca", exact: true }).click();
+  // The empty margin by the rings is outside every field.
+  await page.locator(".notebook-book-editor").click({ position: { x: 8, y: 140 } });
   await expect(reminder).not.toHaveClass(/is-touch-selected/);
   expect(posts).toHaveLength(0);
 });
@@ -183,12 +184,14 @@ test("a vertical swipe on an inline trigger scrolls the notebook without editing
   const startX = swipeBox.x + swipeBox.width / 2;
   const startY = swipeBox.y + swipeBox.height / 2;
   const scrollBefore = await page.evaluate(() => {
+    // The game page scrolls inside its open tab; older layouts scrolled the window or the page pane.
     const pane = document.querySelector(".library-notebook-page")!;
+    const panel = pane.closest(".editor-panel") ?? pane;
     const root = document.scrollingElement!;
     return {
       windowRange: root.scrollHeight - root.clientHeight,
-      paneRange: pane.scrollHeight - pane.clientHeight,
-      offset: window.scrollY + pane.scrollTop,
+      paneRange: Math.max(pane.scrollHeight - pane.clientHeight, panel.scrollHeight - panel.clientHeight),
+      offset: window.scrollY + pane.scrollTop + (panel === pane ? 0 : panel.scrollTop),
     };
   });
   expect(Math.max(scrollBefore.windowRange, scrollBefore.paneRange)).toBeGreaterThan(100);
@@ -204,7 +207,8 @@ test("a vertical swipe on an inline trigger scrolls the notebook without editing
   }
   await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect.poll(() => page.evaluate(() =>
-    window.scrollY + document.querySelector(".library-notebook-page")!.scrollTop,
+    window.scrollY + document.querySelector(".library-notebook-page")!.scrollTop +
+      (document.querySelector(".library-notebook-page")!.closest(".editor-panel")?.scrollTop ?? 0),
   )).toBeGreaterThan(scrollBefore.offset);
   await expect(page.locator(".inline-editor")).toHaveCount(0);
   expect(posts).toHaveLength(0);

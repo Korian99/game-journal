@@ -16,6 +16,8 @@ export type PageSnapshot = {
   rect: DOMRect;
   /** The book's height before the turn, so a shorter next page doesn't cut the peel off. */
   bookHeight: number;
+  /** How far the page was scrolled, so the copy shows what was on screen. */
+  scrollTop: number;
 };
 
 let copies = 0;
@@ -50,6 +52,7 @@ export function snapshotPage(panel: HTMLElement | null, book: HTMLElement | null
     node: copyPage(panel),
     rect: new DOMRect(rect.left - bookRect.left, rect.top - bookRect.top, rect.width, rect.height),
     bookHeight: bookRect.height,
+    scrollTop: panel.scrollTop,
   };
 }
 
@@ -86,10 +89,12 @@ const polygon = (points: Point[]) =>
 
 type Geometry = { left: number; top: number; width: number; height: number; contentLeft: number };
 
-function placePage(page: HTMLElement, panelRect: DOMRect, origin: DOMRect, geometry: Geometry) {
+function placePage(page: HTMLElement, panelRect: DOMRect, origin: DOMRect, geometry: Geometry, scrollTop = 0) {
   page.style.position = "absolute";
   page.style.left = panelRect.left - origin.left - geometry.left + "px";
-  page.style.top = panelRect.top - origin.top - geometry.top + "px";
+  page.style.top = panelRect.top - origin.top - geometry.top - scrollTop + "px";
+  page.style.height = "auto";
+  page.style.overflow = "visible";
   page.style.width = panelRect.width + "px";
   page.style.margin = "0";
 }
@@ -165,19 +170,19 @@ export function playPageTurn(options: {
   const width = geometry.width;
   const height = geometry.height;
 
-  const sheetOf = (source: HTMLElement, rect: DOMRect, className: string) => {
+  const sheetOf = (source: HTMLElement, rect: DOMRect, className: string, scrollTop: number) => {
     const sheet = document.createElement("div");
     sheet.className = className;
     paper(sheet, 0);
     const page = copyPage(source);
-    placePage(page, rect, frame, local);
+    placePage(page, rect, frame, local, scrollTop);
     sheet.appendChild(page);
     return sheet;
   };
 
   const shadow = document.createElement("div");
   shadow.className = "page-turn-shadow";
-  const leaf = sheetOf(from.node, fromRect, "page-turn-leaf");
+  const leaf = sheetOf(from.node, fromRect, "page-turn-leaf", from.scrollTop);
   const flapWrap = document.createElement("div");
   flapWrap.className = "page-turn-flap-wrap";
   const flap = document.createElement("div");

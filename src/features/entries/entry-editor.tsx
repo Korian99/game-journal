@@ -378,6 +378,35 @@ export function EntryEditor({
     stopTurn.current = playPageTurn({ book, from: turn.from, to, forward: turn.forward });
   }, [activeTab, editorId]);
   useEffect(() => () => stopTurn.current?.(), []);
+  // The game page fills the screen below the top bar (and above the phone's bottom bar);
+  // only the page's contents scroll inside it.
+  useLayoutEffect(() => {
+    const book = bookRef.current;
+    if (!embedded || !book) return;
+    const fit = () => {
+      const top = book.getBoundingClientRect().top + window.scrollY;
+      const nav = document.querySelector<HTMLElement>(".notebook-bottom-nav");
+      const navHeight = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().height : 0;
+      const gap = parseFloat(getComputedStyle(book).getPropertyValue("--book-gap")) || 16;
+      let height = Math.max(320, window.innerHeight - top - navHeight - gap);
+      book.style.setProperty("--book-height", height + "px");
+      // Padding below the page (room for the phone's bottom bar) must not make the screen scroll.
+      const extra = document.documentElement.scrollHeight - window.innerHeight;
+      if (extra > 0 && height - extra >= 320) {
+        height -= extra;
+        book.style.setProperty("--book-height", height + "px");
+      }
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
+    // Anything above the page (the top bar, a notice that appears) can move it down.
+    observer?.observe(document.body);
+    return () => {
+      window.removeEventListener("resize", fit);
+      observer?.disconnect();
+    };
+  }, [embedded]);
   const activeIndex = tabs.findIndex((tab) => tab.id === activeTab);
   const previousTab = activeIndex > 0 ? tabs[activeIndex - 1] : undefined;
   const nextTab = activeIndex >= 0 ? tabs[activeIndex + 1] : undefined;
@@ -531,7 +560,7 @@ export function EntryEditor({
     return (
       <section
         ref={bookRef}
-        className="notebook-book-editor"
+        className="notebook-book-editor is-fitted"
         aria-label="Datos del juego"
         onPointerDown={(event) => {
           suppressSwipeClick.current = false;
