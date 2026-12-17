@@ -353,7 +353,7 @@ export function EntryEditor({
       deleting.current = false;
     }
   }
-  const tabs = entryEditorTabs(embedded);
+  const tabs = entryEditorTabs(embedded, !!entry.id);
   function selectTab(id: string) {
     if (inlineBlocked || busy || saving || (embedded && dirty && id === "summary"))
       return;

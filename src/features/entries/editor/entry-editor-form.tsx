@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import { coverSchema } from "@/lib/covers";
 import type { JournalEntry } from "@/lib/journal/journal-types";
@@ -9,17 +9,20 @@ import { MoreTab } from "./more-tab";
 import { PlaythroughTab } from "./playthrough-tab";
 import { PrincipalPage } from "./principal-page";
 import { ReviewTab } from "./review-tab";
+import { PlaySessionsPanel } from "@/features/sessions/play-sessions-panel";
 
 export const invalidOfferTargetMessage =
   "Revisá el Objetivo: usá un precio igual o mayor que cero.";
 
-export function entryEditorTabs(embedded: boolean) {
+export function entryEditorTabs(embedded: boolean, saved = false) {
   return [
     ...(embedded ? [{ id: "summary", label: "Resumen" }] : []),
     { id: "main", label: "Principal" },
     ...(!embedded ? [{ id: "playthrough", label: "Partida" }] : []),
     ...(!embedded ? [{ id: "review", label: "Reseña" }] : []),
     { id: "more", label: "Más" },
+    // Sessions are saved on their own, so the game must exist first.
+    ...(saved ? [{ id: "sessions", label: "Sesiones" }] : []),
   ];
 }
 
@@ -131,6 +134,10 @@ export function EntryEditorForm({
     formId,
     activeTab,
   };
+
+  // The sessions load the first time their tab opens and then stay.
+  const [sessionsVisited, setSessionsVisited] = useState(false);
+  if (activeTab === "sessions" && !sessionsVisited) setSessionsVisited(true);
 
   return (
     <div className="modal-body entry-editor">
@@ -330,6 +337,21 @@ export function EntryEditorForm({
             hideMovedFields={embedded}
           />
         </section>
+        {entry.id && sessionsVisited && (
+          <section
+            className="editor-panel"
+            role="tabpanel"
+            id={editorId + "-panel-sessions"}
+            aria-labelledby={editorId + "-tab-sessions"}
+            hidden={activeTab !== "sessions"}
+          >
+            <PlaySessionsPanel
+              entryId={entry.id}
+              online={online}
+              disabled={inlineBlocked || busy || saving}
+            />
+          </section>
+        )}
       </fieldset>
       {!online && (
         <p className="fine-print">
@@ -342,7 +364,8 @@ export function EntryEditorForm({
           {targetError || actionError}
         </p>
       )}
-      {(!embedded || activeTab === "main" || activeTab === "more") && (
+      {activeTab !== "sessions" &&
+        (!embedded || activeTab === "main" || activeTab === "more") && (
         <div className="entry-editor-actions">
           <button
             type="submit"

@@ -16,6 +16,8 @@ begin
  ('77777777-7777-4777-8777-777777777771',gid,'{"status":"remembered","hours":0,"notes":"PRIVATE_BACKUP","rating":0}','backup-test','{"original":"source"}') returning id into play_id;
  insert into public.member_appearance(member_id,mode,playthrough_id,accent) values
  ('77777777-7777-4777-8777-777777777771','light',play_id,'#aabbcc');
+ insert into public.play_sessions(owner_id,entry_id,played_on,note,hours) values
+ ('77777777-7777-4777-8777-777777777771',play_id,'2026-12-16','PRIVATE_SESSION',2.5);
  insert into public.offers(owner_id,game_id,url,store,product,region) values
  ('77777777-7777-4777-8777-777777777771',gid,'https://store.steampowered.com/app/620/','steam','620','AR') returning id into oid;
  insert into public.price_history(owner_id,offer_id,price,currency,discount) values
@@ -23,7 +25,10 @@ begin
  run:=private.capture_daily_backup('77777777-7777-4777-8777-777777777771');
  if private.capture_daily_backup('77777777-7777-4777-8777-777777777771')<>run then raise exception 'Duplicate daily snapshot'; end if;
  select payload into saved from private.backup_snapshots where run_id=run;
- if saved->>'version' is distinct from '8' or
+ if saved#>>'{sourceTables,play_sessions,0,note}' is distinct from 'PRIVATE_SESSION'
+    or saved#>>'{sourceTables,play_sessions,0,hours}' is distinct from '2.50'
+    or jsonb_array_length(saved#>'{sourceTables,play_sessions}')<>1 then raise exception 'Incomplete play session snapshot'; end if;
+ if saved->>'version' is distinct from '9' or
     saved#>'{sourceTables,member_appearance}' is distinct from jsonb_build_object(
       'member_id','77777777-7777-4777-8777-777777777771','mode','light','palette',null,
       'playthrough_id',play_id,'accent','#aabbcc'

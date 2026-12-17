@@ -26,6 +26,16 @@ const gameSeriesMemberSchema = z.strictObject({
   game_id: id,
   position: z.number().int().nonnegative(),
 });
+const playSessionSchema = z.strictObject({
+  id,
+  owner_id: id,
+  entry_id: id,
+  played_on: text.regex(/^\d{4}-\d{2}-\d{2}$/),
+  note: text.min(1).max(2000),
+  hours: z.number().finite().positive().max(24).nullable(),
+  created_at: text,
+  updated_at: text,
+});
 const playthroughSchema = row.extend({
   game_id: id,
   data: z.record(text, z.unknown()),
@@ -43,6 +53,7 @@ export const backupSnapshotSchema = z
       z.literal(6),
       z.literal(7),
       z.literal(8),
+      z.literal(9),
     ]),
     kind: z.literal("game-journal-daily"),
     ownerId: id,
@@ -65,6 +76,7 @@ export const backupSnapshotSchema = z
         .default([]),
       game_series: z.array(gameSeriesSchema).optional(),
       game_series_members: z.array(gameSeriesMemberSchema).optional(),
+      play_sessions: z.array(playSessionSchema).optional(),
       member_appearance: z.strictObject({
         member_id: id,
         mode: z.enum(["dark", "light"]),
@@ -110,8 +122,10 @@ export const backupSnapshotSchema = z
         code: "custom",
         message: "Missing version 7 series state",
       });
-    if (snapshot.version === 8 && snapshot.sourceTables.member_appearance === undefined)
+    if (snapshot.version >= 8 && snapshot.sourceTables.member_appearance === undefined)
       ctx.addIssue({ code: "custom", message: "Missing version 8 appearance state" });
+    if (snapshot.version >= 9 && !snapshot.sourceTables.play_sessions)
+      ctx.addIssue({ code: "custom", message: "Missing version 9 play sessions" });
     if (
       snapshot.version >= 6 &&
       (!snapshot.sourceTables.data_check_preferences ||
@@ -128,6 +142,7 @@ export const backupSnapshotSchema = z
       ...snapshot.sourceTables,
       game_series: snapshot.sourceTables.game_series ?? [],
       game_series_members: snapshot.sourceTables.game_series_members ?? [],
+      play_sessions: snapshot.sourceTables.play_sessions ?? [],
       member_appearance: snapshot.sourceTables.member_appearance ?? null,
       data_check_preferences:
         snapshot.sourceTables.data_check_preferences ?? [],
@@ -153,6 +168,7 @@ export function parseBackupSnapshot(source: string): BackupSnapshot {
     ...snapshot.sourceTables.game_series,
     ...snapshot.sourceTables.game_series_members,
     ...snapshot.sourceTables.data_check_dismissals,
+    ...snapshot.sourceTables.play_sessions,
     ...snapshot.offers,
     ...snapshot.priceHistory,
   ];
@@ -180,7 +196,8 @@ export function parseBackupSnapshot(source: string): BackupSnapshot {
     ) ||
     snapshot.sourceTables.data_check_dismissals.some(
       (row) => !plays.has(row.entry_id),
-    )
+    ) ||
+    snapshot.sourceTables.play_sessions.some((row) => !plays.has(row.entry_id))
   )
     throw Error("El respaldo contiene relaciones incompletas.");
   if (

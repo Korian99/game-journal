@@ -1,0 +1,151 @@
+/* Sesiones: a dated timeline written like the rest of the game's notebook. */
+.editor-panel .play-sessions {
+  --handwriting: var(--font-handwriting, "Caveat"), "Segoe Print", cursive;
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.editor-panel .play-sessions > h3 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.play-sessions-totals {
+  margin: -6px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.play-sessions-form {
+  display: grid;
+  grid-template-columns: minmax(130px, auto) minmax(0, 1fr) 72px auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.play-sessions-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.play-sessions-form input {
+  width: 100%;
+  min-width: 0;
+}
+
+.play-sessions-form > button.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.play-sessions-status:empty {
+  display: none;
+}
+
+.play-sessions-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.play-sessions-list {
+  display: grid;
+  gap: 14px;
+  margin: 8px 0 0 7px;
+  padding: 0 0 0 20px;
+  border-left: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  list-style: none;
+}
+
+.play-sessions-list > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.play-sessions-list > li::before {
+  position: absolute;
+  top: 7px;
+  left: -27px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
+}
+
+.play-sessions-list > li.editing {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.play-sessions-day {
+  color: var(--accent);
+  font-family: var(--handwriting);
+  font-size: 23px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.play-sessions-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.play-sessions-hours-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.play-sessions-actions,
+.play-sessions-edit-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.play-sessions-actions .icon-button {
+  opacity: 0.7;
+}
+
+.play-sessions-list > li:is(:hover, :focus-within) .play-sessions-actions .icon-button {
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .play-sessions-form {
+    grid-template-columns: minmax(0, 1fr) 72px;
+  }
+
+  .play-sessions-form .play-sessions-note {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .play-sessions-form > button.primary {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  .play-sessions-edit-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .play-sessions-list > li {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .play-sessions-day {
+    font-size: 21px;
+  }
+}

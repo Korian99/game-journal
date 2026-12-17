@@ -173,3 +173,59 @@ it("rejects a version 8 appearance accent without a selected playthrough", () =>
     },
   }))).toThrow(/relaciones incompletas/);
 });
+
+it("keeps version 9 play sessions through the bundle and the recovery script", async () => {
+  const snapshot = backupFixture();
+  const entryId = snapshot.sourceTables.playthroughs[0].id as string;
+  const v9 = {
+    ...snapshot,
+    version: 9,
+    sourceTables: {
+      ...snapshot.sourceTables,
+      data_check_preferences: [],
+      data_check_dismissals: [],
+      game_series: [],
+      game_series_members: [],
+      member_appearance: null,
+      play_sessions: [
+        {
+          id: "51515151-5151-4515-8515-515151515151",
+          owner_id: snapshot.ownerId,
+          entry_id: entryId,
+          played_on: "2026-12-16",
+          note: "PRIVATE SESSION",
+          hours: 2.5,
+          created_at: "2026-12-16T22:00:00Z",
+          updated_at: "2026-12-16T22:00:00Z",
+        },
+      ],
+    },
+  };
+  const bundle = await buildBackupBundle(JSON.stringify(v9), runId);
+  const restored = verifyBackupBundle(bundle.json.bytes, bundle.excel.bytes, bundle.manifest.bytes);
+  expect(restored.sourceTables.play_sessions).toHaveLength(1);
+  const recovery = restoreSql(restored, "78787878-7878-4878-8878-787878787878");
+  expect(recovery.sql).toContain("insert into public.play_sessions");
+  expect(recovery.summary.playSessions).toBe(1);
+  expect(recovery.sql.indexOf("insert into public.playthroughs")).toBeLessThan(
+    recovery.sql.indexOf("insert into public.play_sessions"),
+  );
+
+  // Version 9 must carry the sessions, and each one must belong to a saved entry.
+  expect(() =>
+    parseBackupSnapshot(JSON.stringify({ ...v9, sourceTables: { ...v9.sourceTables, play_sessions: undefined } })),
+  ).toThrow(/version 9/);
+  expect(() =>
+    parseBackupSnapshot(
+      JSON.stringify({
+        ...v9,
+        sourceTables: {
+          ...v9.sourceTables,
+          play_sessions: [{ ...v9.sourceTables.play_sessions[0], entry_id: "52525252-5252-4525-8525-525252525252" }],
+        },
+      }),
+    ),
+  ).toThrow(/relaciones incompletas/);
+  // Older snapshots still read, with no sessions.
+  expect(parseBackupSnapshot(JSON.stringify(snapshot)).sourceTables.play_sessions).toEqual([]);
+});

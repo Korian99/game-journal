@@ -40,7 +40,7 @@ export function restoreSql(
     "set local standard_conforming_strings=on;",
     "select pg_advisory_xact_lock(hashtextextended('game-journal-restore',0));",
     "do $$ begin",
-    " if exists(select 1 from public.games) or exists(select 1 from public.playthroughs) or exists(select 1 from public.offers) or exists(select 1 from public.imports) or exists(select 1 from public.notifications) or exists(select 1 from public.scoring_guide) or exists(select 1 from public.data_check_preferences) or exists(select 1 from public.data_check_dismissals) or exists(select 1 from public.game_series) or exists(select 1 from public.game_series_members) then raise exception 'El proyecto de destino no está vacío';end if;",
+    " if exists(select 1 from public.games) or exists(select 1 from public.playthroughs) or exists(select 1 from public.offers) or exists(select 1 from public.imports) or exists(select 1 from public.notifications) or exists(select 1 from public.scoring_guide) or exists(select 1 from public.data_check_preferences) or exists(select 1 from public.data_check_dismissals) or exists(select 1 from public.game_series) or exists(select 1 from public.game_series_members) or exists(select 1 from public.play_sessions) then raise exception 'El proyecto de destino no está vacío';end if;",
     " if not exists(select 1 from public.members where id='" +
       targetOwner +
       "'::uuid and active) then raise exception 'Creá primero la cuenta invitada de destino';end if;",
@@ -64,6 +64,7 @@ export function restoreSql(
   insert("game_series", series);
   insert("game_series_members", owned(tables.game_series_members));
   insert("playthroughs", plays);
+  insert("play_sessions", owned(tables.play_sessions));
   if (tables.member_appearance)
     insert("member_appearance", [{ ...tables.member_appearance, member_id: targetOwner }],
       " on conflict (member_id) do update set mode=excluded.mode,palette=excluded.palette,playthrough_id=excluded.playthrough_id,accent=excluded.accent");
@@ -89,6 +90,7 @@ export function restoreSql(
       seriesMembers: tables.game_series_members.length,
       playthroughs: plays.length,
       trash: plays.filter((row) => row.deleted_at != null).length,
+      playSessions: tables.play_sessions.length,
       offers: offers.length,
       priceHistory: snapshot.priceHistory.length,
       imports: tables.imports.length,
