@@ -1041,20 +1041,22 @@ test.describe("mobile book page swipes", () => {
     await page.locator(".notebook-entry-card").filter({ hasText: "Theme fixture" }).getByRole("button", { name: "Editar rápidamente Theme fixture" }).click();
   }
 
-  test("book touch swipes navigate the three tabs without saving", async ({ page }) => {
+  test("book touch swipes navigate the four tabs without saving", async ({ page }) => {
     const posts: string[] = [];
     page.on("request", (request) => {
       if (request.url().includes("/api/records") && request.method() === "POST") posts.push(request.url());
     });
     await openBook(page);
-    await dispatchTouchSwipe(page, page.locator(".notebook-book-header"), -130, 0);
-    await expect(page.getByRole("tab", { name: "Principal", exact: true })).toHaveAttribute("aria-selected", "true");
-    await dispatchTouchSwipe(page, page.locator(".notebook-book-header"), -130, 0);
-    await expect(page.getByRole("tab", { name: "Más", exact: true })).toHaveAttribute("aria-selected", "true");
-    await dispatchTouchSwipe(page, page.locator(".notebook-book-header"), 130, 0);
-    await expect(page.getByRole("tab", { name: "Principal", exact: true })).toHaveAttribute("aria-selected", "true");
-    await dispatchTouchSwipe(page, page.locator(".notebook-book-header"), 130, 0);
-    await expect(page.getByRole("tab", { name: "Resumen", exact: true })).toHaveAttribute("aria-selected", "true");
+    const selected = (name: string) =>
+      expect(page.getByRole("tab", { name, exact: true })).toHaveAttribute("aria-selected", "true");
+    for (const name of ["Sesiones", "Principal", "Más"]) {
+      await dispatchTouchSwipe(page, page.locator(".notebook-book-header"), -130, 0);
+      await selected(name);
+    }
+    for (const name of ["Principal", "Sesiones", "Resumen"]) {
+      await dispatchTouchSwipe(page, page.locator(".notebook-book-header"), 130, 0);
+      await selected(name);
+    }
     expect(posts).toEqual([]);
   });
 
@@ -1075,8 +1077,10 @@ test.describe("mobile book page swipes", () => {
     await dispatchTouchSwipe(page, page.locator(".notebook-book-header"), 130, 0);
     await expect(page.getByRole("tab", { name: "Principal", exact: true })).toHaveAttribute("aria-selected", "true");
     await dispatchTouchSwipe(page, page.locator(".notebook-book-header"), 130, 0);
+    await expect(page.getByRole("tab", { name: "Sesiones", exact: true })).toHaveAttribute("aria-selected", "true");
+    await dispatchTouchSwipe(page, page.locator(".notebook-book-header"), 130, 0);
     await expect(page.getByRole("tab", { name: "Resumen", exact: true })).toBeDisabled();
-    await expect(page.getByRole("tab", { name: "Principal", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Sesiones", exact: true })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("tab", { name: "Más", exact: true }).click();
     await expect(page.getByRole("combobox", { name: "Escala de producción", exact: true })).toHaveValue("indie");
   });

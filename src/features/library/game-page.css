@@ -445,3 +445,13 @@
     gap: 0;
   }
 }
+
+/* Four index tabs share the width on a phone instead of running off the page. */
+@media (max-width: 560px) {
+  .notebook-book-editor .editor-tabs [role="tab"] {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 4px;
+    font-size: 13px;
+  }
+}
