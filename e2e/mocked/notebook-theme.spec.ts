@@ -1065,7 +1065,8 @@ test.describe("mobile book page swipes", () => {
     const totalScroll = () => page.evaluate(() => window.scrollY + Array.from(document.querySelectorAll<HTMLElement>("*"))
       .reduce((total, node) => total + node.scrollTop, 0));
     const before = await totalScroll();
-    await dispatchTouchSwipe(page, page.locator(".notebook-book-editor"), 0, -180, true);
+    // The open tab scrolls inside the page; swipe up along its left edge.
+    await dispatchTouchSwipe(page, page.getByRole("tabpanel", { name: "Resumen" }), 0, -180, true);
     await expect.poll(totalScroll).toBeGreaterThan(before);
     await expect(page.getByRole("tab", { name: "Resumen", exact: true })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("tab", { name: "Principal", exact: true }).click();

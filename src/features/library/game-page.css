@@ -583,3 +583,49 @@
     transition: none;
   }
 }
+
+/* While a game is open, its page fills the screen: only the page's contents scroll. */
+.collection-content.has-game-page > :not(:has(.is-detail), .floating-messages, .banner:not(.backup-warning)),
+.collection-content.has-game-page :has(.is-detail) > :not(:has(.is-detail), .is-detail) {
+  display: none;
+}
+
+.notebook-book-editor.is-fitted {
+  --book-gap: 16px;
+  display: flex;
+  height: var(--book-height, calc(100dvh - 120px));
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.notebook-book-editor.is-fitted > .modal-body.entry-editor {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.notebook-book-editor.is-fitted .entry-editor-fields {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.notebook-book-editor.is-fitted .editor-tabs {
+  flex: none;
+}
+
+.notebook-book-editor.is-fitted .editor-panel:not([hidden]) {
+  min-height: 0;
+  flex: 1;
+  padding-bottom: 44px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.notebook-book-editor.is-fitted .entry-editor-actions {
+  flex: none;
+  padding-bottom: 12px;
+}
