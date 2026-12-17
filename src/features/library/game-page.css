@@ -456,13 +456,10 @@
   }
 }
 
-/* Page turn: a copy of the page bends and swings around the rings. */
+/* Page turn: the corner of a copy of the page peels up and over. */
 .page-turn {
   z-index: 6;
   pointer-events: none;
-  perspective: 2200px;
-  perspective-origin: 0 40%;
-  transform-style: preserve-3d;
 }
 
 .page-turn-paper {
@@ -471,52 +468,54 @@
     var(--surface);
 }
 
-.page-turn-under {
+.page-turn-leaf,
+.page-turn-flap-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.page-turn-leaf {
+  overflow: hidden;
+}
+
+.page-turn-flap-wrap {
+  filter: drop-shadow(-6px 6px 10px rgb(0 0 0 / 38%));
+}
+
+.page-turn-flap {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  transform-origin: 0 0;
+  background-color: color-mix(in srgb, var(--surface) 88%, white);
+}
+
+/* The x axis of these runs across the fold, from the fold toward the lifted corner. */
+.page-turn-curl,
+.page-turn-shadow {
+  position: absolute;
+  top: -4000px;
+  left: 0;
+  width: 4000px;
+  height: 8000px;
+  transform-origin: 0 4000px;
+}
+
+.page-turn-curl {
+  --reach: 120px;
+  background: linear-gradient(
+    to right,
+    rgb(0 0 0 / 30%) 0,
+    rgb(255 255 255 / 18%) calc(var(--reach) * 0.14),
+    rgb(255 255 255 / 4%) calc(var(--reach) * 0.4),
+    rgb(0 0 0 / 16%) var(--reach),
+    rgb(0 0 0 / 22%) calc(var(--reach) * 2)
+  );
 }
 
 .page-turn-shadow {
-  position: absolute;
-  inset: 0;
   opacity: 0;
-  background: linear-gradient(to right, rgb(0 0 0 / 24%), rgb(0 0 0 / 8%) 35%, transparent 70%);
-}
-
-.page-turn-strip {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  transform-origin: 0 50%;
-  transform-style: preserve-3d;
-}
-
-.page-turn-face {
-  --shade: 0;
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  backface-visibility: hidden;
-}
-
-.page-turn-face::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  opacity: var(--shade);
-  background: rgb(0 0 0 / 50%);
-}
-
-.page-turn-back {
-  transform: rotateY(180deg);
-}
-
-
-.page-turn-content {
-  position: absolute;
-  top: 0;
-  height: 100%;
+  background: linear-gradient(to right, rgb(0 0 0 / 42%), rgb(0 0 0 / 12%) 26px, transparent 70px);
 }
 
 /* Curled corners at the foot of the page: right turns forward, left turns back. */

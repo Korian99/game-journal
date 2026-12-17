@@ -1,16 +1,15 @@
 /*
- * A curved 3D page turn for the Biblioteca game page.
+ * A page peel for the Biblioteca game page.
  *
- * The leaf is a copy of a page cut into narrow vertical strips. Each strip is
- * nested in the one before it and turns a little more than its neighbour, so
- * the page bends like paper while it swings around the rings on the left.
- * Copies are inert and hidden from assistive technology; the real panel is
- * already in place underneath, so nothing depends on the animation finishing.
+ * A corner of a copy of the page lifts and travels up and across. The fold is the line halfway between where the corner was and
+ * where it is now: the part of the page past that line is cut away, and drawn
+ * again mirrored over the fold as the back of the sheet, shaded so the fold
+ * looks rounded. Turning back peels the same way from the bottom-left corner.
+ * Copies are inert and hidden from assistive technology; the real panel
+ * is already in place underneath, so nothing depends on the animation finishing.
  */
 
-const STRIPS = 10;
-const DURATION = 720;
-const BEND = 55; // extra degrees at the free edge halfway through the turn
+const DURATION = 1400;
 
 export type PageSnapshot = {
   node: HTMLElement;
@@ -54,7 +53,30 @@ export function reducedMotion() {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+// Starts gently, like a corner being lifted, and settles softly.
+const ease = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
+
+type Point = { x: number; y: number };
+
+/** The part of a polygon on the side of a line where (point - m) · n is positive (or negative). */
+function cut(polygon: Point[], m: Point, n: Point, keepPositive: boolean): Point[] {
+  const side = (point: Point) => ((point.x - m.x) * n.x + (point.y - m.y) * n.y) * (keepPositive ? 1 : -1);
+  const out: Point[] = [];
+  polygon.forEach((current, index) => {
+    const next = polygon[(index + 1) % polygon.length];
+    const a = side(current);
+    const b = side(next);
+    if (a >= 0) out.push(current);
+    if ((a >= 0) !== (b >= 0)) {
+      const t = a / (a - b);
+      out.push({ x: current.x + (next.x - current.x) * t, y: current.y + (next.y - current.y) * t });
+    }
+  });
+  return out;
+}
+
+const polygon = (points: Point[]) =>
+  points.length < 3 ? "polygon(0 0, 0 0, 0 0)" : "polygon(" + points.map((p) => `${p.x}px ${p.y}px`).join(", ") + ")";
 
 type Geometry = { left: number; top: number; width: number; height: number; contentLeft: number };
 
@@ -71,7 +93,7 @@ function paper(element: HTMLElement, offsetX: number) {
   element.style.backgroundPosition = `${-offsetX}px 0, 0 0`;
 }
 
-/** Turns the page from `from` to `to`, forward or back, and resolves when done. */
+/** Peels the page from `from` to `to`, forward or back, and returns a function that stops it. */
 export function playPageTurn(options: {
   book: HTMLElement;
   from: PageSnapshot;
@@ -96,12 +118,13 @@ export function playPageTurn(options: {
   host.appendChild(overlay);
   const origin = overlay.getBoundingClientRect();
 
-  // The leaf hangs from just right of the ring holes to the right edge of the page.
+  // The sheet spans from just right of the ring holes to the right edge of the page.
+  const sheetLeft = Math.max(bookRect.left, Math.min(fromRect.left, toRect.left) - padLeft * 0.3);
   const top = Math.min(fromRect.top, toRect.top) - 6;
   const geometry: Geometry = {
-    left: Math.max(bookRect.left, Math.min(fromRect.left, toRect.left) - padLeft * 0.3) - origin.left,
+    left: sheetLeft - origin.left,
     top: top - origin.top,
-    width: bookRect.right - Math.max(bookRect.left, Math.min(fromRect.left, toRect.left) - padLeft * 0.3),
+    width: bookRect.right - sheetLeft,
     height: Math.max(fromRect.height, toRect.height) + 12,
     contentLeft: 0,
   };
@@ -109,52 +132,72 @@ export function playPageTurn(options: {
   overlay.style.top = geometry.top + "px";
   overlay.style.width = geometry.width + "px";
   overlay.style.height = geometry.height + "px";
-  const frame = new DOMRect(geometry.left + origin.left, geometry.top + origin.top, geometry.width, geometry.height);
+  const frame = new DOMRect(sheetLeft, top, geometry.width, geometry.height);
   const local: Geometry = { ...geometry, left: 0, top: 0 };
+  const width = geometry.width;
+  const height = geometry.height;
 
-  // What lies under the leaf: the old page when turning back, the new real page when turning forward.
+  const sheetOf = (source: HTMLElement, rect: DOMRect, className: string) => {
+    const sheet = document.createElement("div");
+    sheet.className = className;
+    paper(sheet, 0);
+    const page = copyPage(source);
+    placePage(page, rect, frame, local);
+    sheet.appendChild(page);
+    return sheet;
+  };
+
   const shadow = document.createElement("div");
   shadow.className = "page-turn-shadow";
-  if (!forward) {
-    const under = document.createElement("div");
-    under.className = "page-turn-under";
-    paper(under, 0);
-    const page = copyPage(from.node);
-    placePage(page, fromRect, frame, local);
-    under.appendChild(page);
-    overlay.appendChild(under);
-  }
-  overlay.appendChild(shadow);
+  const leaf = sheetOf(from.node, fromRect, "page-turn-leaf");
+  const flapWrap = document.createElement("div");
+  flapWrap.className = "page-turn-flap-wrap";
+  const flap = document.createElement("div");
+  flap.className = "page-turn-flap";
+  paper(flap, 0);
+  const curl = document.createElement("div");
+  curl.className = "page-turn-curl";
+  flap.appendChild(curl);
+  flapWrap.appendChild(flap);
+  overlay.append(shadow, leaf, flapWrap);
 
-  const leafSource = forward ? from.node : copyPage(to);
-  const leafRect = forward ? fromRect : toRect;
-  const stripWidth = geometry.width / STRIPS;
-  const strips: { strip: HTMLElement; front: HTMLElement; back: HTMLElement }[] = [];
-  let parent: HTMLElement = overlay;
-  for (let index = 0; index < STRIPS; index++) {
-    const strip = document.createElement("div");
-    strip.className = "page-turn-strip";
-    strip.style.left = (index === 0 ? 0 : stripWidth - 0.5) + "px";
-    strip.style.width = stripWidth + 0.5 + "px";
-    const front = document.createElement("div");
-    front.className = "page-turn-face";
-    paper(front, index * stripWidth);
-    const content = document.createElement("div");
-    content.className = "page-turn-content";
-    content.style.left = -index * stripWidth + "px";
-    content.style.width = geometry.width + "px";
-    const page = copyPage(leafSource);
-    placePage(page, leafRect, frame, local);
-    content.appendChild(page);
-    front.appendChild(content);
-    const back = document.createElement("div");
-    back.className = "page-turn-face page-turn-back";
-    paper(back, index * stripWidth);
-    strip.append(front, back);
-    parent.appendChild(strip);
-    strips.push({ strip, front, back });
-    parent = strip;
-  }
+  // The corner starts where you can see it: the bottom of the page, or of the screen if the page runs past it.
+  // Forward peels from the bottom-right corner, back from the bottom-left one.
+  const visibleBottom = Math.min(height, window.innerHeight - top - 4);
+  const corner: Point = { x: forward ? width : 0, y: Math.max(40, visibleBottom) };
+  const direction = forward ? -1 : 1;
+  const sheet: Point[] = [{ x: 0, y: 0 }, { x: width, y: 0 }, { x: width, y: height }, { x: 0, y: height }];
+
+  const draw = (p: number) => {
+    // The corner travels across past the far edge, rising a little on the way, so the fold sweeps diagonally.
+    const target: Point = {
+      x: corner.x + direction * p * (2 * width + 20),
+      y: corner.y - Math.sin(Math.PI * Math.min(1, p * 1.15)) * Math.min(corner.y, width) * 0.45,
+    };
+    const dx = corner.x - target.x;
+    const dy = corner.y - target.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 0.5) {
+      leaf.style.clipPath = "none";
+      flapWrap.style.display = "none";
+      shadow.style.opacity = "0";
+      return;
+    }
+    flapWrap.style.display = "";
+    const n = { x: dx / length, y: dy / length };
+    const m = { x: (corner.x + target.x) / 2, y: (corner.y + target.y) / 2 };
+    leaf.style.clipPath = polygon(cut(sheet, m, n, false));
+    flap.style.clipPath = polygon(cut(sheet, m, n, true));
+    const k = 2 * (m.x * n.x + m.y * n.y);
+    flap.style.transform = `matrix(${1 - 2 * n.x * n.x}, ${-2 * n.x * n.y}, ${-2 * n.x * n.y}, ${1 - 2 * n.y * n.y}, ${k * n.x}, ${k * n.y})`;
+    // Shading runs across the fold: a highlight where the paper bends, darker toward the corner.
+    const angle = Math.atan2(n.y, n.x);
+    const lift = Math.min(1, length / 160);
+    curl.style.transform = `translate(${m.x}px, ${m.y}px) rotate(${angle}rad)`;
+    curl.style.setProperty("--reach", Math.max(60, length / 2) + "px");
+    shadow.style.transform = `translate(${m.x}px, ${m.y}px) rotate(${angle}rad)`;
+    shadow.style.opacity = String(lift * Math.min(1, (1 - p) * 4));
+  };
 
   book.classList.add("is-turning-page");
   let raf = 0;
@@ -168,22 +211,9 @@ export function playPageTurn(options: {
     if (!book.querySelector(".page-turn")) book.classList.remove("is-turning-page");
   };
   const render = () => {
-    const now = performance.now();
-    const t = Math.min(1, (now - start) / DURATION);
+    const t = Math.min(1, (performance.now() - start) / DURATION);
     const p = ease(t);
-    // Forward: 0 → -180. Back: -180 → 0. The free edge leads in both directions.
-    const base = forward ? -180 * p : -180 * (1 - p);
-    const bend = (forward ? -1 : 1) * BEND * Math.sin(Math.PI * p);
-    let total = 0;
-    strips.forEach(({ strip, front, back }, index) => {
-      const turn = index === 0 ? base : bend / (STRIPS - 1);
-      total += turn;
-      strip.style.transform = `rotateY(${turn}deg)`;
-      const tilt = Math.abs(total) * (Math.PI / 180);
-      front.style.setProperty("--shade", String(Math.min(0.55, 0.5 * (1 - Math.cos(tilt)))));
-      back.style.setProperty("--shade", String(Math.max(0, 0.5 * (1 + Math.cos(tilt)))));
-    });
-    shadow.style.opacity = String(0.9 * Math.sin(Math.PI * p));
+    draw(p);
     if (t < 1) raf = requestAnimationFrame(render);
     else finish();
   };
