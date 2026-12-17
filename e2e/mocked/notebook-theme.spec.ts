@@ -302,7 +302,7 @@ test("book principal and more pages keep moved fields and the modal editor stays
   await expect(main.getByRole("textbox", { name: "Nombre del juego", exact: true })).toHaveCount(0);
   await expect(main.getByRole("combobox", { name: "Estado", exact: true })).toHaveCount(0);
   await expect(main.getByRole("textbox", { name: "Horas estimadas", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("tablist", { name: "Secciones del juego" }).getByRole("tab")).toHaveCount(3);
+  await expect(page.getByRole("tablist", { name: "Secciones del juego" }).getByRole("tab")).toHaveCount(4);
   await expect(page.getByRole("tab", { name: "Partida", exact: true })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Reseña", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cancelar", exact: true })).toHaveCount(0);

@@ -30,7 +30,19 @@ await disposableDatabase(async (sql: (input: string) => string) => {
   const snapshotData: BackupSnapshot = parseBackupSnapshot(
     JSON.stringify(backupFixture()),
   );
-  snapshotData.version = 8;
+  snapshotData.version = 9;
+  snapshotData.sourceTables.play_sessions = [
+    {
+      id: "57575757-5757-4757-8757-575757575757",
+      owner_id: backupOwner,
+      entry_id: snapshotData.records[0].id!,
+      played_on: "2026-12-16",
+      note: "RECOVERED SESSION",
+      hours: 2.5,
+      created_at: "2026-12-16T22:00:00Z",
+      updated_at: "2026-12-16T22:00:00Z",
+    },
+  ];
   snapshotData.sourceTables.member_appearance = {
     member_id: backupOwner,
     mode: "light",
@@ -157,6 +169,13 @@ await disposableDatabase(async (sql: (input: string) => string) => {
   const pinId = snapshotData.sourceTables.playthroughs[0].id;
   if (appearance.trim() !== `light:#19221d:${pinId}:#aabbcc`)
     throw Error("Recovery lost owner-mapped appearance state");
+  const session = sql(
+    "select note||':'||hours::text||':'||played_on::text from public.play_sessions where owner_id='" +
+      targetOwner +
+      "';",
+  );
+  if (session.trim() !== "RECOVERED SESSION:2.50:2026-12-16")
+    throw Error("Recovery lost owner-mapped play sessions");
   const privacy = sql("select count(*) from public.shared_entries;");
   if (privacy.trim() !== "0")
     throw Error("Recovery unexpectedly restored sharing");

@@ -95,6 +95,7 @@ import "@/features/library/notebook-library.css";
 import "./notebook-theme.css";
 import "@/features/library/cover-cards.css";
 import "@/features/library/game-page.css";
+import "@/features/sessions/play-sessions.css";
 
 const nav = [
   ["library", "Biblioteca", Library],
