@@ -487,7 +487,7 @@
   inset: 0;
   overflow: hidden;
   transform-origin: 0 0;
-  background-color: color-mix(in srgb, var(--surface) 88%, white);
+  background-color: color-mix(in srgb, var(--surface) 80%, var(--accent));
 }
 
 /* The x axis of these runs across the fold, from the fold toward the lifted corner. */
@@ -505,11 +505,11 @@
   --reach: 120px;
   background: linear-gradient(
     to right,
-    rgb(0 0 0 / 30%) 0,
-    rgb(255 255 255 / 18%) calc(var(--reach) * 0.14),
-    rgb(255 255 255 / 4%) calc(var(--reach) * 0.4),
-    rgb(0 0 0 / 16%) var(--reach),
-    rgb(0 0 0 / 22%) calc(var(--reach) * 2)
+    rgb(0 0 0 / 34%) 0,
+    color-mix(in srgb, var(--accent) 14%, transparent) calc(var(--reach) * 0.16),
+    rgb(0 0 0 / 0%) calc(var(--reach) * 0.45),
+    rgb(0 0 0 / 12%) var(--reach),
+    rgb(0 0 0 / 18%) calc(var(--reach) * 2)
   );
 }
 
