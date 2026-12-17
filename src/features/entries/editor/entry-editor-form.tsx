@@ -17,12 +17,14 @@ export const invalidOfferTargetMessage =
 export function entryEditorTabs(embedded: boolean, saved = false) {
   return [
     ...(embedded ? [{ id: "summary", label: "Resumen" }] : []),
+    // Sessions are saved on their own, so the game must exist first.
+    ...(embedded && saved ? [{ id: "sessions", label: "Sesiones" }] : []),
     { id: "main", label: "Principal" },
     ...(!embedded ? [{ id: "playthrough", label: "Partida" }] : []),
     ...(!embedded ? [{ id: "review", label: "Reseña" }] : []),
     { id: "more", label: "Más" },
-    // Sessions are saved on their own, so the game must exist first.
-    ...(saved ? [{ id: "sessions", label: "Sesiones" }] : []),
+    // The full form has no Resumen, so Sesiones stays last there.
+    ...(!embedded && saved ? [{ id: "sessions", label: "Sesiones" }] : []),
   ];
 }
 

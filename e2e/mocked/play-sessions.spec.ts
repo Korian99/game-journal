@@ -92,6 +92,9 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     const state = await mockApp(page);
     await page.setViewportSize({ width, height: 900 });
     await page.goto("./?tab=library&year=all&detail=" + entryId);
+    await expect(
+      page.getByRole("tablist", { name: "Secciones del juego" }).getByRole("tab"),
+    ).toHaveText(["Resumen", "Sesiones", "Principal", "Más"]);
     await page.getByRole("tab", { name: "Sesiones", exact: true }).click();
     const panel = page.getByRole("tabpanel", { name: "Sesiones" });
     const list = panel.getByRole("list", { name: "Sesiones anotadas" });
@@ -172,4 +175,15 @@ test("the full form keeps its tabs on one row on a phone", async ({ page }) => {
   await page.getByRole("tab", { name: "Sesiones", exact: true }).click();
   await expect(page.getByRole("form", { name: "Nueva sesión" })).toBeVisible();
   await page.screenshot({ path: join(tmpdir(), "play-sessions-modal-phone.png"), animations: "disabled" });
+});
+
+test("the game page tabs fit on a phone", async ({ page }) => {
+  await mockApp(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("./?tab=library&year=all&detail=" + entryId);
+  const tabs = page.getByRole("tablist", { name: "Secciones del juego" });
+  await expect(tabs.getByRole("tab")).toHaveCount(4);
+  const list = await tabs.boundingBox();
+  const last = await tabs.getByRole("tab", { name: "Más", exact: true }).boundingBox();
+  expect(last!.x + last!.width).toBeLessThanOrEqual(list!.x + list!.width + 0.5);
 });
