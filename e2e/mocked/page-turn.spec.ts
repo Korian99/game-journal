@@ -87,3 +87,22 @@ test("the full form has no page turn or corners", async ({ page }) => {
   await expect(page.locator(".page-turn")).toHaveCount(0);
   await expect(page.locator(".page-corner")).toHaveCount(0);
 });
+
+test("a shorter next page waits for the peel before the book shrinks", async ({ page }) => {
+  await page.clock.install();
+  await mockApp(page);
+  await page.goto("./?tab=library&year=all&detail=" + entryId);
+  await expect(selected(page)).toHaveText("Resumen");
+  const book = page.locator(".notebook-book-editor");
+  const before = (await book.boundingBox())!.height;
+  await page.getByRole("tab", { name: "Sesiones", exact: true }).click();
+  await expect(selected(page)).toHaveText("Sesiones");
+  await page.clock.runFor(700);
+  // Halfway through, the book keeps the Resumen height so the sheet isn't cut off.
+  expect((await book.boundingBox())!.height).toBeGreaterThanOrEqual(before - 1);
+  await expect(page.locator(".page-turn")).toHaveCount(1);
+  await page.clock.runFor(1500);
+  await expect(page.locator(".page-turn")).toHaveCount(0);
+  await expect.poll(async () => (await book.boundingBox())!.height).toBeLessThan(before - 50);
+  await expect(book).not.toHaveAttribute("style", /min-height/);
+});

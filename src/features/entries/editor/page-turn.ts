@@ -14,6 +14,8 @@ const DURATION = 1400;
 export type PageSnapshot = {
   node: HTMLElement;
   rect: DOMRect;
+  /** The book's height before the turn, so a shorter next page doesn't cut the peel off. */
+  bookHeight: number;
 };
 
 let copies = 0;
@@ -44,7 +46,11 @@ export function snapshotPage(panel: HTMLElement | null, book: HTMLElement | null
   if (!panel || panel.hidden || !book) return null;
   const rect = panel.getBoundingClientRect();
   const bookRect = book.getBoundingClientRect();
-  return { node: copyPage(panel), rect: new DOMRect(rect.left - bookRect.left, rect.top - bookRect.top, rect.width, rect.height) };
+  return {
+    node: copyPage(panel),
+    rect: new DOMRect(rect.left - bookRect.left, rect.top - bookRect.top, rect.width, rect.height),
+    bookHeight: bookRect.height,
+  };
 }
 
 export function reducedMotion() {
@@ -93,6 +99,25 @@ function paper(element: HTMLElement, offsetX: number) {
   element.style.backgroundPosition = `${-offsetX}px 0, 0 0`;
 }
 
+function releaseHeight(book: HTMLElement) {
+  const held = book.style.minHeight;
+  book.style.minHeight = "";
+  const natural = book.getBoundingClientRect().height;
+  if (!held || parseFloat(held) <= natural + 1 || reducedMotion()) return;
+  book.style.minHeight = held;
+  void book.offsetHeight;
+  book.style.transition = "min-height 0.35s ease";
+  book.style.minHeight = natural + "px";
+  const clear = () => {
+    book.removeEventListener("transitionend", clear);
+    if (book.querySelector(".page-turn")) return;
+    book.style.transition = "";
+    book.style.minHeight = "";
+  };
+  book.addEventListener("transitionend", clear);
+  window.setTimeout(clear, 500);
+}
+
 /** Peels the page from `from` to `to`, forward or back, and returns a function that stops it. */
 export function playPageTurn(options: {
   book: HTMLElement;
@@ -103,6 +128,9 @@ export function playPageTurn(options: {
   const { book, from, to, forward } = options;
   const host = to.parentElement;
   if (!host) return () => {};
+  // Hold the book at its old height while the sheet peels; it eases to the new height afterwards.
+  book.style.transition = "";
+  book.style.minHeight = Math.max(from.bookHeight, book.getBoundingClientRect().height) + "px";
   const bookRect = book.getBoundingClientRect();
   const toRect = to.getBoundingClientRect();
   const fromRect = new DOMRect(from.rect.left + bookRect.left, from.rect.top + bookRect.top, from.rect.width, from.rect.height);
@@ -208,7 +236,9 @@ export function playPageTurn(options: {
     finished = true;
     cancelAnimationFrame(raf);
     overlay.remove();
-    if (!book.querySelector(".page-turn")) book.classList.remove("is-turning-page");
+    if (book.querySelector(".page-turn")) return;
+    book.classList.remove("is-turning-page");
+    releaseHeight(book);
   };
   const render = () => {
     const t = Math.min(1, (performance.now() - start) / DURATION);
