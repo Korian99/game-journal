@@ -28,6 +28,62 @@ export function entryEditorTabs(embedded: boolean, saved = false) {
   ];
 }
 
+/** The tabs of a game's form. The Biblioteca game page shows them above its sheet. */
+export function EditorTabList({
+  editorId,
+  tabs,
+  activeTab,
+  embedded,
+  dirty,
+  blocked,
+  onSelectTab,
+}: {
+  editorId: string;
+  tabs: ReturnType<typeof entryEditorTabs>;
+  activeTab: string;
+  embedded: boolean;
+  dirty: boolean;
+  blocked: boolean;
+  onSelectTab: (id: string) => void;
+}) {
+  return (
+    <div
+      className="editor-tabs"
+      role="tablist"
+      aria-label="Secciones del juego"
+      onKeyDown={(event) => {
+        if (blocked || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const index = tabs.findIndex((tab) => tab.id === activeTab);
+        const next =
+          event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? tabs.length - 1
+              : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+        onSelectTab(tabs[next].id);
+        document.getElementById(editorId + "-tab-" + tabs[next].id)?.focus();
+      }}
+    >
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          id={editorId + "-tab-" + tab.id}
+          aria-controls={editorId + "-panel-" + tab.id}
+          aria-selected={activeTab === tab.id}
+          tabIndex={activeTab === tab.id ? 0 : -1}
+          disabled={blocked || (embedded && dirty && tab.id === "summary")}
+          onClick={() => onSelectTab(tab.id)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 type PrincipalProps = ComponentProps<typeof PrincipalPage>;
 
 export function EntryEditorForm({
@@ -197,54 +253,17 @@ export function EntryEditorForm({
         disabled={formBusy}
         aria-busy={formBusy}
       >
-        <div
-          className="editor-tabs"
-          role="tablist"
-          aria-label="Secciones del juego"
-          onKeyDown={(event) => {
-            if (
-              inlineBlocked ||
-              !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
-            )
-              return;
-            event.preventDefault();
-            const index = tabs.findIndex((tab) => tab.id === activeTab);
-            const next =
-              event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? tabs.length - 1
-                  : (index +
-                      (event.key === "ArrowRight" ? 1 : -1) +
-                      tabs.length) %
-                    tabs.length;
-            onSelectTab(tabs[next].id);
-            document
-              .getElementById(editorId + "-tab-" + tabs[next].id)
-              ?.focus();
-          }}
-        >
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={editorId + "-tab-" + tab.id}
-              aria-controls={editorId + "-panel-" + tab.id}
-              aria-selected={activeTab === tab.id}
-              tabIndex={activeTab === tab.id ? 0 : -1}
-              disabled={
-                inlineBlocked ||
-                busy ||
-                saving ||
-                (embedded && dirty && tab.id === "summary")
-              }
-              onClick={() => onSelectTab(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        {!embedded && (
+          <EditorTabList
+            editorId={editorId}
+            tabs={tabs}
+            activeTab={activeTab}
+            embedded={embedded}
+            dirty={dirty}
+            blocked={inlineBlocked || busy || saving}
+            onSelectTab={onSelectTab}
+          />
+        )}
         {embedded && (
           <section
             className="editor-panel"

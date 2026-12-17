@@ -13,6 +13,7 @@ import {
   EntryEditorForm,
   entryEditorTabs,
   invalidOfferTargetMessage,
+  EditorTabList,
 } from "./editor/entry-editor-form";
 import { renderEntryStartDialog } from "./editor/entry-start-dialog";
 import { QuickAddForm } from "./editor/quick-add-form";
@@ -558,10 +559,8 @@ export function EntryEditor({
   );
   if (embedded)
     return (
-      <section
-        ref={bookRef}
-        className="notebook-book-editor is-fitted"
-        aria-label="Datos del juego"
+      <div
+        className="game-page"
         onPointerDown={(event) => {
           suppressSwipeClick.current = false;
           if (event.pointerType !== "touch" || !event.isPrimary) { tabSwipe.current = null; return; }
@@ -591,44 +590,58 @@ export function EntryEditor({
           event.stopPropagation();
         }}
       >
-        <div className="notebook-book-header">
-          <button type="button" className="library-notebook-back" onClick={requestClose} disabled={busy || saving}>← Biblioteca</button>
-          <div className="notebook-book-header-actions">
-            <ScoringGuideButton />
-            {entry.id && (
-              <EntryActionsMenu
-                triggerId={editorId + "-options"}
-                busy={busy || saving || !online}
-                onDeleteRequest={() => {
-                  setDeleteError("");
-                  setConfirmDelete(true);
-                }}
-              />
-            )}
+        {/* The page's header stays put above the sheet; only the sheet's contents scroll. */}
+        <div className="game-page-bar">
+          <div className="notebook-book-header">
+            <button type="button" className="library-notebook-back" onClick={requestClose} disabled={busy || saving}>← Biblioteca</button>
+            <div className="notebook-book-header-actions">
+              <ScoringGuideButton />
+              {entry.id && (
+                <EntryActionsMenu
+                  triggerId={editorId + "-options"}
+                  busy={busy || saving || !online}
+                  onDeleteRequest={() => {
+                    setDeleteError("");
+                    setConfirmDelete(true);
+                  }}
+                />
+              )}
+            </div>
           </div>
+          <EditorTabList
+            editorId={editorId}
+            tabs={tabs}
+            activeTab={activeTab}
+            embedded
+            dirty={dirty}
+            blocked={inlineBlocked || busy || saving || coverRestoreBusy}
+            onSelectTab={selectTab}
+          />
         </div>
-        {editorBody}
-        {previousTab && (
-          <button
-            type="button"
-            className="page-corner page-corner-previous"
-            aria-label={"Volver a la página anterior: " + previousTab.label}
-            title={"Página anterior: " + previousTab.label}
-            disabled={previousBlocked}
-            onClick={() => selectTab(previousTab.id)}
-          />
-        )}
-        {nextTab && (
-          <button
-            type="button"
-            className="page-corner page-corner-next"
-            aria-label={"Pasar a la página siguiente: " + nextTab.label}
-            title={"Página siguiente: " + nextTab.label}
-            disabled={turnBlocked}
-            onClick={() => selectTab(nextTab.id)}
-          />
-        )}
-      </section>
+        <section ref={bookRef} className="notebook-book-editor is-fitted" aria-label="Datos del juego">
+          {editorBody}
+          {previousTab && (
+            <button
+              type="button"
+              className="page-corner page-corner-previous"
+              aria-label={"Volver a la página anterior: " + previousTab.label}
+              title={"Página anterior: " + previousTab.label}
+              disabled={previousBlocked}
+              onClick={() => selectTab(previousTab.id)}
+            />
+          )}
+          {nextTab && (
+            <button
+              type="button"
+              className="page-corner page-corner-next"
+              aria-label={"Pasar a la página siguiente: " + nextTab.label}
+              title={"Página siguiente: " + nextTab.label}
+              disabled={turnBlocked}
+              onClick={() => selectTab(nextTab.id)}
+            />
+          )}
+        </section>
+      </div>
     );
   return renderEntryEditorDialog({
     editing: !!entry.id,

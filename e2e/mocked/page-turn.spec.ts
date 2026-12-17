@@ -102,6 +102,12 @@ test("the game page keeps one size on every tab and scrolls inside", async ({ pa
   }).toBeLessThanOrEqual(40);
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
   await expect(page.getByRole("heading", { name: "Biblioteca", exact: true })).toBeHidden();
+  // Back, the guide, the menu and the tabs sit in a header above the sheet, not on it.
+  const bar = page.locator(".game-page-bar");
+  await expect(bar.getByRole("button", { name: "← Biblioteca" })).toBeVisible();
+  await expect(bar.getByRole("tablist", { name: "Secciones del juego" })).toBeVisible();
+  await expect(book.getByRole("tablist")).toHaveCount(0);
+  await expect(book.getByRole("button", { name: "← Biblioteca" })).toHaveCount(0);
   const before = (await book.boundingBox())!.height;
 
   const summary = page.getByRole("tabpanel", { name: "Resumen" });
