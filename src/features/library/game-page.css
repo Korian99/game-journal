@@ -648,7 +648,9 @@
   font-weight: 650;
 }
 
+/* The sheet is as wide as the header above it, so the first tab starts where the paper starts. */
 .notebook-book-editor.is-fitted {
+  margin: 0 34px 0 68px;
   padding-top: 18px;
   border-top-left-radius: 0;
 }
@@ -656,6 +658,10 @@
 @container game-page (max-width: 700px) {
   .game-page-bar {
     padding: 0 4px;
+  }
+
+  .notebook-book-editor.is-fitted {
+    margin: 0 4px;
   }
 
   .game-page-bar :is(.library-notebook-back, .notebook-book-header-actions button) {
