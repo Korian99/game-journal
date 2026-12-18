@@ -153,12 +153,13 @@ export function playPageTurn(options: {
 
   // The sheet spans from just right of the ring holes to the right edge of the page.
   const sheetLeft = Math.max(bookRect.left, Math.min(fromRect.left, toRect.left) - padLeft * 0.3);
-  const top = Math.min(fromRect.top, toRect.top) - 6;
+  // The whole sheet turns: from its top edge to its bottom edge.
+  const top = bookRect.top;
   const geometry: Geometry = {
     left: sheetLeft - origin.left,
     top: top - origin.top,
     width: bookRect.right - sheetLeft,
-    height: Math.max(fromRect.height, toRect.height) + 12,
+    height: Math.max(bookRect.height, fromRect.bottom - top, toRect.bottom - top),
     contentLeft: 0,
   };
   overlay.style.left = geometry.left + "px";

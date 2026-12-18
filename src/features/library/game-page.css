@@ -62,15 +62,15 @@
 }
 
 /* Index tabs */
-.notebook-book-editor .editor-tabs {
+.game-page-bar .editor-tabs {
   display: flex;
   gap: 5px;
-  margin: 0 0 14px;
+  margin: 0;
   padding: 0;
   border-bottom: 3px solid var(--accent);
 }
 
-.notebook-book-editor .editor-tabs [role="tab"] {
+.game-page-bar .editor-tabs [role="tab"] {
   min-height: 42px;
   padding: 8px 20px;
   border: 0;
@@ -81,12 +81,12 @@
   white-space: nowrap;
 }
 
-.notebook-book-editor .editor-tabs [role="tab"][aria-selected="true"] {
+.game-page-bar .editor-tabs [role="tab"][aria-selected="true"] {
   color: var(--ink);
   background: var(--accent);
 }
 
-.notebook-book-editor .editor-tabs [role="tab"][aria-selected="true"]:focus-visible {
+.game-page-bar .editor-tabs [role="tab"][aria-selected="true"]:focus-visible {
   outline-color: var(--ink);
 }
 
@@ -389,7 +389,7 @@
       var(--surface);
   }
 
-  .notebook-book-editor .editor-tabs [role="tab"] {
+  .game-page-bar .editor-tabs [role="tab"] {
     padding: 7px 14px;
     font-size: 14px;
   }
@@ -448,7 +448,7 @@
 
 /* Four index tabs share the width on a phone instead of running off the page. */
 @media (max-width: 560px) {
-  .notebook-book-editor .editor-tabs [role="tab"] {
+  .game-page-bar .editor-tabs [role="tab"] {
     flex: 1 1 0;
     min-width: 0;
     padding: 8px 4px;
@@ -628,4 +628,43 @@
 .notebook-book-editor.is-fitted .entry-editor-actions {
   flex: none;
   padding-bottom: 12px;
+}
+
+/* The header above the game's sheet: back, guide and menu, then the gold index tabs resting on the sheet. */
+.game-page {
+  touch-action: pan-y pinch-zoom;
+}
+
+.game-page-bar {
+  margin: 0;
+  padding: 0 34px 0 68px;
+}
+
+.game-page-bar .notebook-book-header {
+  padding: 0 0 6px;
+}
+
+.game-page-bar .library-notebook-back {
+  font-weight: 650;
+}
+
+/* The sheet is as wide as the header above it, so the first tab starts where the paper starts. */
+.notebook-book-editor.is-fitted {
+  margin: 0 34px 0 68px;
+  padding-top: 18px;
+  border-top-left-radius: 0;
+}
+
+@container game-page (max-width: 700px) {
+  .game-page-bar {
+    padding: 0 4px;
+  }
+
+  .notebook-book-editor.is-fitted {
+    margin: 0 4px;
+  }
+
+  .game-page-bar :is(.library-notebook-back, .notebook-book-header-actions button) {
+    white-space: nowrap;
+  }
 }
