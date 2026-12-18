@@ -3532,3 +3532,34 @@ tbody.game-entry-group + tbody.game-entry-group > tr:first-child > td {
 .library-notebook-spread {
   scroll-margin-top: 76px;
 }
+.store-conflict-list {
+  list-style: none;
+  margin: 15px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.store-conflict-list li {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.store-conflict-values {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 8px 0 0 24px;
+  font-size: 13px;
+}
+.store-conflict-values dt {
+  color: var(--muted);
+}
+.store-conflict-values dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.store-conflict-cover {
+  width: 120px;
+  max-height: 68px;
+  object-fit: cover;
+  border-radius: 4px;
+}
