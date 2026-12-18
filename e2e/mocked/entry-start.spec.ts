@@ -23,6 +23,14 @@ const metadata = {
     discount: 80,
   },
 } satisfies StorePreview;
+// Answers the "tiene datos distintos" question by replacing every listed field.
+async function replaceStoreFields(page: Page) {
+  const dialog = page.getByRole("dialog", { name: /tiene datos distintos$/ });
+  await expect(dialog).toBeVisible();
+  for (const box of await dialog.getByRole("checkbox").all()) await box.check();
+  await dialog.getByRole("button", { name: "Aplicar", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
 async function fixture(
   page: Page,
   lookup: StorePreview = metadata,
@@ -313,6 +321,7 @@ test("invalid cover survives a provider preview and blocks save until reset", as
     .getByLabel("Página de Steam o Nintendo", { exact: true })
     .fill(url);
   await page.getByRole("button", { name: "Traer datos", exact: true }).click();
+  await replaceStoreFields(page);
   await expect(coverInput).toHaveValue("https://example.org/not-approved.jpg");
   await expect(
     page.getByRole("img", { name: "Sin portada de Portal 2" }),
@@ -469,6 +478,7 @@ test("looking up another page preserves the personal draft", async ({
     .getByLabel("Página de Steam o Nintendo", { exact: true })
     .fill(url);
   await page.getByRole("button", { name: "Traer datos", exact: true }).click();
+  await replaceStoreFields(page);
   await expect(
     page.getByLabel("Nombre del juego", { exact: true }),
   ).toHaveValue("Portal 2");
@@ -555,6 +565,7 @@ test("a page lookup updates the existing entry and clearly identifies the edit",
     .getByLabel("Página de Steam o Nintendo", { exact: true })
     .fill(url);
   await page.getByRole("button", { name: "Traer datos", exact: true }).click();
+  await replaceStoreFields(page);
   await expect(
     page.getByRole("heading", { name: "Tu partida", exact: true }),
   ).toBeVisible();
@@ -663,6 +674,103 @@ test("store search completes the existing entry and carries its game cover", asy
     },
     pages: ["https://example.org/old-page", url],
   });
+});
+
+test("store search asks before replacing filled-in values that differ", async ({
+  page,
+}) => {
+  const ownCover =
+    "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/620/header.jpg";
+  const existing: JournalEntry = {
+    ...emptyRecord,
+    id: "20000000-0000-4000-8000-000000000001",
+    gameId: "30000000-0000-4000-8000-000000000001",
+    title: "PORTAL 2™",
+    release: "2010",
+    year: 2010,
+    status: "playing",
+    updated_at: "2026-10-22T09:00:00Z",
+    pages: ["https://example.org/old-page"],
+    cover: { provider: "steam", providerUrl: ownCover },
+  };
+  await page.route("**/store_item_assets/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="460" height="215"><rect width="460" height="215" fill="${route.request().url() === ownCover ? "#5b6f8a" : "#a4643c"}"/></svg>`,
+    }),
+  );
+  const { saves } = await fixture(page, metadata, existing, "journal");
+  await page
+    .getByRole("button", { name: "Completar desde el buscador", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await page
+    .getByRole("list", { name: "Resultados de tienda" })
+    .getByRole("button")
+    .filter({ hasText: "Portal 2" })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Steam tiene datos distintos",
+  });
+  await expect(dialog).toBeVisible();
+  // ™ and letter case don't count as a different title.
+  await expect(dialog.getByLabel("Reemplazar título")).toHaveCount(0);
+  await expect(dialog.getByLabel("Reemplazar portada")).not.toBeChecked();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({ path: "test-results/store-conflicts-desktop.png" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: "test-results/store-conflicts-mobile.png" });
+  await dialog.getByLabel("Reemplazar fecha de salida").check();
+  await dialog.getByRole("button", { name: "Aplicar", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page
+    .getByRole("button", { name: "Guardar entrada", exact: true })
+    .click();
+  await expect.poll(() => saves.length).toBe(1);
+  expect(saves[0]).toMatchObject({
+    id: existing.id,
+    title: "PORTAL 2™",
+    release: "2011-04-18",
+    cover: { provider: "steam", providerUrl: ownCover },
+    pages: ["https://example.org/old-page", url],
+  });
+});
+
+test("cancelling the store question changes nothing", async ({ page }) => {
+  const existing: JournalEntry = {
+    ...emptyRecord,
+    id: "20000000-0000-4000-8000-000000000001",
+    gameId: "30000000-0000-4000-8000-000000000001",
+    title: "Portal Two",
+    status: "playing",
+    updated_at: "2026-10-22T09:00:00Z",
+    pages: ["https://example.org/old-page"],
+  };
+  await fixture(page, metadata, existing, "journal");
+  await page
+    .getByRole("button", { name: "Completar desde el buscador", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await page
+    .getByRole("list", { name: "Resultados de tienda" })
+    .getByRole("button")
+    .filter({ hasText: "Portal 2" })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Steam tiene datos distintos",
+  });
+  await expect(dialog.getByLabel("Reemplazar título")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("list", { name: "Resultados de tienda" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Volver a la edición", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Nombre del juego", { exact: true }),
+  ).toHaveValue("Portal Two");
 });
 
 test("store search can be opened from a manual new-game draft", async ({
@@ -845,6 +953,7 @@ test("selecting a visible search cover replaces stale provider art", async ({
     fullPage: true,
   });
   await result.click();
+  await replaceStoreFields(page);
   await expect(page.locator(".cover-editor img")).toHaveAttribute(
     "src",
     selectedCover,
@@ -963,6 +1072,7 @@ test("a conflicting page on a playing entry offers updating that entry instead o
     .getByLabel("Página de Steam o Nintendo", { exact: true })
     .fill(url);
   await page.getByRole("button", { name: "Traer datos", exact: true }).click();
+  await replaceStoreFields(page);
   await expect(page.getByLabel("Estado", { exact: true })).toHaveValue(
     "playing",
   );
@@ -1039,6 +1149,7 @@ test("saving a provider date from Próximos keeps the entry open and its playthr
   await page.getByLabel("Buscar por título en Steam").fill("portal");
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
   await page.getByRole("button", { name: "Portal 2" }).click();
+  await replaceStoreFields(page);
   await expect.poll(() => saves.length).toBe(1);
   expect(saves[0]).toMatchObject({
     id: existing.id,
@@ -1075,6 +1186,7 @@ test("selecting a provider outside Próximos does not persist its release date",
   await page.getByLabel("Buscar por título en Steam").fill("portal");
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
   await page.getByRole("button", { name: "Portal 2" }).click();
+  await replaceStoreFields(page);
   await expect(page.getByLabel("Nombre del juego", { exact: true })).toHaveValue(
     "Portal 2",
   );
