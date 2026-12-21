@@ -274,3 +274,9 @@
   width: auto;
   margin: 0;
 }
+.friend-post-started {
+  border-color: var(--accent);
+}
+.friend-post-you {
+  color: var(--muted);
+}

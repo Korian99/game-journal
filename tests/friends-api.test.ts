@@ -122,8 +122,31 @@ describe("/api/friends/feed", () => {
       max_items: 3,
     });
     const body = await response.json();
-    expect(body.items).toEqual([{ ...review, cover: null }, played]);
+    expect(body.items).toEqual([
+      { ...review, cover: null, mine: false },
+      { ...played, mine: false },
+    ]);
     expect(body.nextBefore).toBe(played.at);
+  });
+
+  it("reads started-playing posts and marks your own", async () => {
+    const started = { ...played, kind: "started", id: entry, device: "Switch 2", mine: true };
+    rpc.mockResolvedValue({ data: [started], error: null });
+    const body = await (await FEED(request("GET"))).json();
+    expect(body.items).toEqual([
+      {
+        kind: "started",
+        id: entry,
+        at: played.at,
+        friendId: nico,
+        friend: "Nico",
+        title: "Hades II",
+        cover: null,
+        status: "playing",
+        device: "Switch 2",
+        mine: true,
+      },
+    ]);
   });
 
   it("stops paging when the last page is short", async () => {
