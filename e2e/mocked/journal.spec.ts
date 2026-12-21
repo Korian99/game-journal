@@ -246,7 +246,7 @@ test("a failed save preserves the shared draft and supports keyboard tab navigat
   ).toHaveAttribute("aria-selected", "true");
   await page.getByRole("tab", { name: "Reseña", exact: true }).click();
   await page
-    .getByLabel("Comentarios adicionales · privados")
+    .getByLabel("Comentarios adicionales")
     .fill("Keep this draft");
   await page
     .getByRole("button", { name: "Guardar entrada", exact: true })
@@ -255,7 +255,7 @@ test("a failed save preserves the shared draft and supports keyboard tab navigat
     "La entrada cambió",
   );
   await expect(
-    page.getByLabel("Comentarios adicionales · privados"),
+    page.getByLabel("Comentarios adicionales"),
   ).toHaveValue("Keep this draft");
   await page.getByRole("tab", { name: "Principal", exact: true }).click();
   await expect(
@@ -268,6 +268,6 @@ test("a failed save preserves the shared draft and supports keyboard tab navigat
   ).toBeVisible();
   await page.getByRole("button", { name: "Seguir editando" }).click();
   await expect(
-    page.getByLabel("Comentarios adicionales · privados"),
+    page.getByLabel("Comentarios adicionales"),
   ).toHaveValue("Keep this draft");
 });

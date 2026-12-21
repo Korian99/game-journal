@@ -6,7 +6,7 @@ import {
   SuggestionsPanel,
   SuggestionsPanelHeader,
 } from "@/features/suggestions/suggestions-panel";
-import { SharedGames, SharedGamesHeader } from "@/features/shared/shared-games";
+import { FriendsHeader, FriendsView } from "@/features/friends/friends-view";
 import { QuickEditor } from "./mobile/quick-editor";
 import { GlobalSearch } from "@/features/search/global-search";
 import { entryDestination } from "@/lib/journal/entry-destination";
@@ -103,7 +103,7 @@ const nav = [
   ["upcoming", "Próximos", CalendarDays],
   ["suggestions", "¿Qué juego ahora?", Compass],
   ["statistics", "Estadísticas", ChartNoAxesCombined],
-  ["shared", "Compartido conmigo", Users],
+  ["friends", "Amigos", Users],
   ["settings", "Configuración", Settings],
 ] as const;
 const topbarSearchKey = "journal-topbar-search";
@@ -144,7 +144,6 @@ export function JournalApp({
     notice,
     busy,
     member,
-    sharing,
     notifications,
     unreadCount,
     notificationsCheckedAt,
@@ -935,8 +934,8 @@ export function JournalApp({
               recapOpen={recapOpen}
               onCreateRecap={() => setRecapOpen(true)}
             />
-          ) : view === "shared" ? (
-            <SharedGamesHeader />
+          ) : view === "friends" ? (
+            <FriendsHeader />
           ) : view === "settings" ? (
             <SettingsScreenHeader />
           ) : null}
@@ -953,7 +952,6 @@ export function JournalApp({
                     {
                       records: "Juegos",
                       offers: "Precios",
-                      sharing: "Compartidos",
                       notifications: "Notificaciones",
                     } as Record<string, string>
                   )[warning.name]
@@ -1040,6 +1038,12 @@ export function JournalApp({
                 await reloadJournal();
               }}
               onInviteError={setError}
+              friends={{
+                myName: member?.display_name ?? "",
+                onNameChanged: () => void reloadRecords(),
+                onError: setError,
+                onNotice: setNotice,
+              }}
               dataChecks={{
                 records,
                 recordsReady: resourceStates.records.checkedAt !== null,
@@ -1181,10 +1185,15 @@ export function JournalApp({
               recapOpen={recapOpen}
               onCloseRecap={closeRecap}
             />
-          ) : view === "shared" ? (
-            <SharedGames
-              games={sharing.shared}
-              sharingError={!!resourceStates.sharing.error}
+          ) : view === "friends" ? (
+            <FriendsView
+              online={online}
+              onManage={() => {
+                switchView("settings");
+                requestAnimationFrame(() =>
+                  document.getElementById("settings-friends")?.scrollIntoView({ block: "start" }),
+                );
+              }}
             />
           ) : (
             <>
@@ -1211,8 +1220,6 @@ export function JournalApp({
                           saving: savingEntry || inlineEditing.saving,
                           actionError: error,
                           offers: offers.filter((o) => o.game_id === detailEntry.gameId),
-                          members: sharing.members,
-                          grants: sharing.grants.filter((g) => g.entry_id === detailEntry.id),
                           busy,
                           online,
                           inlineBlocked: inlineEditing.dirty || inlineEditing.saving,
@@ -1394,8 +1401,6 @@ export function JournalApp({
           saving={savingEntry || inlineEditing.saving}
           actionError={error}
           offers={offers.filter((o) => o.game_id === editingEntry.gameId)}
-          members={sharing.members}
-          grants={sharing.grants.filter((g) => g.entry_id === editingEntry.id)}
           busy={busy}
           online={online}
           onClose={() => {

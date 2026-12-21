@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { emptyRecord } from "../src/lib/types";
 import { recordSchema } from "../src/lib/validation";
-import { journalEntrySchema, sharedEntrySchema } from "../src/lib/contracts";
+import { journalEntrySchema } from "../src/lib/contracts";
 import { makeImportPlan, parseWorkbook } from "../src/lib/domain";
 
 it.each([
@@ -58,18 +58,6 @@ it("keeps genuine console names and deduplicates emulation labels", () => {
     device: "Switch 2",
     platforms: "PC; PlayStation 5",
   });
-});
-it("normalizes shared console labels", () => {
-  const shared = sharedEntrySchema.parse({
-    shareId: "share",
-    owner: "Fixture",
-    title: "Shared",
-    device: "PSP Emulator",
-    hours: null,
-    rating: null,
-    memorability: null,
-  });
-  expect(shared.device).toBe("Emulador");
 });
 it("normalizes imported consoles while preserving the spreadsheet source", () => {
   const row = parseWorkbook([

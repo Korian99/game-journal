@@ -3,7 +3,7 @@ import { normalizeConsoleLabels } from "./journal/console-labels";
 import { emptyRecord } from "./types";
 import { statusSchema } from "./journal/status-schema";
 import type { JournalEntry } from "./journal/journal-types";
-import { coverSchema, coverImageUrlSchema } from "./covers";
+import { coverSchema } from "./covers";
 const text = z.string(),
   optionalText = text.nullish().transform((value) => value ?? "");
 const nullableNumber = z.number().finite().nullable();
@@ -84,38 +84,6 @@ export const recordsResponseSchema = z.object({
   member: memberSchema.nullable(),
   offers: offersSchema.optional(),
 });
-export const grantSchema = z.object({
-  id: text,
-  entry_id: text,
-  recipient_id: text,
-  owner_id: text.optional(),
-});
-export type ShareGrant = z.infer<typeof grantSchema>;
-export const sharingMemberSchema = memberSchema
-  .pick({ id: true, display_name: true })
-  .required({ id: true });
-export type SharingMember = z.infer<typeof sharingMemberSchema>;
-export const sharedEntrySchema = z.object({
-  shareId: text,
-  owner: text,
-  title: text,
-  period: optionalText,
-  device: optionalText.transform(normalizeConsoleLabels),
-  status: optionalText,
-  hours: nullableNumber,
-  rating: nullableNumber,
-  memorability: nullableNumber,
-  impression: optionalText,
-  focus: optionalText,
-  replay: optionalText,
-  coverUrl: coverImageUrlSchema.nullable().optional(),
-});
-export const sharingResponseSchema = z.object({
-  shared: z.array(sharedEntrySchema),
-  members: z.array(sharingMemberSchema),
-  grants: z.array(grantSchema),
-});
-export type SharingData = z.infer<typeof sharingResponseSchema>;
 export const notificationSchema = z.object({
   id: text,
   title: text,

@@ -83,8 +83,7 @@ export function TrashPanel({ onChanged }: { onChanged: () => Promise<void> }) {
         )}
       </div>
       <p className="fine-print">
-        Podés restaurar las entradas durante 30 días. Los permisos de compartir
-        no se restauran.
+        Podés restaurar las entradas durante 30 días.
       </p>
       {error && (
         <p className="error" role="alert">

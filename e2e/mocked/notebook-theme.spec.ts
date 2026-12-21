@@ -11,7 +11,7 @@ const views = [
   ["upcoming", "Próximos"],
   ["suggestions", "¿Qué juego ahora?"],
   ["statistics", "Estadísticas"],
-  ["shared", "Compartido conmigo"],
+  ["friends", "Amigos"],
   ["settings", "Configuración"],
 ] as const;
 

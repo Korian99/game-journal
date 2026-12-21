@@ -138,10 +138,6 @@ export function EntryEditorForm({
     setPageUrl,
     pageError,
     setPageError,
-    members,
-    grants,
-    recipientId,
-    setRecipientId,
     onSave,
     releaseError,
     setReleaseError,
@@ -343,14 +339,8 @@ export function EntryEditorForm({
         >
           <MoreTab
             {...fieldProps}
-            online={online}
             dirty={dirty}
             entry={entry}
-            runAction={runAction}
-            members={members}
-            grants={grants}
-            recipientId={recipientId}
-            setRecipientId={setRecipientId}
             busy={busy}
             onSave={onSave}
             releaseError={releaseError}

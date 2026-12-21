@@ -12,7 +12,7 @@ export const journalViews = [
   "journal",
   "wishlist",
   "upcoming",
-  "shared",
+  "friends",
   "settings",
   "statistics",
   "suggestions",
@@ -62,7 +62,7 @@ const columns: Record<JournalView, string[]> = {
   journal: ["title", "year", "period", "rating", "notes"],
   wishlist: ["priority", "title", "ownership", "estimated"],
   upcoming: ["year", "title", "hype"],
-  shared: [],
+  friends: [],
   settings: [],
   statistics: [],
   suggestions: [],
@@ -132,7 +132,8 @@ export function readJournalLocation(
   present = currentYear(),
 ): JournalLocation {
   const params = new URLSearchParams(search);
-  const tab = params.get("tab");
+  // Old links to "Compartido conmigo" open Amigos.
+  const tab = params.get("tab") === "shared" ? "friends" : params.get("tab");
   const view: JournalView = journalViews.includes(tab as JournalView)
     ? (tab as JournalView)
     : "library";

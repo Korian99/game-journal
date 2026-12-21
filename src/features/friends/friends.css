@@ -1,0 +1,276 @@
+.friends-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 28px;
+  align-items: start;
+}
+.friends-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.friends-filters button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.friends-filters button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+.friends-day {
+  font-family: Georgia, serif;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 22px 0 10px;
+}
+.friends-day::first-letter {
+  text-transform: uppercase;
+}
+.friend-posts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.friend-post {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  margin-bottom: 12px;
+}
+.friend-post-cover {
+  flex: 0 0 74px;
+  height: 100px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--raised);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.friend-post-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.friend-post-cover-blank {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  padding: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--muted);
+  overflow: hidden;
+}
+.friend-post-body {
+  min-width: 0;
+  flex: 1;
+}
+.friend-post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.friend-post-meta b {
+  color: var(--text);
+}
+.friend-avatar {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.friend-post h3 {
+  font-family: Georgia, serif;
+  font-size: 21px;
+  font-weight: 400;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.friend-post-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+.friend-post-score b {
+  font-family: Georgia, serif;
+  font-size: 26px;
+  color: var(--accent);
+}
+.friend-post-score small {
+  color: var(--muted);
+  margin-left: 2px;
+}
+.friend-chip {
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 9px;
+  color: var(--muted);
+}
+.friend-post-text {
+  margin-top: 10px;
+}
+.friend-post-text h4 {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.friend-post-text p,
+.friend-post-note {
+  margin: 0;
+  font-size: 15px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.friend-post-text p {
+  font-family: Georgia, serif;
+  font-style: italic;
+}
+.friend-post-note {
+  margin-top: 10px;
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+.friends-more {
+  display: block;
+  margin: 8px auto 0;
+}
+.friends-side h2 {
+  margin: 0 0 12px;
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-weight: 400;
+}
+.friends-side ul {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.friends-side li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.friends-side li:first-child {
+  border-top: 0;
+}
+.friends-side small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.friend-settings-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+.friend-settings-list > li {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.friend-settings-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.friend-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.friend-switches legend {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.friends-settings .friend-switches label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+  color: var(--text);
+  gap: 6px;
+  font-size: 14px;
+}
+.friend-settings-list > li > button {
+  justify-self: start;
+}
+.friend-name-form label {
+  flex: 1;
+  margin-bottom: 0;
+}
+.friend-name-form {
+  align-items: end;
+}
+@media (max-width: 760px) {
+  .friends-layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .friends-side {
+    order: -1;
+  }
+  .friends-side ul {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+  }
+  .friends-side li {
+    border: 0;
+    padding: 0;
+    flex: 0 0 auto;
+  }
+  .friends-side small {
+    display: none;
+  }
+  .friend-post {
+    gap: 12px;
+    padding: 12px;
+  }
+  .friend-post-cover {
+    flex-basis: 56px;
+    height: 76px;
+  }
+  .friend-post h3 {
+    font-size: 18px;
+  }
+}
+.friends-settings .friend-switches input {
+  width: auto;
+  margin: 0;
+}

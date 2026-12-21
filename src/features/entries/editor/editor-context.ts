@@ -5,7 +5,7 @@ import type {
   PerformJournalAction,
 } from "@/lib/journal/journal-types";
 import type { Offer } from "@/lib/types";
-import type { PriceHistory, SharingMember, ShareGrant } from "@/lib/contracts";
+import type { PriceHistory } from "@/lib/contracts";
 export type EditorContext = {
   entry: JournalEntry;
   online: boolean;
@@ -29,10 +29,6 @@ export type EditorContext = {
   setPageUrl: Dispatch<SetStateAction<string>>;
   pageError: string;
   setPageError: Dispatch<SetStateAction<string>>;
-  members: SharingMember[];
-  grants: ShareGrant[];
-  recipientId: string;
-  setRecipientId: Dispatch<SetStateAction<string>>;
   busy: boolean;
   onSave: (entry: JournalEntry, targets?: OfferTargetUpdate[]) => Promise<void>;
   releaseError: string;

@@ -466,7 +466,7 @@ test("looking up another page preserves the personal draft", async ({
   await page.getByRole("tab", { name: "Reseña", exact: true }).click();
   await page
     .getByRole("textbox", {
-      name: "Comentarios adicionales · privados",
+      name: "Comentarios adicionales",
       exact: true,
     })
     .fill("My personal review");
@@ -486,7 +486,7 @@ test("looking up another page preserves the personal draft", async ({
   await page.getByRole("tab", { name: "Reseña", exact: true }).click();
   await expect(
     page.getByRole("textbox", {
-      name: "Comentarios adicionales · privados",
+      name: "Comentarios adicionales",
       exact: true,
     }),
   ).toHaveValue("My personal review");
@@ -638,7 +638,7 @@ test("store search completes the existing entry and carries its game cover", asy
   await page.getByRole("tab", { name: "Reseña", exact: true }).click();
   await expect(
     page.getByRole("textbox", {
-      name: "Comentarios adicionales · privados",
+      name: "Comentarios adicionales",
       exact: true,
     }),
   ).toHaveValue("Keep my review");

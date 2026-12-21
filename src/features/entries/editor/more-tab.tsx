@@ -1,24 +1,14 @@
 "use client";
-import { apiRequest } from "@/lib/api-client";
-
-import { EntrySharingPanel } from "./entry-sharing-panel";
-
 import { ReleaseField } from "../release-field";
 import { hypeLevels } from "@/lib/hype-levels";
 import type { EditorContext } from "./editor-context";
 export function MoreTab({
-  online,
   dirty,
   entry,
   draft,
   updateDraftField,
   renderField,
   formId,
-  runAction,
-  members,
-  grants,
-  recipientId,
-  setRecipientId,
   busy,
   onSave,
   releaseError,
@@ -27,18 +17,12 @@ export function MoreTab({
   hideMovedFields = false,
 }: Pick<
   EditorContext,
-  | "online"
   | "dirty"
   | "entry"
   | "draft"
   | "updateDraftField"
   | "renderField"
   | "formId"
-  | "runAction"
-  | "members"
-  | "grants"
-  | "recipientId"
-  | "setRecipientId"
   | "busy"
   | "onSave"
   | "releaseError"
@@ -108,29 +92,6 @@ export function MoreTab({
 
           {entry.id && (
             <>
-              <EntrySharingPanel
-                online={online}
-                members={members}
-                grants={grants}
-                recipientId={recipientId}
-                onRecipientChange={setRecipientId}
-                onRevoke={(grantId) =>
-                  runAction(
-                    () => apiRequest("/api/sharing", "DELETE", { id: grantId }),
-                    "Acceso revocado.",
-                  )
-                }
-                onShare={() =>
-                  runAction(
-                    () =>
-                      apiRequest("/api/sharing", "POST", {
-                        entry_id: entry.id,
-                        recipient_id: recipientId,
-                      }),
-                    "Entrada compartida.",
-                  )
-                }
-              />
               <div className="editor-extra-actions">
                 {entry.id && (
                   <button

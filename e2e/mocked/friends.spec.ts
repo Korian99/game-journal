@@ -1,0 +1,209 @@
+import { expect, test, type Page } from "@playwright/test";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const nico = "10000000-0000-4000-8000-000000000002";
+const nan = "10000000-0000-4000-8000-000000000003";
+const sofi = "10000000-0000-4000-8000-000000000004";
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+const yesterdayNoon = () => {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  date.setHours(12, 0, 0, 0);
+  return date.toISOString();
+};
+
+const firstPage = [
+  {
+    kind: "session",
+    id: "50000000-0000-4000-8000-000000000001",
+    at: minutesAgo(1),
+    friendId: nico,
+    friend: "Nico",
+    title: "Clair Obscur: Expedition 33",
+    cover: null,
+    status: "playing",
+    playedOn: new Date().toISOString().slice(0, 10),
+    hours: 2.5,
+    note: "Llegué al segundo acto. El parry es adictivo.",
+  },
+  {
+    kind: "review",
+    id: "20000000-0000-4000-8000-000000000001",
+    at: minutesAgo(2),
+    friendId: nan,
+    friend: "Nan",
+    title: "Hollow Knight: Silksong",
+    cover: null,
+    status: "completed",
+    rating: 92,
+    reason: "Quería ver si estaba a la altura del primero.",
+    comments: "Difícil pero justo, la música es una locura.",
+  },
+  {
+    kind: "review",
+    id: "20000000-0000-4000-8000-000000000002",
+    at: yesterdayNoon(),
+    friendId: nico,
+    friend: "Nico",
+    title: "Astro Bot",
+    cover: null,
+    status: "completed",
+    rating: 95,
+    reason: null,
+    comments: null,
+  },
+];
+const olderPage = [
+  {
+    kind: "session",
+    id: "50000000-0000-4000-8000-000000000002",
+    at: "2026-11-30T22:00:00Z",
+    friendId: nan,
+    friend: "Nan",
+    title: "Hades II",
+    cover: null,
+    status: "playing",
+    playedOn: "2026-11-30",
+    hours: null,
+    note: "Primera vez que le gano a Hécate.",
+  },
+];
+
+async function mockApp(page: Page) {
+  const state = {
+    friends: [
+      { id: nan, name: "Nan", show_reviews: true, show_sessions: true, show_details: true },
+      { id: nico, name: "Nico", show_reviews: true, show_sessions: true, show_details: true },
+    ],
+    others: [{ id: sofi, name: "Sofi" }],
+    writes: [] as { method: string; path: string; body: unknown }[],
+    myName: "Mateo",
+  };
+  await page.route("**/api/**", (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+    const body = request.postData() ? request.postDataJSON() : null;
+    if (url.pathname === "/api/friends/feed") {
+      const before = url.searchParams.get("before");
+      return route.fulfill({
+        json: before
+          ? { items: olderPage, nextBefore: null }
+          : { items: firstPage, nextBefore: firstPage.at(-1)!.at },
+      });
+    }
+    if (url.pathname === "/api/friends") {
+      if (method !== "GET") state.writes.push({ method, path: url.pathname, body });
+      if (method === "DELETE") {
+        const gone = state.friends.find((friend) => friend.id === body.friendId)!;
+        state.friends = state.friends.filter((friend) => friend.id !== body.friendId);
+        state.others.push({ id: gone.id, name: gone.name });
+      }
+      if (method === "POST") {
+        const person = state.others.find((other) => other.id === body.friendId)!;
+        state.others = state.others.filter((other) => other.id !== body.friendId);
+        state.friends.push({ ...person, show_reviews: true, show_sessions: true, show_details: true });
+      }
+      if (method === "PATCH") {
+        state.friends = state.friends.map((friend) =>
+          friend.id === body.friendId ? { ...friend, ...body, friendId: undefined } : friend,
+        );
+      }
+      return route.fulfill({ json: method === "GET" ? { friends: state.friends, others: state.others } : { ok: true } });
+    }
+    if (url.pathname === "/api/account" && method === "PATCH") {
+      state.writes.push({ method, path: url.pathname, body });
+      if (!body.memberId) state.myName = body.name;
+      else
+        for (const list of [state.friends, state.others])
+          for (const person of list) if (person.id === body.memberId) person.name = body.name;
+      return route.fulfill({ json: { ok: true, name: body.name } });
+    }
+    const responses: Record<string, unknown> = {
+      "/api/records": { records: [], member: { id: "10000000-0000-4000-8000-000000000001", display_name: state.myName, role: "admin" } },
+      "/api/notifications": { items: [], unreadCount: 0, nextCursor: null, checkedAt: new Date().toISOString() },
+      "/api/backups": { checkedAt: new Date().toISOString(), latest: null, lastSuccess: null },
+    };
+    return route.fulfill({ json: responses[url.pathname] ?? [] });
+  });
+  return state;
+}
+
+for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
+  test(`Amigos shows friends' reviews and sessions by day (${name})`, async ({ page }) => {
+    await mockApp(page);
+    await page.setViewportSize({ width, height: 900 });
+    // Old links to "Compartido conmigo" land here.
+    await page.goto("./?tab=shared");
+    await expect(page.getByRole("heading", { name: "Amigos.", level: 1 })).toBeVisible();
+    const today = page.getByRole("region", { name: "Hoy" });
+    await expect(today.getByRole("listitem")).toHaveCount(2);
+    await expect(today.getByRole("listitem").first()).toContainText("Nico");
+    await expect(today.getByRole("listitem").first()).toContainText("anotó una sesión");
+    await expect(today.getByRole("listitem").first()).toContainText("2,5 h");
+    const review = today.getByRole("listitem").nth(1);
+    await expect(review).toContainText("reseñó");
+    await expect(review.getByLabel("Puntuación: 92/100")).toBeVisible();
+    await expect(review).toContainText("Terminado");
+    await expect(review).toContainText("Quería ver si estaba a la altura del primero.");
+    await expect(review).toContainText("Difícil pero justo");
+    await expect(review).not.toContainText("Memorabilidad");
+    await expect(page.getByRole("region", { name: "Ayer" }).getByRole("listitem")).toHaveCount(1);
+    const side = page.getByRole("complementary", { name: "Tus amigos" });
+    await expect(side.getByRole("heading")).toHaveText("Tus amigos · 2");
+    await page.screenshot({ path: join(tmpdir(), `amigos-${name}.png`), fullPage: true, animations: "disabled" });
+
+    await page.getByRole("button", { name: "Sesiones", exact: true }).click();
+    await expect(page.locator(".friend-post")).toHaveCount(1);
+    await page.getByRole("button", { name: "Reseñas", exact: true }).click();
+    await expect(page.locator(".friend-post")).toHaveCount(2);
+    await page.getByRole("button", { name: "Todo", exact: true }).click();
+    await page.getByRole("button", { name: "Ver más" }).click();
+    await expect(page.locator(".friend-post")).toHaveCount(4);
+    await expect(page.getByText("Primera vez que le gano a Hécate.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ver más" })).toHaveCount(0);
+  });
+}
+
+test("Configuración lets you rename people, choose what each friend sees and remove or add friends", async ({ page }) => {
+  const state = await mockApp(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("./?tab=friends");
+  await page.getByRole("button", { name: "Elegir qué ve cada amigo" }).click();
+  const panel = page.locator(".friends-settings");
+  await expect(panel).toBeInViewport();
+
+  await panel.getByLabel("Tu nombre").fill("Mateo I.");
+  await panel.getByRole("button", { name: "Guardar" }).first().click();
+  await expect.poll(() => state.writes.at(-1)).toEqual({ method: "PATCH", path: "/api/account", body: { name: "Mateo I." } });
+
+  const friends = panel.getByRole("list", { name: "Tus amigos" });
+  const nicoRow = friends.getByRole("listitem").filter({ hasText: "Nico" });
+  await nicoRow.getByRole("checkbox", { name: "Por qué y comentarios" }).uncheck();
+  await expect.poll(() => state.writes.at(-1)).toEqual({
+    method: "PATCH",
+    path: "/api/friends",
+    body: { friendId: nico, show_details: false },
+  });
+  await nicoRow.getByRole("checkbox", { name: "Reseñas" }).uncheck();
+  await expect(nicoRow.getByRole("checkbox", { name: "Por qué y comentarios" })).toBeDisabled();
+  await page.screenshot({ path: join(tmpdir(), "amigos-configuracion.png"), fullPage: true, animations: "disabled" });
+
+  await nicoRow.getByRole("button", { name: "Cambiar nombre" }).click();
+  await nicoRow.getByLabel("Nombre de Nico").fill("Nicolás");
+  await nicoRow.getByRole("button", { name: "Guardar" }).click();
+  await expect(friends).toContainText("Nicolás");
+  expect(state.writes.at(-1)).toEqual({ method: "PATCH", path: "/api/account", body: { memberId: nico, name: "Nicolás" } });
+
+  await friends.getByRole("listitem").filter({ hasText: "Nan" }).getByRole("button", { name: "Quitar amigo" }).click();
+  const others = panel.getByRole("list", { name: "Otras personas" });
+  await expect(others).toContainText("Nan");
+  await expect(friends.getByRole("listitem")).toHaveCount(1);
+  await others.getByRole("listitem").filter({ hasText: "Sofi" }).getByRole("button", { name: "Agregar amigo" }).click();
+  await expect(friends).toContainText("Sofi");
+  expect(state.writes.filter((write) => write.method === "DELETE" || write.method === "POST")).toEqual([
+    { method: "DELETE", path: "/api/friends", body: { friendId: nan } },
+    { method: "POST", path: "/api/friends", body: { friendId: sofi } },
+  ]);
+});
