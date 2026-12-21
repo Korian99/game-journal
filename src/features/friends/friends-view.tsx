@@ -21,11 +21,12 @@ export const friendsListSchema = z.object({
   others: z.array(personSchema),
 });
 
-type Filter = "all" | "review" | "session";
+type Filter = "all" | "review" | "session" | "started";
 const filters: [Filter, string][] = [
   ["all", "Todo"],
   ["review", "Reseñas"],
   ["session", "Sesiones"],
+  ["started", "Empezados"],
 ];
 
 const avatarColors = ["#3b82f6", "#16a34a", "#c026d3", "#ea580c", "#0891b2", "#dc2626", "#7c3aed", "#ca8a04"];
@@ -80,9 +81,9 @@ function statusLabel(status: string | null) {
 
 /** What a friend is up to, taken from their newest post. */
 export function friendActivity(items: FeedItem[], friendId: string) {
-  const latest = items.find((item) => item.friendId === friendId);
+  const latest = items.find((item) => item.friendId === friendId && !item.mine);
   if (!latest) return "Sin actividad reciente";
-  if (latest.kind === "session") return "Jugando " + latest.title;
+  if (latest.kind !== "review") return "Jugando " + latest.title;
   return (latest.status === "completed" ? "Terminó " : "Reseñó ") + latest.title;
 }
 
@@ -107,16 +108,23 @@ function Avatar({ id, name }: { id: string; name: string }) {
   );
 }
 
+const actions: Record<FeedItem["kind"], string> = {
+  review: "reseñó",
+  session: "anotó una sesión",
+  started: "empezó a jugar",
+};
+
 function FeedPost({ item, now }: { item: FeedItem; now: Date }) {
   const status = statusLabel(item.status);
   return (
-    <li className={"friend-post friend-post-" + item.kind}>
+    <li className={"friend-post friend-post-" + item.kind + (item.mine ? " friend-post-mine" : "")}>
       <Cover url={item.cover} title={item.title} />
       <div className="friend-post-body">
         <p className="friend-post-meta">
           <Avatar id={item.friendId} name={item.friend} />
           <b>{item.friend}</b>
-          <span>{item.kind === "review" ? "reseñó" : "anotó una sesión"}</span>
+          {item.mine && <span className="friend-post-you">(vos)</span>}
+          <span>{actions[item.kind]}</span>
           <span aria-hidden="true">·</span>
           <time dateTime={item.at}>{feedTimeLabel(item.at, now)}</time>
         </p>
@@ -145,6 +153,11 @@ function FeedPost({ item, now }: { item: FeedItem; now: Date }) {
               </section>
             )}
           </>
+        ) : item.kind === "started" ? (
+          <p className="friend-post-score">
+            <span className="friend-chip">▶ {status ?? "Jugando"}</span>
+            {item.device && <span className="friend-chip">{item.device}</span>}
+          </p>
         ) : (
           <>
             <p className="friend-post-score">

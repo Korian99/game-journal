@@ -53,6 +53,8 @@ const feedBase = {
   title: z.string().catch("Sin título"),
   cover: z.unknown().transform((value) => effectiveCoverUrl(value) ?? null),
   status: optionalText.catch(null),
+  /** Your own post, shown in your timeline next to your friends'. */
+  mine: z.boolean().catch(false),
 };
 export const feedItemSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -61,6 +63,11 @@ export const feedItemSchema = z.discriminatedUnion("kind", [
     rating: optionalNumber.catch(null),
     reason: optionalText,
     comments: optionalText,
+  }),
+  z.object({
+    ...feedBase,
+    kind: z.literal("started"),
+    device: optionalText.catch(null),
   }),
   z.object({
     ...feedBase,

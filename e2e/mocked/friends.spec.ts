@@ -15,6 +15,18 @@ const yesterdayNoon = () => {
 
 const firstPage = [
   {
+    kind: "started",
+    id: "20000000-0000-4000-8000-000000000009",
+    at: minutesAgo(0.5),
+    friendId: "10000000-0000-4000-8000-000000000001",
+    friend: "Mateo",
+    mine: true,
+    title: "Hades II",
+    cover: null,
+    status: "playing",
+    device: "Switch 2",
+  },
+  {
     kind: "session",
     id: "50000000-0000-4000-8000-000000000001",
     at: minutesAgo(1),
@@ -138,11 +150,14 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await page.goto("./?tab=shared");
     await expect(page.getByRole("heading", { name: "Amigos.", level: 1 })).toBeVisible();
     const today = page.getByRole("region", { name: "Hoy" });
-    await expect(today.getByRole("listitem")).toHaveCount(2);
-    await expect(today.getByRole("listitem").first()).toContainText("Nico");
-    await expect(today.getByRole("listitem").first()).toContainText("anotó una sesión");
-    await expect(today.getByRole("listitem").first()).toContainText("2,5 h");
-    const review = today.getByRole("listitem").nth(1);
+    await expect(today.getByRole("listitem")).toHaveCount(3);
+    const mine = today.getByRole("listitem").first();
+    await expect(mine).toContainText("Mateo(vos)empezó a jugar");
+    await expect(mine).toContainText("Switch 2");
+    await expect(today.getByRole("listitem").nth(1)).toContainText("Nico");
+    await expect(today.getByRole("listitem").nth(1)).toContainText("anotó una sesión");
+    await expect(today.getByRole("listitem").nth(1)).toContainText("2,5 h");
+    const review = today.getByRole("listitem").nth(2);
     await expect(review).toContainText("reseñó");
     await expect(review.getByLabel("Puntuación: 92/100")).toBeVisible();
     await expect(review).toContainText("Terminado");
@@ -158,9 +173,11 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await expect(page.locator(".friend-post")).toHaveCount(1);
     await page.getByRole("button", { name: "Reseñas", exact: true }).click();
     await expect(page.locator(".friend-post")).toHaveCount(2);
+    await page.getByRole("button", { name: "Empezados", exact: true }).click();
+    await expect(page.locator(".friend-post")).toHaveCount(1);
     await page.getByRole("button", { name: "Todo", exact: true }).click();
     await page.getByRole("button", { name: "Ver más" }).click();
-    await expect(page.locator(".friend-post")).toHaveCount(4);
+    await expect(page.locator(".friend-post")).toHaveCount(5);
     await expect(page.getByText("Primera vez que le gano a Hécate.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Ver más" })).toHaveCount(0);
   });

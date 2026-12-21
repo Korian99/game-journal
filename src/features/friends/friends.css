@@ -6,6 +6,7 @@
 }
 .friends-filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 18px;
 }
@@ -269,8 +270,17 @@
   .friend-post h3 {
     font-size: 18px;
   }
+  .friends-filters button {
+    padding: 6px 11px;
+  }
 }
 .friends-settings .friend-switches input {
   width: auto;
   margin: 0;
+}
+.friend-post-started {
+  border-color: var(--accent);
+}
+.friend-post-you {
+  color: var(--muted);
 }
