@@ -73,6 +73,17 @@ const firstPage = [
 ];
 const olderPage = [
   {
+    kind: "edit",
+    id: "60000000-0000-4000-8000-000000000001",
+    at: "2026-12-02T15:00:00Z",
+    friendId: nico,
+    friend: "Nico",
+    title: "Astro Bot",
+    cover: null,
+    status: "completed",
+    fields: ["hours", "device", "unknown"],
+  },
+  {
     kind: "finished",
     id: "20000000-0000-4000-8000-000000000010",
     at: "2026-12-01T15:00:00Z",
@@ -199,7 +210,10 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await expect(page.locator(".friend-post")).toHaveCount(1);
     await page.getByRole("button", { name: "Todo", exact: true }).click();
     await page.getByRole("button", { name: "Ver más" }).click();
-    await expect(page.locator(".friend-post")).toHaveCount(6);
+    await expect(page.locator(".friend-post")).toHaveCount(7);
+    const edit = page.locator(".friend-post-edit");
+    await expect(edit).toContainText("Nicomodificó");
+    await expect(edit.getByLabel("Datos modificados")).toHaveText("Hs. jugadasConsola");
     await expect(page.getByText("Primera vez que le gano a Hécate.")).toBeVisible();
     const dropped = page.locator(".friend-post-finished");
     await expect(dropped).toContainText("Nanlo dejó");
