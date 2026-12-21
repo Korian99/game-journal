@@ -137,11 +137,19 @@ select set_config('request.jwt.claim.sub','97979797-2222-4222-8222-222222222222'
 select public.restore_record('97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2');
 reset role;
 do $$declare stamp timestamptz;begin
-  update public.playthroughs set data=data||'{"status":"paused"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
-  update public.playthroughs set data=data||'{"status":"playing","device":"Switch 2"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  -- Jugando without Empecé doesn't post; filling Empecé does.
+  if (select started_playing_at from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2') is not null then raise exception 'Posted without Empecé'; end if;
+  update public.playthroughs set data=data||'{"started":"2026-12-20","device":"Switch 2"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
   select started_playing_at into stamp from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  if stamp is null then raise exception 'Empecé did not post'; end if;
   update public.playthroughs set data=data||'{"hours":3}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
   if (select started_playing_at from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2')<>stamp then raise exception 'Edit while Jugando reposted'; end if;
+  -- Back to Jugando with the same Empecé doesn't post again.
+  update public.playthroughs set data=data||'{"status":"paused"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  update public.playthroughs set data=data||'{"status":"playing"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  if (select started_playing_at from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2')<>stamp then raise exception 'Resuming reposted'; end if;
+  -- A finished game with Empecé doesn't post.
+  update public.playthroughs set data=data||'{"started":"2026-11-01"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
   if (select started_playing_at from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb1') is not null then raise exception 'Completed game marked as started'; end if;
 end $$;
 set local role authenticated;

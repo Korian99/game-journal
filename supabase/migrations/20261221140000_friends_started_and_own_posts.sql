@@ -1,7 +1,10 @@
 -- Amigos: "empezó a jugar" posts and your own posts in the timeline.
--- started_playing_at moves when a game becomes Jugando: added as Jugando, or
--- its status changes to Jugando from anything else. The Sheets import and
--- backup restores run with game_journal.quiet_reviews and leave it alone.
+-- started_playing_at records when "Empecé" (data.started) is filled in or
+-- changed while the game is Jugando. The app fills Empecé when a game moves to
+-- Jugando, so this is that moment, with its time for the timeline. A game that
+-- goes back to Jugando with its Empecé date already set doesn't post again.
+-- The Sheets import and backup restores run with game_journal.quiet_reviews
+-- and leave it alone.
 alter table public.playthroughs add column started_playing_at timestamptz;
 create index playthroughs_started_playing on public.playthroughs(started_playing_at desc)
   where started_playing_at is not null and deleted_at is null;
@@ -12,8 +15,10 @@ begin
   if coalesce(current_setting('game_journal.quiet_reviews', true), '') = 'on' then
     return new;
   end if;
-  if new.data->>'status' = 'playing' and (tg_op = 'INSERT'
-    or coalesce(old.data->>'status', '') <> 'playing') then
+  if new.data->>'status' = 'playing'
+    and nullif(btrim(coalesce(new.data->>'started', '')), '') is not null
+    and (tg_op = 'INSERT'
+      or btrim(coalesce(new.data->>'started', '')) <> btrim(coalesce(old.data->>'started', ''))) then
     new.started_playing_at := clock_timestamp();
   elsif tg_op = 'UPDATE' then
     new.started_playing_at := old.started_playing_at;
@@ -24,11 +29,12 @@ revoke all on function private.stamp_started_playing() from public, anon, authen
 create trigger stamp_started_playing before insert or update of data, started_playing_at on public.playthroughs
   for each row execute function private.stamp_started_playing();
 
--- Day one shows games set to Jugando in the last 30 days.
+-- Day one shows games in Jugando whose Empecé is in the last 30 days.
 select set_config('game_journal.quiet_reviews', 'on', false);
 update public.playthroughs set started_playing_at = updated_at
   where deleted_at is null and data->>'status' = 'playing'
-    and updated_at > now() - interval '30 days';
+    and data->>'started' ~ '^\d{4}-\d{2}-\d{2}$'
+    and data->>'started' > to_char(current_date - 30, 'YYYY-MM-DD');
 select set_config('game_journal.quiet_reviews', '', false);
 
 -- The timeline: your own posts and your friends' posts, newest first, as an
