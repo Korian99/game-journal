@@ -16,6 +16,13 @@ import {
   EditorTabList,
 } from "./editor/entry-editor-form";
 import { renderEntryStartDialog } from "./editor/entry-start-dialog";
+import { StoreConflictDialog } from "./editor/store-conflict-dialog";
+import {
+  comparableTitle,
+  storePreviewConflicts,
+  type StorePreviewConflict,
+  type StorePreviewConflictField,
+} from "./store-preview-conflicts";
 import { QuickAddForm } from "./editor/quick-add-form";
 import {
   storePreviewSchema,
@@ -205,11 +212,36 @@ export function EntryEditor({
       setCoverRestoreBusy(false);
     }
   }
-  function applyStorePreview(
+  const [storeConflicts, setStoreConflicts] = useState<{
+    preview: StorePreview;
+    replaceProviderCover: boolean;
+    conflicts: StorePreviewConflict[];
+  } | null>(null);
+  // Ask before the store replaces filled-in values that differ.
+  function loadStorePreview(
     preview: StorePreview,
     { replaceProviderCover = false }: { replaceProviderCover?: boolean } = {},
   ) {
+    const conflicts = storePreviewConflicts(draftRef.current, preview, {
+      replaceProviderCover,
+    });
+    if (conflicts.length)
+      setStoreConflicts({ preview, replaceProviderCover, conflicts });
+    else applyStorePreview(preview, { replaceProviderCover });
+  }
+  function applyStorePreview(
+    preview: StorePreview,
+    {
+      replaceProviderCover = false,
+      keep = new Set(),
+    }: {
+      replaceProviderCover?: boolean;
+      keep?: ReadonlySet<StorePreviewConflictField>;
+    } = {},
+  ) {
     const quick = step === "choose";
+    const keepRelease = keep.has("release");
+    if (keep.has("cover")) replaceProviderCover = false;
     setDraft((current) => {
       const platforms = [
         ...new Set(
@@ -245,6 +277,14 @@ export function EntryEditor({
       const next = {
         ...current,
         ...preview.fields,
+        // A title that only differs in ™, symbols or case stays as typed.
+        ...(keep.has("title") ||
+        (current.title.trim() &&
+          comparableTitle(current.title) ===
+            comparableTitle(preview.fields.title))
+          ? { title: current.title }
+          : {}),
+        ...(keepRelease ? { release: current.release, year: current.year } : {}),
         ...(cover ? { cover } : {}),
         platforms,
         pages: [
@@ -277,7 +317,13 @@ export function EntryEditor({
       entry.status,
       preview.fields.release,
     );
-    if (step === "search" && entry.id && releaseUpdate && onReleaseFound) {
+    if (
+      step === "search" &&
+      entry.id &&
+      releaseUpdate &&
+      !keepRelease &&
+      onReleaseFound
+    ) {
       void onReleaseFound(releaseUpdate).then((saved) => {
         if (saved) {
           setDraft((current) => ({
@@ -488,22 +534,45 @@ export function EntryEditor({
       ),
     });
   if (step !== "editor" && step !== "quick")
-    return renderEntryStartDialog({
-      entryTitle: entry.title,
-      onClose: requestClose,
-      step,
-      editing: !!entry.id,
-      online,
-      url: pageUrl,
-      setUrl: setPageUrl,
-      onManual: () => setStep("editor"),
-      onLoaded: applyStorePreview,
-      initialQuery: draft.title,
-      initialStorePage,
-      initialUrl:
-        draft.pages?.find((url) => url.toLowerCase().includes("nintendo")) ??
-        draft.pages?.[0],
-    });
+    return (
+      <>
+        {renderEntryStartDialog({
+          entryTitle: entry.title,
+          onClose: requestClose,
+          step,
+          editing: !!entry.id,
+          online,
+          url: pageUrl,
+          setUrl: setPageUrl,
+          onManual: () => setStep("editor"),
+          onLoaded: loadStorePreview,
+          initialQuery: draft.title,
+          initialStorePage,
+          initialUrl:
+            draft.pages?.find((url) => url.toLowerCase().includes("nintendo")) ??
+            draft.pages?.[0],
+        })}
+        {storeConflicts && (
+          <StoreConflictDialog
+            store={storeConflicts.preview.store}
+            conflicts={storeConflicts.conflicts}
+            onCancel={() => setStoreConflicts(null)}
+            onApply={(replace) => {
+              const { preview, replaceProviderCover, conflicts } = storeConflicts;
+              setStoreConflicts(null);
+              applyStorePreview(preview, {
+                replaceProviderCover,
+                keep: new Set(
+                  conflicts
+                    .map((conflict) => conflict.field)
+                    .filter((field) => !replace.has(field)),
+                ),
+              });
+            }}
+          />
+        )}
+      </>
+    );
   const editorBody = (
     <EntryEditorForm
       editorId={editorId}
