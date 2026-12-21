@@ -240,11 +240,12 @@
 }
 @media (max-width: 760px) {
   .friends-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
   .friends-side {
     order: -1;
+    min-width: 0;
   }
   .friends-side ul {
     display: flex;
@@ -255,6 +256,12 @@
     border: 0;
     padding: 0;
     flex: 0 0 auto;
+    max-width: 60vw;
+  }
+  .friends-side li > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .friends-side small {
     display: none;
