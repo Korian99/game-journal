@@ -160,6 +160,16 @@ describe("/api/friends/feed", () => {
     ]);
   });
 
+  it("reads edit posts with the fields that changed", async () => {
+    const edit = { kind: "edit", id: entry, at: played.at, friendId: nico, friend: "Nico", title: "Hades II", cover: null, status: "paused", fields: ["hours", "device"] };
+    rpc.mockResolvedValue({ data: [edit, { ...edit, fields: "x" }], error: null });
+    const body = await (await FEED(request("GET"))).json();
+    expect(body.items).toEqual([
+      { ...edit, mine: false },
+      { ...edit, fields: [], mine: false },
+    ]);
+  });
+
   it("keeps the cover when the page parses the API response again", async () => {
     const cover = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3917700/capsule.jpg";
     rpc.mockResolvedValue({ data: [{ ...played, cover: { provider: "steam", providerUrl: cover } }], error: null });

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { apiRequest } from "@/lib/api-client";
 import { statuses, type Status } from "@/lib/types";
 import {
+  editedFieldLabels,
   feedItemSchema,
   friendSchema,
   personSchema,
@@ -86,6 +87,7 @@ export function friendActivity(items: FeedItem[], friendId: string) {
   if (!latest) return "Sin actividad reciente";
   if (latest.kind === "finished")
     return (latest.status === "abandoned" ? "Dejó " : "Terminó ") + latest.title;
+  if (latest.kind === "edit") return "Editó " + latest.title;
   if (latest.kind !== "review") return "Jugando " + latest.title;
   return (latest.status === "completed" ? "Terminó " : "Reseñó ") + latest.title;
 }
@@ -116,7 +118,13 @@ const actions: Record<FeedItem["kind"], string> = {
   session: "anotó una sesión",
   started: "empezó a jugar",
   finished: "terminó",
+  edit: "modificó",
 };
+
+function editedFields(fields: string[]) {
+  const labels = fields.flatMap((field) => (editedFieldLabels[field] ? [editedFieldLabels[field]] : []));
+  return labels.length ? labels : ["Datos"];
+}
 
 function actionLabel(item: FeedItem) {
   return item.kind === "finished" && item.status === "abandoned" ? "lo dejó" : actions[item.kind];
@@ -161,6 +169,14 @@ function FeedPost({ item, now }: { item: FeedItem; now: Date }) {
               </section>
             )}
           </>
+        ) : item.kind === "edit" ? (
+          <p className="friend-post-score" aria-label="Datos modificados">
+            {editedFields(item.fields).map((label) => (
+              <span key={label} className="friend-chip">
+                {label}
+              </span>
+            ))}
+          </p>
         ) : item.kind === "finished" ? (
           <p className="friend-post-score">
             {item.rating != null && (

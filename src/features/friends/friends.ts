@@ -84,6 +84,11 @@ export const feedItemSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     ...feedBase,
+    kind: z.literal("edit"),
+    fields: z.array(z.string()).catch([]),
+  }),
+  z.object({
+    ...feedBase,
     kind: z.literal("session"),
     playedOn: z.string(),
     hours: optionalNumber,
@@ -96,3 +101,27 @@ export const feedQuerySchema = z.object({
   before: z.iso.datetime({ offset: true }).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
+
+/** Names of the fields an edit post lists, as the game page calls them. */
+export const editedFieldLabels: Record<string, string> = {
+  title: "Nombre",
+  cover: "Portada",
+  year: "Año",
+  platforms: "Plataformas",
+  device: "Consola",
+  status: "Estado",
+  period: "Período",
+  hours: "Hs. jugadas",
+  estimated: "Hs. estimadas",
+  memorability: "Memorabilidad",
+  impression: "Impresiones",
+  focus: "Historia o gameplay",
+  replay: "Rejugaría",
+  priority: "Prioridad",
+  hype: "Hype",
+  ownership: "Acceso",
+  release: "Lanzamiento",
+  scale: "Escala",
+  pages: "Páginas",
+  reminder: "Recordatorio",
+};
