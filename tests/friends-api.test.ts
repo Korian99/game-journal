@@ -7,6 +7,7 @@ vi.mock("@/lib/auth", async () => ({
 import { DELETE, GET, PATCH, POST } from "../src/app/api/friends/route";
 import { GET as FEED } from "../src/app/api/friends/feed/route";
 import { PATCH as RENAME } from "../src/app/api/account/route";
+import { feedItemSchema } from "../src/features/friends/friends";
 
 const me = "10000000-0000-4000-8000-000000000001";
 const nico = "10000000-0000-4000-8000-000000000002";
@@ -147,6 +148,15 @@ describe("/api/friends/feed", () => {
         mine: true,
       },
     ]);
+  });
+
+  it("keeps the cover when the page parses the API response again", async () => {
+    const cover = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3917700/capsule.jpg";
+    rpc.mockResolvedValue({ data: [{ ...played, cover: { provider: "steam", providerUrl: cover } }], error: null });
+    const body = await (await FEED(request("GET"))).json();
+    expect(body.items[0].cover).toBe(cover);
+    expect(feedItemSchema.parse(body.items[0]).cover).toBe(cover);
+    expect(feedItemSchema.parse({ ...body.items[0], cover: "javascript:alert(1)" }).cover).toBeNull();
   });
 
   it("stops paging when the last page is short", async () => {
