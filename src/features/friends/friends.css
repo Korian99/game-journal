@@ -285,7 +285,8 @@
   width: auto;
   margin: 0;
 }
-.friend-post-started {
+.friend-post-started,
+.friend-post-finished {
   border-color: var(--accent);
 }
 .friend-post-you {

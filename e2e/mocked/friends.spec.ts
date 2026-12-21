@@ -73,6 +73,18 @@ const firstPage = [
 ];
 const olderPage = [
   {
+    kind: "finished",
+    id: "20000000-0000-4000-8000-000000000010",
+    at: "2026-12-01T15:00:00Z",
+    friendId: nan,
+    friend: "Nan",
+    title: "Metroid Dread",
+    cover: null,
+    status: "abandoned",
+    device: "Switch",
+    rating: 60,
+  },
+  {
     kind: "session",
     id: "50000000-0000-4000-8000-000000000002",
     at: "2026-11-30T22:00:00Z",
@@ -187,8 +199,14 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await expect(page.locator(".friend-post")).toHaveCount(1);
     await page.getByRole("button", { name: "Todo", exact: true }).click();
     await page.getByRole("button", { name: "Ver más" }).click();
-    await expect(page.locator(".friend-post")).toHaveCount(5);
+    await expect(page.locator(".friend-post")).toHaveCount(6);
     await expect(page.getByText("Primera vez que le gano a Hécate.")).toBeVisible();
+    const dropped = page.locator(".friend-post-finished");
+    await expect(dropped).toContainText("Nanlo dejó");
+    await expect(dropped.getByLabel("Puntuación: 60/100")).toBeVisible();
+    await page.getByRole("button", { name: "Terminados", exact: true }).click();
+    await expect(page.locator(".friend-post")).toHaveCount(1);
+    await page.getByRole("button", { name: "Todo", exact: true }).click();
     await expect(page.getByRole("button", { name: "Ver más" })).toHaveCount(0);
   });
 }

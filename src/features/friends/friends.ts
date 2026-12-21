@@ -78,6 +78,12 @@ export const feedItemSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     ...feedBase,
+    kind: z.literal("finished"),
+    device: optionalText.catch(null),
+    rating: optionalNumber.catch(null),
+  }),
+  z.object({
+    ...feedBase,
     kind: z.literal("session"),
     playedOn: z.string(),
     hours: optionalNumber,

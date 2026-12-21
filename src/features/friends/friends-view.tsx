@@ -21,12 +21,13 @@ export const friendsListSchema = z.object({
   others: z.array(personSchema),
 });
 
-type Filter = "all" | "review" | "session" | "started";
+type Filter = "all" | "review" | "session" | "started" | "finished";
 const filters: [Filter, string][] = [
   ["all", "Todo"],
   ["review", "Reseñas"],
   ["session", "Sesiones"],
   ["started", "Empezados"],
+  ["finished", "Terminados"],
 ];
 
 const avatarColors = ["#3b82f6", "#16a34a", "#c026d3", "#ea580c", "#0891b2", "#dc2626", "#7c3aed", "#ca8a04"];
@@ -83,6 +84,8 @@ function statusLabel(status: string | null) {
 export function friendActivity(items: FeedItem[], friendId: string) {
   const latest = items.find((item) => item.friendId === friendId && !item.mine);
   if (!latest) return "Sin actividad reciente";
+  if (latest.kind === "finished")
+    return (latest.status === "abandoned" ? "Dejó " : "Terminó ") + latest.title;
   if (latest.kind !== "review") return "Jugando " + latest.title;
   return (latest.status === "completed" ? "Terminó " : "Reseñó ") + latest.title;
 }
@@ -112,7 +115,12 @@ const actions: Record<FeedItem["kind"], string> = {
   review: "reseñó",
   session: "anotó una sesión",
   started: "empezó a jugar",
+  finished: "terminó",
 };
+
+function actionLabel(item: FeedItem) {
+  return item.kind === "finished" && item.status === "abandoned" ? "lo dejó" : actions[item.kind];
+}
 
 function FeedPost({ item, now }: { item: FeedItem; now: Date }) {
   const status = statusLabel(item.status);
@@ -124,7 +132,7 @@ function FeedPost({ item, now }: { item: FeedItem; now: Date }) {
           <Avatar id={item.friendId} name={item.friend} />
           <b>{item.friend}</b>
           {item.mine && <span className="friend-post-you">(vos)</span>}
-          <span>{actions[item.kind]}</span>
+          <span>{actionLabel(item)}</span>
           <span aria-hidden="true">·</span>
           <time dateTime={item.at}>{feedTimeLabel(item.at, now)}</time>
         </p>
@@ -153,6 +161,17 @@ function FeedPost({ item, now }: { item: FeedItem; now: Date }) {
               </section>
             )}
           </>
+        ) : item.kind === "finished" ? (
+          <p className="friend-post-score">
+            {item.rating != null && (
+              <span aria-label={`Puntuación: ${item.rating}/100`}>
+                <b>{item.rating}</b>
+                <small>/100</small>
+              </span>
+            )}
+            <span className="friend-chip">{item.status === "abandoned" ? "✕" : "✓"} {status ?? "Terminado"}</span>
+            {item.device && <span className="friend-chip">{item.device}</span>}
+          </p>
         ) : item.kind === "started" ? (
           <p className="friend-post-score">
             <span className="friend-chip">▶ {status ?? "Jugando"}</span>

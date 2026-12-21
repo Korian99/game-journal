@@ -58,7 +58,7 @@ end $$;
 set local role authenticated;
 -- The admin reads friends' posts with every field.
 select set_config('request.jwt.claim.sub','97979797-1111-4111-8111-111111111111',true);
-do $$declare feed jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started")');begin
+do $$declare feed jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started" && @.kind != "finished")');begin
   if (select count(*) from public.friendships)<>2 then raise exception 'Reads other people''s friendships'; end if;
   if jsonb_array_length(feed)<>2 then raise exception 'Expected review + session, got %', feed; end if;
   -- Newest first: the score change came after the session.
@@ -67,7 +67,7 @@ do $$declare feed jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[
     or (feed->0->>'rating')::int<>10 or feed->0->>'title'<>'Silksong' then raise exception 'Bad review %', feed->0; end if;
   if feed->0 ? 'memorability' or feed->0 ? 'hours' then raise exception 'Extra fields %', feed->0; end if;
   if jsonb_array_length(public.read_friend_feed(null,1))<>1 then raise exception 'Limit ignored'; end if;
-  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed((feed->0->>'at')::timestamptz,30), '$[*] ? (@.mine == false && @.kind != "started")'))<>1 then raise exception 'Cursor ignored'; end if;
+  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed((feed->0->>'at')::timestamptz,30), '$[*] ? (@.mine == false && @.kind != "started" && @.kind != "finished")'))<>1 then raise exception 'Cursor ignored'; end if;
   -- Admin renames a friend.
   perform public.set_member_name('97979797-3333-4333-8333-333333333333','Nico');
 end $$;
@@ -100,7 +100,7 @@ do $$declare affected int;begin
   exception when invalid_parameter_value then null; end;
 end $$;
 select set_config('request.jwt.claim.sub','97979797-1111-4111-8111-111111111111',true);
-do $$declare feed jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started")');begin
+do $$declare feed jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started" && @.kind != "finished")');begin
   if jsonb_array_length(feed)<>1 or feed->0->>'kind'<>'review' then raise exception 'Sessions not hidden %', feed; end if;
   if feed->0 ? 'reason' and feed->0->>'reason' is not null then raise exception 'Details not hidden %', feed->0; end if;
   if feed->0->>'friend'<>'Rogelio' then raise exception 'Own rename failed %', feed->0; end if;
@@ -108,12 +108,12 @@ do $$declare feed jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[
 end $$;
 -- Tres still sees everything from Dos.
 select set_config('request.jwt.claim.sub','97979797-3333-4333-8333-333333333333',true);
-do $$declare feed jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started")');begin
+do $$declare feed jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started" && @.kind != "finished")');begin
   if jsonb_array_length(feed)<>3 then raise exception 'Tres should see 3 posts, got %', feed; end if;
   -- Removing a friend works both ways.
   perform public.remove_friend('97979797-2222-4222-8222-222222222222');
   if exists(select 1 from public.friendships where friend_id='97979797-2222-4222-8222-222222222222') then raise exception 'Friendship kept'; end if;
-  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started")'))<>1 then raise exception 'Removed friend still in feed'; end if;
+  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started" && @.kind != "finished")'))<>1 then raise exception 'Removed friend still in feed'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','97979797-2222-4222-8222-222222222222',true);
 do $$begin
@@ -123,14 +123,14 @@ do $$begin
 end $$;
 select set_config('request.jwt.claim.sub','97979797-3333-4333-8333-333333333333',true);
 do $$begin
-  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started")'))<>3 then raise exception 'Re-added friend missing'; end if;
+  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started" && @.kind != "finished")'))<>3 then raise exception 'Re-added friend missing'; end if;
 end $$;
 -- A game in the trash disappears from the feed, with its sessions.
 select set_config('request.jwt.claim.sub','97979797-2222-4222-8222-222222222222',true);
 select public.trash_record('97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2');
 select set_config('request.jwt.claim.sub','97979797-3333-4333-8333-333333333333',true);
 do $$begin
-  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started")'))<>2 then raise exception 'Trashed game still in feed'; end if;
+  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started" && @.kind != "finished")'))<>2 then raise exception 'Trashed game still in feed'; end if;
 end $$;
 -- "Empezó a jugar": Tres sees Dos start a game; status edits that stay Jugando don't repost.
 select set_config('request.jwt.claim.sub','97979797-2222-4222-8222-222222222222',true);
@@ -151,19 +151,46 @@ do $$declare stamp timestamptz;begin
   -- A finished game with Empecé doesn't post.
   update public.playthroughs set data=data||'{"started":"2026-11-01"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
   if (select started_playing_at from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb1') is not null then raise exception 'Completed game marked as started'; end if;
+  -- Moving to Terminado posts "terminó"; editing doesn't post again.
+  update public.playthroughs set finished_playing_at=null where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  if (select finished_playing_at from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2') is not null then raise exception 'Playing game marked as finished'; end if;
+  update public.playthroughs set data=data||'{"status":"completed","finished":"2026-12-21"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  select finished_playing_at into stamp from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  if stamp is null then raise exception 'Terminado did not post'; end if;
+  update public.playthroughs set data=data||'{"hours":12}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  if (select finished_playing_at from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2')<>stamp then raise exception 'Edit while Terminado reposted'; end if;
+  -- Changing Terminé posts again; so does moving to Abandonado, even without a date.
+  update public.playthroughs set data=data||'{"finished":"2026-12-22"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  if (select finished_playing_at from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2')<=stamp then raise exception 'New Terminé did not post'; end if;
+  update public.playthroughs set data=data||'{"status":"playing","finished":""}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  select finished_playing_at into stamp from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  update public.playthroughs set data=data||'{"status":"abandoned"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  if (select finished_playing_at from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2')<=stamp then raise exception 'Abandonado did not post'; end if;
+  -- Pausing doesn't post.
+  update public.playthroughs set data=data||'{"status":"paused"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  select finished_playing_at into stamp from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  update public.playthroughs set data=data||'{"hours":13}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  if (select finished_playing_at from public.playthroughs where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2')<>stamp then raise exception 'Paused game reposted'; end if;
+  update public.playthroughs set data=data||'{"status":"abandoned"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  -- The import stays quiet.
+  perform set_config('game_journal.quiet_reviews','on',true);
+  update public.playthroughs set data=data||'{"status":"completed","finished":"2026-12-23"}' where id='97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb3';
+  perform set_config('game_journal.quiet_reviews','',true);
 end $$;
 set local role authenticated;
 do $$begin
   -- Your own posts are in your timeline, marked as yours.
-  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == true)'))<>3
+  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == true && @.kind != "finished")'))<>3
     then raise exception 'Own posts missing %', public.read_friend_feed(); end if;
 end $$;
 select set_config('request.jwt.claim.sub','97979797-3333-4333-8333-333333333333',true);
 do $$declare started jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.kind == "started")');begin
   if jsonb_array_length(started)<>1 or started->0->>'title'<>'Sin reseña' or started->0->>'device'<>'Switch 2'
-    or started->0->>'status'<>'playing' or (started->0->>'mine')::boolean then raise exception 'Bad started post %', started; end if;
+    or started->0->>'status'<>'abandoned' or (started->0->>'mine')::boolean then raise exception 'Bad started post %', started; end if;
   if exists(select 1 from jsonb_array_elements(public.read_friend_feed()) item where (item->>'mine')::boolean)
     then raise exception 'Tres has no posts of its own'; end if;
+  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.kind == "finished" && @.title == "Sin reseña" && @.status == "abandoned")'))<>1
+    then raise exception 'Missing lo dejó post %', public.read_friend_feed(); end if;
 end $$;
 -- It follows the Sesiones switch.
 select set_config('request.jwt.claim.sub','97979797-2222-4222-8222-222222222222',true);
@@ -172,6 +199,8 @@ select set_config('request.jwt.claim.sub','97979797-3333-4333-8333-333333333333'
 do $$begin
   if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.kind == "started")'))<>0
     then raise exception 'Started post ignores the Sesiones switch'; end if;
+  if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.kind == "finished" && @.friendId == "97979797-2222-4222-8222-222222222222")'))<>0
+    then raise exception 'Finished post ignores the Sesiones switch'; end if;
 end $$;
 reset role;
 set local role anon;
