@@ -20,8 +20,8 @@ do $$begin
   if (select display_name from public.members where id='97979797-2222-4222-8222-222222222222')<>'dos'
     then raise exception 'Email name not shortened'; end if;
   -- Status-only edits don't move the review date; the bulk import runs quietly.
-  if not exists(select 1 from pg_proc where oid='public.apply_import(uuid,jsonb)'::regprocedure
-    and 'game_journal.quiet_reviews=on'=any(proconfig)) then raise exception 'apply_import not quiet'; end if;
+  if position('game_journal.quiet_reviews' in pg_get_functiondef('public.apply_import(uuid,jsonb)'::regprocedure))=0
+    or to_regprocedure('private.apply_import(uuid,jsonb)') is null then raise exception 'apply_import not quiet'; end if;
 end $$;
 insert into public.games(id,owner_id,data) values
  ('97979797-aaaa-4aaa-8aaa-aaaaaaaaaaa1','97979797-2222-4222-8222-222222222222','{"title":"Silksong"}'),

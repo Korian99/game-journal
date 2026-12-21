@@ -140,7 +140,22 @@ revoke all on function private.stamp_review() from public, anon, authenticated, 
 create trigger stamp_review before insert or update of data, reviewed_at on public.playthroughs
   for each row execute function private.stamp_review();
 
-alter function public.apply_import(uuid, jsonb) set game_journal.quiet_reviews = 'on';
+-- The Sheets import runs quietly. Setting the flag on the function itself
+-- (alter function ... set) needs a superuser on Supabase, so the import moves
+-- to private and a thin public wrapper sets it. Redefine private.apply_import
+-- for import changes, not this wrapper.
+alter function public.apply_import(uuid, jsonb) set schema private;
+create function public.apply_import(batch_id uuid, resolutions jsonb default '{}')
+returns int language plpgsql security invoker set search_path='' as $$
+declare applied int;
+begin
+  perform set_config('game_journal.quiet_reviews', 'on', true);
+  applied := private.apply_import(batch_id, resolutions);
+  perform set_config('game_journal.quiet_reviews', '', true);
+  return applied;
+end $$;
+revoke all on function private.apply_import(uuid, jsonb), public.apply_import(uuid, jsonb) from public, anon;
+grant execute on function private.apply_import(uuid, jsonb), public.apply_import(uuid, jsonb) to authenticated;
 
 -- Day one shows the last 30 days of reviews.
 select set_config('game_journal.quiet_reviews', 'on', false);
