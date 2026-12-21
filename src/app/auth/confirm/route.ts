@@ -29,7 +29,13 @@ export async function POST(request: Request) {
     const db = await serverClient();
     const { error } = await db.auth.verifyOtp({ token_hash: token, type });
     if (!error)
-      return NextResponse.redirect(new URL("/password", u.origin), 303);
+      return NextResponse.redirect(
+        new URL(
+          type === "recovery" ? "/password?tipo=recuperar" : "/password",
+          u.origin,
+        ),
+        303,
+      );
   }
   return NextResponse.redirect(new URL("/login?error=link", u.origin), 303);
 }

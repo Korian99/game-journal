@@ -953,6 +953,23 @@ body:has(.inline-edit-bar) .floating-messages {
   margin: 15px 0 12px;
   letter-spacing: -1px;
 }
+.password-field {
+  position: relative;
+}
+.forgot-link {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 12px;
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+.login-form .form-intro {
+  margin: 0 0 16px;
+}
+.login-form .back-link {
+  color: var(--accent);
+}
 .login-form > .muted {
   margin-bottom: 35px;
   font-size: 12px;

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { resolveJournalReturnPath } from "@/lib/journal/journal-location";
 import { browserClient } from "@/lib/supabase/client";
 export const expiredLinkMessage =
-  "El enlace venció o ya se usó. Pedí uno nuevo al administrador.";
+  "El enlace venció o ya se usó. Pedí uno nuevo con “¿Olvidaste tu contraseña?”.";
 export function LoginForm({ linkError = false }: { linkError?: boolean }) {
   const [error, setError] = useState(linkError ? expiredLinkMessage : ""),
     [busy, setBusy] = useState(false);
@@ -43,16 +43,35 @@ export function LoginForm({ linkError = false }: { linkError?: boolean }) {
           placeholder="vos@ejemplo.com"
         />
       </label>
-      <label>
-        Contraseña
-        <input
-          type="password"
-          name="password"
-          autoComplete="current-password"
-          required
-          minLength={8}
-        />
-      </label>
+      <div className="password-field">
+        <label>
+          Contraseña
+          <input
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            required
+            minLength={8}
+          />
+        </label>
+        <a
+          className="forgot-link"
+          href="/recuperar"
+          onClick={(event) => {
+            const email = event.currentTarget
+              .closest("form")
+              ?.querySelector<HTMLInputElement>("input[name=email]")?.value;
+            if (email) {
+              event.preventDefault();
+              window.location.assign(
+                "/recuperar?correo=" + encodeURIComponent(email),
+              );
+            }
+          }}
+        >
+          ¿Olvidaste tu contraseña?
+        </a>
+      </div>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -62,7 +81,7 @@ export function LoginForm({ linkError = false }: { linkError?: boolean }) {
         {busy ? "Entrando…" : "Entrar al diario"} <span>↗</span>
       </button>
       <p className="fine-print">
-        Pedí un enlace al administrador para entrar o recuperar tu cuenta.
+        ¿Primera vez? Entrá con el enlace de invitación que te pasaron.
       </p>
     </form>
   );

@@ -47,6 +47,13 @@ it("the Continuar click verifies the token and goes to the password page", async
     type: "recovery",
   });
   expect(response.status).toBe(303);
+  expect(response.headers.get("location")).toBe(
+    "https://app.test/password?tipo=recuperar",
+  );
+});
+
+it("an accepted invite goes to the plain password page", async () => {
+  const response = await post({ token_hash: "abc", type: "invite" });
   expect(response.headers.get("location")).toBe("https://app.test/password");
 });
 
