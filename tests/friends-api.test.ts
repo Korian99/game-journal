@@ -150,6 +150,16 @@ describe("/api/friends/feed", () => {
     ]);
   });
 
+  it("reads finished and dropped posts with their score", async () => {
+    const finished = { kind: "finished", id: entry, at: played.at, friendId: nico, friend: "Nico", title: "Hades II", cover: null, status: "abandoned", device: null, rating: 70 };
+    rpc.mockResolvedValue({ data: [finished, { ...finished, rating: "x" }], error: null });
+    const body = await (await FEED(request("GET"))).json();
+    expect(body.items).toEqual([
+      { ...finished, mine: false },
+      { ...finished, rating: null, mine: false },
+    ]);
+  });
+
   it("keeps the cover when the page parses the API response again", async () => {
     const cover = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3917700/capsule.jpg";
     rpc.mockResolvedValue({ data: [{ ...played, cover: { provider: "steam", providerUrl: cover } }], error: null });
