@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { effectiveCoverUrl } from "@/lib/covers";
+import { effectiveCoverUrl, parseCoverImageUrl } from "@/lib/covers";
 
 const id = z.uuid();
 const optionalText = z
@@ -51,7 +51,14 @@ const feedBase = {
   friendId: id,
   friend: z.string(),
   title: z.string().catch("Sin título"),
-  cover: z.unknown().transform((value) => effectiveCoverUrl(value) ?? null),
+  // The database sends the stored cover object; the API sends the resolved URL,
+  // which the page parses again, so both shapes are accepted.
+  cover: z
+    .unknown()
+    .transform(
+      (value) =>
+        (typeof value === "string" ? parseCoverImageUrl(value) : effectiveCoverUrl(value)) ?? null,
+    ),
   status: optionalText.catch(null),
   /** Your own post, shown in your timeline next to your friends'. */
   mine: z.boolean().catch(false),

@@ -5,6 +5,11 @@ import { join } from "node:path";
 const nico = "10000000-0000-4000-8000-000000000002";
 const nan = "10000000-0000-4000-8000-000000000003";
 const sofi = "10000000-0000-4000-8000-000000000004";
+const coverUrl = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1030300/library_600x900.jpg";
+const pixel = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const yesterdayNoon = () => {
   const date = new Date();
@@ -46,7 +51,7 @@ const firstPage = [
     friendId: nan,
     friend: "Nan",
     title: "Hollow Knight: Silksong",
-    cover: null,
+    cover: coverUrl,
     status: "completed",
     rating: 92,
     reason: "Quería ver si estaba a la altura del primero.",
@@ -92,6 +97,9 @@ async function mockApp(page: Page) {
     writes: [] as { method: string; path: string; body: unknown }[],
     myName: "Mateo",
   };
+  await page.route("https://shared.akamai.steamstatic.com/**", (route) =>
+    route.fulfill({ contentType: "image/png", body: pixel }),
+  );
   await page.route("**/api/**", (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -164,6 +172,8 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await expect(review).toContainText("Quería ver si estaba a la altura del primero.");
     await expect(review).toContainText("Difícil pero justo");
     await expect(review).not.toContainText("Memorabilidad");
+    await expect(review.locator("img")).toHaveAttribute("src", coverUrl);
+    await expect(review.locator("img")).toBeVisible();
     await expect(page.getByRole("region", { name: "Ayer" }).getByRole("listitem")).toHaveCount(1);
     const side = page.getByRole("complementary", { name: "Tus amigos" });
     await expect(side.getByRole("heading")).toHaveText("Tus amigos · 2");
