@@ -28,7 +28,7 @@ test("invited member can keep separate playthroughs, export and detect concurren
     .selectOption("PC");
   await page.getByRole("tab", { name: "Reseña", exact: true }).click();
   await page
-    .getByLabel("Comentarios adicionales · privados")
+    .getByLabel("Comentarios adicionales")
     .fill("Solo para mi diario");
   await page.getByRole("tab", { name: "Más", exact: true }).click();
   await page.getByLabel("Precisión del lanzamiento").selectOption("year");

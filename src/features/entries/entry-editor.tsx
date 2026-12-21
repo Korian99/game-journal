@@ -56,19 +56,13 @@ import { ScoringGuideButton } from "@/features/settings/scoring-guide-dialog";
 import { EntryActionsMenu } from "./entry-actions-menu";
 import { playPageTurn, reducedMotion, snapshotPage, type PageSnapshot } from "./editor/page-turn";
 
-import {
-  type PriceHistory,
-  type SharingMember,
-  type ShareGrant,
-} from "@/lib/contracts";
+import { type PriceHistory } from "@/lib/contracts";
 
 export function EntryEditor({
   entry,
   initialDraft,
   initialStorePage,
   offers,
-  members,
-  grants,
   busy,
   saving = false,
   onClose,
@@ -99,8 +93,6 @@ export function EntryEditor({
   inlineBlocked?: boolean;
   backRequestRef?: MutableRefObject<(() => void) | null>;
   offers: Offer[];
-  members: SharingMember[];
-  grants: ShareGrant[];
   busy: boolean;
   saving?: boolean;
   onClose: () => void;
@@ -341,7 +333,6 @@ export function EntryEditor({
     }
   }
   const [pageUrl, setPageUrl] = useState("");
-  const [recipientId, setRecipientId] = useState("");
   const [priceHistory, setPriceHistory] = useState<PriceHistory | null>(null);
   const [activeTab, setActiveTab] = useState(embedded ? "summary" : "main");
   const tabSwipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
@@ -602,10 +593,6 @@ export function EntryEditor({
         setPageUrl,
         pageError,
         setPageError,
-        members,
-        grants,
-        recipientId,
-        setRecipientId,
         onSave: saveDraft,
         releaseError,
         setReleaseError,

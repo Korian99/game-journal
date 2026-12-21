@@ -24,7 +24,8 @@ test("journal is protected and login fits a phone", async ({ page }) => {
 test("private endpoints reject anonymous requests", async ({ request }) => {
   for (const path of [
     "/api/records",
-    "/api/sharing",
+    "/api/friends",
+    "/api/friends/feed",
     "/api/export",
     "/api/push",
   ]) {

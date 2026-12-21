@@ -255,7 +255,7 @@ for (const view of ["library", "journal"]) {
       await page.getByRole("tab", { name: "Reseña", exact: true }).click();
       await expect(
         page.getByRole("textbox", {
-          name: "Comentarios adicionales · privados",
+          name: "Comentarios adicionales",
           exact: true,
         }),
       ).toHaveValue(longComment);

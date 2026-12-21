@@ -24,7 +24,7 @@ export function ReviewTab({
             {renderField("focus", "Historia, gameplay o ambos")}
           </div>
           {!omitSummaryFields && <label>
-            Comentarios adicionales · privados
+            Comentarios adicionales
             <textarea
               form={formId}
               rows={5}

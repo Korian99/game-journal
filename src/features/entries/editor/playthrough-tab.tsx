@@ -27,7 +27,7 @@ export function PlaythroughTab({
             form={formId}
           />
           <label>
-            ¿Por qué? · privado
+            ¿Por qué?
             <textarea
               form={formId}
               rows={3}

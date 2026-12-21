@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { SteamHoursPanel } from "@/features/steam-hours/steam-hours-panel";
+import { FriendsSettings } from "@/features/friends/friends-settings";
 import { AdminInvite } from "./admin-invite";
 import { BackupStatus } from "./backup-status";
 import { DataCheckPanel } from "./data-check-panel";
@@ -34,6 +35,7 @@ export function SettingsScreen({
   onTrashChanged,
   onInviteError,
   appearance,
+  friends,
 }: {
   online: boolean;
   isAdmin: boolean;
@@ -45,6 +47,7 @@ export function SettingsScreen({
   onTrashChanged: () => Promise<void>;
   onInviteError: (message: string) => void;
   appearance: ComponentProps<typeof ThemeSettings>;
+  friends: Omit<ComponentProps<typeof FriendsSettings>, "online" | "isAdmin">;
 }) {
   return (
     <div className="settings-groups">
@@ -59,6 +62,15 @@ export function SettingsScreen({
             <h2>Avisos y alertas</h2>
             <NotificationSettings onChanged={onNotificationSettingsChanged} />
           </article>
+        </div>
+      </section>
+      <section className="settings-group" id="settings-friends" aria-labelledby="settings-friends-title">
+        <div className="settings-group-heading">
+          <p className="eyebrow">SOCIAL</p>
+          <h2 id="settings-friends-title">Amigos</h2>
+        </div>
+        <div className="settings-grid">
+          <FriendsSettings {...friends} online={online} isAdmin={isAdmin} />
         </div>
       </section>
       {online && (

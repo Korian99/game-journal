@@ -18,10 +18,8 @@ import { apiRequest, createResource } from "@/lib/api-client";
 import {
   recordsResponseSchema,
   offersSchema,
-  sharingResponseSchema,
   saveResponseSchema,
   type Member,
-  type SharingData,
 } from "@/lib/contracts";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { Offer } from "@/lib/types";
@@ -62,11 +60,6 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
         () => apiRequest("/api/offers", "GET", undefined, offersSchema),
         initial.checkedAt,
       ),
-      sharing: createResource<SharingData>(
-        { shared: [], members: [], grants: [] },
-        () =>
-          apiRequest("/api/sharing", "GET", undefined, sharingResponseSchema),
-      ),
       notifications: createResource<
         ReturnType<typeof notificationPageSchema.parse>
       >(
@@ -93,11 +86,6 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
     resources.offers.subscribe,
     resources.offers.getSnapshot,
     resources.offers.getSnapshot,
-  );
-  const sharingState = useSyncExternalStore(
-    resources.sharing.subscribe,
-    resources.sharing.getSnapshot,
-    resources.sharing.getSnapshot,
   );
   const notificationsState = useSyncExternalStore(
     resources.notifications.subscribe,
@@ -183,11 +171,6 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
       )
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "shared_entries" },
-        () => schedule("sharing"),
-      )
-      .on(
-        "postgres_changes",
         { event: "*", schema: "public", table: "notifications" },
         () => schedule("notifications"),
       )
@@ -262,7 +245,6 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
   const resourceStates = {
     records: recordsState,
     offers: offersState,
-    sharing: sharingState,
     notifications: notificationsState,
   };
   const warnings = Object.entries(resourceStates)
@@ -276,7 +258,6 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
     records: recordsState.data.records,
     offers: offersState.data,
     member: recordsState.data.member,
-    sharing: sharingState.data,
     notifications: notificationsState.data.items,
     unreadCount: notificationsState.checkedAt
       ? notificationsState.data.unreadCount
@@ -307,11 +288,6 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
       resources.records.setData({
         ...current,
         records: current.records.filter((record) => record.id !== id),
-      });
-      const sharing = resources.sharing.getSnapshot().data;
-      resources.sharing.setData({
-        ...sharing,
-        grants: sharing.grants.filter((grant) => grant.entry_id !== id),
       });
     },
     acceptRecord,
