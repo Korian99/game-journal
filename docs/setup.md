@@ -16,7 +16,28 @@ La primera cuenta administradora ya está creada en el proyecto conectado. Su ti
 
 Para una instalación nueva, el script `npm run admin -- bootstrap correo` necesita `BOOTSTRAP_TOKEN` en el entorno privado. Obtenerlo del secreto `game_journal_setup` de Vault. El comando guarda el enlace en `.bootstrap-link.txt`, excluido de Git. Deja de funcionar una vez que existe un administrador.
 
-Después, Configuración → Invitaciones permite generar enlaces privados de alta o recuperación. Copiar cada enlace solo a su destinatario. No se envían correos ni se configuró SMTP. Los enlaces expiran: generar otro desde la sesión administradora cuando sea necesario.
+Después, Configuración → Invitaciones permite generar enlaces privados de alta o recuperación. Copiar cada enlace solo a su destinatario. Los enlaces expiran: generar otro desde la sesión administradora cuando sea necesario.
+
+Abrir un enlace no lo gasta: `/auth/confirm` muestra la página `/auth/continuar` y el token de un solo uso recién se verifica al tocar **Continuar**. Así las vistas previas de WhatsApp, Telegram o los escáneres de correo no lo invalidan.
+
+## Recuperar contraseña por correo
+
+El login ofrece "¿Olvidaste tu contraseña?" (`/recuperar`), que llama a `resetPasswordForEmail`. La respuesta es la misma exista o no la cuenta. Para que el correo llegue a cualquier dirección hace falta SMTP propio; el servicio incluido de Supabase solo envía a miembros del equipo del proyecto.
+
+Configuración (una vez, en el panel de Supabase):
+
+1. Gmail: activar la verificación en 2 pasos y crear una contraseña de aplicación en https://myaccount.google.com/apppasswords.
+2. Authentication → Emails → SMTP Settings: activar SMTP propio. Host `smtp.gmail.com`, puerto `465`, usuario = la dirección de Gmail, contraseña = la contraseña de aplicación, remitente = la misma dirección, nombre `Game Journal`.
+3. Authentication → URL Configuration: Site URL = la URL de producción (sin barra final).
+4. Authentication → Emails → Templates → Reset Password. Asunto `Recuperá tu contraseña de Game Journal` y cuerpo:
+
+```html
+<p>Hola. Pediste elegir una contraseña nueva para Game Journal.</p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Elegir contraseña nueva</a></p>
+<p>El enlace sirve una sola vez y vence en 1 hora. Si no lo pediste, ignorá este correo: tu contraseña no cambia.</p>
+```
+
+El enlace debe usar `token_hash` y pasar por `/auth/confirm`; el `{{ .ConfirmationURL }}` predeterminado no funciona con este flujo.
 
 ## Google Sheets
 

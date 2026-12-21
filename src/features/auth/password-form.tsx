@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 
-export function PasswordForm() {
+export function PasswordForm({ reset = false }: { reset?: boolean }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -11,9 +11,7 @@ export function PasswordForm() {
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
-        const password = String(
-          new FormData(e.currentTarget).get("password"),
-        );
+        const password = String(new FormData(e.currentTarget).get("password"));
         const { error } = await browserClient().auth.updateUser({ password });
         if (error) {
           setError(
@@ -24,7 +22,7 @@ export function PasswordForm() {
       }}
     >
       <span className="eyebrow">GAME JOURNAL</span>
-      <h1>Elegí tu contraseña.</h1>
+      <h1>{reset ? "Elegí una contraseña nueva." : "Elegí tu contraseña."}</h1>
       <label>
         Contraseña nueva
         <input
