@@ -29,12 +29,22 @@ revoke all on function private.stamp_started_playing() from public, anon, authen
 create trigger stamp_started_playing before insert or update of data, started_playing_at on public.playthroughs
   for each row execute function private.stamp_started_playing();
 
--- Day one shows games in Jugando whose Empecé is in the last 30 days.
+-- Day one shows games in Jugando whose Empecé is in the last 30 days, dated
+-- on that Empecé day. The app stores Empecé as DD/MM/YYYY; older rows may
+-- use YYYY-MM-DD.
 select set_config('game_journal.quiet_reviews', 'on', false);
-update public.playthroughs set started_playing_at = updated_at
+with started as (
+  select id, case
+      when data->>'started' ~ '^\d{4}-\d{2}-\d{2}$' then to_date(data->>'started', 'YYYY-MM-DD')
+      when data->>'started' ~ '^\d{1,2}/\d{1,2}/\d{4}$' then to_date(data->>'started', 'DD/MM/YYYY')
+    end as day
+  from public.playthroughs
   where deleted_at is null and data->>'status' = 'playing'
-    and data->>'started' ~ '^\d{4}-\d{2}-\d{2}$'
-    and data->>'started' > to_char(current_date - 30, 'YYYY-MM-DD');
+)
+update public.playthroughs p
+  set started_playing_at = (s.day + time '12:00') at time zone 'America/Argentina/Buenos_Aires'
+  from started s
+  where p.id = s.id and s.day > current_date - 30 and s.day <= current_date;
 select set_config('game_journal.quiet_reviews', '', false);
 
 -- The timeline: your own posts and your friends' posts, newest first, as an

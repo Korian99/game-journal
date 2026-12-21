@@ -183,6 +183,24 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
   });
 }
 
+test("Amigos fits a phone screen with many friends and long names", async ({ page }) => {
+  const state = await mockApp(page);
+  state.friends.push(
+    { id: sofi, name: "mateoisrailev+gamejournal-test", show_reviews: true, show_sessions: true, show_details: true },
+    { id: "10000000-0000-4000-8000-000000000005", name: "Roger", show_reviews: true, show_sessions: true, show_details: true },
+  );
+  state.others = [];
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("./?tab=friends");
+  await expect(page.getByRole("heading", { name: "Tus amigos · 4" })).toBeVisible();
+  await expect(page.locator(".friend-post").first()).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const feed = await page.locator(".friends-feed").boundingBox();
+  expect(feed!.x + feed!.width).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: join(tmpdir(), "amigos-phone-many.png"), fullPage: true, animations: "disabled" });
+});
+
 test("Configuración lets you rename people, choose what each friend sees and remove or add friends", async ({ page }) => {
   const state = await mockApp(page);
   await page.setViewportSize({ width: 1280, height: 900 });
