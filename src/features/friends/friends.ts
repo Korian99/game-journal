@@ -1,0 +1,78 @@
+import { z } from "zod";
+import { effectiveCoverUrl } from "@/lib/covers";
+
+const id = z.uuid();
+const optionalText = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? null);
+const optionalNumber = z.number().finite().nullish().transform((value) => value ?? null);
+
+/** What one member shows one friend. All on by default. */
+export const friendSwitchesSchema = z.object({
+  show_reviews: z.boolean(),
+  show_sessions: z.boolean(),
+  show_details: z.boolean(),
+});
+export type FriendSwitches = z.infer<typeof friendSwitchesSchema>;
+
+export const friendSchema = friendSwitchesSchema.extend({
+  id,
+  name: z.string(),
+});
+export type Friend = z.infer<typeof friendSchema>;
+
+export const personSchema = z.object({ id, name: z.string() });
+export type Person = z.infer<typeof personSchema>;
+
+export const friendTargetSchema = z.object({ friendId: id });
+export const friendSwitchUpdateSchema = friendTargetSchema.extend(
+  friendSwitchesSchema.partial().shape,
+).refine(
+  (value) =>
+    value.show_reviews !== undefined ||
+    value.show_sessions !== undefined ||
+    value.show_details !== undefined,
+  { message: "Elegí qué mostrar." },
+);
+
+export const memberNameSchema = z.object({
+  memberId: id.optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Escribí un nombre.")
+    .max(40, "El nombre puede tener hasta 40 caracteres."),
+});
+
+const feedBase = {
+  id,
+  at: z.string(),
+  friendId: id,
+  friend: z.string(),
+  title: z.string().catch("Sin título"),
+  cover: z.unknown().transform((value) => effectiveCoverUrl(value) ?? null),
+  status: optionalText.catch(null),
+};
+export const feedItemSchema = z.discriminatedUnion("kind", [
+  z.object({
+    ...feedBase,
+    kind: z.literal("review"),
+    rating: optionalNumber.catch(null),
+    reason: optionalText,
+    comments: optionalText,
+  }),
+  z.object({
+    ...feedBase,
+    kind: z.literal("session"),
+    playedOn: z.string(),
+    hours: optionalNumber,
+    note: z.string(),
+  }),
+]);
+export type FeedItem = z.infer<typeof feedItemSchema>;
+
+export const feedQuerySchema = z.object({
+  before: z.iso.datetime({ offset: true }).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+});

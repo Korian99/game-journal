@@ -38,6 +38,8 @@ export function restoreSql(
     "-- Restore into an empty application database. Authentication and sharing are never recreated.",
     "begin;",
     "set local standard_conforming_strings=on;",
+    // Restored reviews keep their dates and do not show up as new in friends' feeds.
+    "set local game_journal.quiet_reviews='on';",
     "select pg_advisory_xact_lock(hashtextextended('game-journal-restore',0));",
     "do $$ begin",
     " if exists(select 1 from public.games) or exists(select 1 from public.playthroughs) or exists(select 1 from public.offers) or exists(select 1 from public.imports) or exists(select 1 from public.notifications) or exists(select 1 from public.scoring_guide) or exists(select 1 from public.data_check_preferences) or exists(select 1 from public.data_check_dismissals) or exists(select 1 from public.game_series) or exists(select 1 from public.game_series_members) or exists(select 1 from public.play_sessions) then raise exception 'El proyecto de destino no está vacío';end if;",
