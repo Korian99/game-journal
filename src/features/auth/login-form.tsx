@@ -2,8 +2,10 @@
 import { useState } from "react";
 import { resolveJournalReturnPath } from "@/lib/journal/journal-location";
 import { browserClient } from "@/lib/supabase/client";
-export function LoginForm() {
-  const [error, setError] = useState(""),
+export const expiredLinkMessage =
+  "El enlace venció o ya se usó. Pedí uno nuevo al administrador.";
+export function LoginForm({ linkError = false }: { linkError?: boolean }) {
+  const [error, setError] = useState(linkError ? expiredLinkMessage : ""),
     [busy, setBusy] = useState(false);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

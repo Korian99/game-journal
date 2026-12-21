@@ -1,6 +1,11 @@
 import { LoginForm } from "@/features/auth/login-form";
 import styles from "../(public)/public.module.css";
-export default function Login() {
+export default async function Login({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   return (
     <main className="login-page">
       <section className="login-story">
@@ -14,7 +19,7 @@ export default function Login() {
       </section>
       <section className="login-side">
         <div className={styles.loginContent}>
-          <LoginForm />
+          <LoginForm linkError={error === "link"} />
           <nav aria-label="Información" className={styles.loginLinks}>
             <a href="/about">Acerca de</a>
             <a href="/privacy">Privacidad</a>
