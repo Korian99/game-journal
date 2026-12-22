@@ -47,7 +47,6 @@ import {
   Compass,
   ChartNoAxesCombined,
   Bell,
-  CalendarDays,
   Heart,
   Library,
   LogOut,
@@ -75,7 +74,7 @@ import {
 import { JournalToolbar } from "./journal-toolbar";
 import { HistoryScreen, HistoryScreenHeader } from "@/features/library/history/history-screen";
 import { LibraryScreen, LibraryScreenHeader } from "@/features/library/library-screen";
-import { LibrarySectionNav } from "@/features/library/library-section-nav";
+import { LibrarySectionNav, WishSectionNav } from "@/features/library/library-section-nav";
 import { useGameTheme } from "@/features/library/use-game-theme";
 import {
   GameThemeArtwork,
@@ -100,10 +99,9 @@ import "@/features/sessions/play-sessions.css";
 const nav = [
   ["library", "Biblioteca", Library],
   ["wishlist", "Lista de deseos", Heart],
-  ["upcoming", "Próximos", CalendarDays],
+  ["friends", "Amigos", Users],
   ["suggestions", "¿Qué juego ahora?", Compass],
   ["statistics", "Estadísticas", ChartNoAxesCombined],
-  ["friends", "Amigos", Users],
   ["settings", "Configuración", Settings],
 ] as const;
 const topbarSearchKey = "journal-topbar-search";
@@ -695,12 +693,14 @@ export function JournalApp({
               onClick={() => switchView(key)}
               className={
                 (key === "library" && ["library", "journal"].includes(view)) ||
+                (key === "wishlist" && view === "upcoming") ||
                 view === key
                   ? "active"
                   : ""
               }
               aria-current={
                 (key === "library" && ["library", "journal"].includes(view)) ||
+                (key === "wishlist" && view === "upcoming") ||
                 view === key
                   ? "page"
                   : undefined
@@ -761,7 +761,7 @@ export function JournalApp({
         </button>
         <button
           type="button"
-          aria-current={view === "wishlist" ? "page" : undefined}
+          aria-current={["wishlist", "upcoming"].includes(view) ? "page" : undefined}
           onClick={() => switchView("wishlist")}
         >
           <Heart size={20} aria-hidden="true" />
@@ -769,18 +769,18 @@ export function JournalApp({
         </button>
         <button
           type="button"
-          aria-current={view === "upcoming" ? "page" : undefined}
-          onClick={() => switchView("upcoming")}
+          aria-current={view === "friends" ? "page" : undefined}
+          onClick={() => switchView("friends")}
         >
-          <CalendarDays size={20} aria-hidden="true" />
-          <span>Próximos</span>
+          <Users size={20} aria-hidden="true" />
+          <span>Amigos</span>
         </button>
         <button
           type="button"
           aria-expanded={sidebarOpen}
           aria-controls="journal-full-navigation"
           aria-current={
-            ["library", "journal", "wishlist", "upcoming"].includes(view)
+            ["library", "journal", "wishlist", "upcoming", "friends"].includes(view)
               ? undefined
               : "page"
           }
@@ -899,6 +899,12 @@ export function JournalApp({
                 if (section === "history") setView("journal");
                 else journalLocation.setLibrarySection(section);
               }}
+            />
+          )}
+          {["wishlist", "upcoming"].includes(view) && (
+            <WishSectionNav
+              current={view === "upcoming" ? "upcoming" : "wishlist"}
+              onNavigate={switchView}
             />
           )}
           {view === "library" ? (

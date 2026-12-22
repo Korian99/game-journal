@@ -517,8 +517,8 @@ test("on desktop the notebook sits beside a page that stays usable", async ({ pa
   await page.getByRole("button", { name: "Ver detalles de Current game", exact: true }).click();
   await expect(page.locator(".library-notebook-back")).toBeVisible();
   await page.screenshot({ path: join(tmpdir(), "notebook-panel-detail.png"), animations: "disabled" });
-  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("button", { name: "Próximos" }).click();
-  await expect(page).toHaveURL(/tab=upcoming/);
+  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("button", { name: "Lista de deseos" }).click();
+  await expect(page).toHaveURL(/tab=wishlist/);
   await page.keyboard.press("Escape");
   await expect(notes).toHaveValue("Written while browsing");
 

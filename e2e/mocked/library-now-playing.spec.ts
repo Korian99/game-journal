@@ -177,7 +177,8 @@ test("Jugando ahora selects privately, opens the playthrough and respects dirty 
   await back.click();
   await page.getByRole("button", { name: "Descartar cambios", exact: true }).click();
 
-  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("button", { name: "Próximos" }).click();
+  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("button", { name: "Lista de deseos" }).click();
+  await page.getByRole("link", { name: "Próximos", exact: true }).click();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Próximos" })).toBeVisible();
   await shortcut.click();
