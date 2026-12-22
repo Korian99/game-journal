@@ -1,5 +1,6 @@
 // Decides which slow test suites a pull request needs, from the files it touches.
-// Lint, types, unit tests and the build always run, so they are not listed here.
+// Lint, types, unit tests, the build and the login tests always run, so they are
+// not listed here.
 //
 // The "Pick checks" job of .github/workflows/ci.yml runs this file before
 // anything is installed: it can only import what comes with Node.
@@ -48,7 +49,8 @@ export const rules = [
   { path: "supabase/functions/", runs: neither },
   { path: "supabase/", runs: database },
 
-  { path: "e2e/", runs: browser },
+  { path: "e2e/mocked/", runs: browser },
+  { path: "e2e/", runs: neither },
   { path: "tests/browser-fixture/", runs: browser },
   { path: "tests/database/", runs: database },
   { path: "tests/fixtures/", runs: database },

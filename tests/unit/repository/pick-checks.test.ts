@@ -27,6 +27,7 @@ it.each([
   ["supabase/migrations/20270101000000_example.sql", ["database"]],
   ["tests/database/friends.integration.sql", ["database"]],
   ["e2e/mocked/friends/friends.spec.ts", ["browser"]],
+  ["e2e/app.spec.ts", []],
   ["src/app/api/friends/route.ts", []],
   ["supabase/functions/price-worker/index.ts", []],
   ["tests/unit/friends/friends-api.test.ts", []],

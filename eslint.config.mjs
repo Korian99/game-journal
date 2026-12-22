@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import ts from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 export default ts.config(
   {
@@ -7,13 +8,13 @@ export default ts.config(
       "node_modules/**",
       ".next/**",
       "test-results/**",
-      "supabase/functions/**",
       "next-env.d.ts",
     ],
   },
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}", "supabase/functions/**/*.ts"],
     extends: [js.configs.recommended, ...ts.configs.recommended],
+    plugins: { "react-hooks": reactHooks },
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
@@ -26,6 +27,8 @@ export default ts.config(
         },
       ],
       "no-empty": ["error", { allowEmptyCatch: true }],
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "error",
     },
   },
 );

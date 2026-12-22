@@ -10,7 +10,8 @@ export function useOverlayHistory(requestClose: () => boolean) {
     latest.current = requestClose;
   });
   useEffect(() => {
-    const run = ++generation.current;
+    generation.current += 1;
+    const run = generation.current;
     const url = window.location.href;
     const state = { ...window.history.state, journalOverlay: token };
     if (window.history.state?.journalOverlay)

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 import { defaultGameThemeColor } from "@/features/library/game-theme-colors";
 import {
@@ -64,13 +64,16 @@ export function useMemberAppearance(
     } catch {}
   }
 
+  const loadSaved = useEffectEvent((session: Session) =>
+    initialize(session).catch(() => {
+      if (!session.controller.signal.aborted) onError("No se pudo cargar la apariencia guardada.");
+    }),
+  );
   useEffect(() => {
     if (!memberId) return;
     const session: Session = { memberId, controller: new AbortController(), pending: Promise.resolve(), ready: false };
     sessionRef.current = session;
-    session.pending = initialize(session).catch(() => {
-      if (!session.controller.signal.aborted) onError("No se pudo cargar la apariencia guardada.");
-    });
+    session.pending = loadSaved(session);
     return () => {
       session.controller.abort();
       sessionRef.current = null;

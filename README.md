@@ -23,11 +23,13 @@ Abrir http://localhost:3000. La aplicación en el navegador usa una publishable 
 npm run lint
 npm test
 npm run typecheck
+# Funciones de Supabase; descarga Deno la primera vez
+npm run check:functions
 npm run build
 npm run test:browser
 # Opcional: Docker, bases descartables
 npm run test:database
-# E2E autenticado: solo con cuenta descartable
+# Login e invitaciones; con cuenta descartable, también el E2E autenticado
 npm run test:e2e
 ```
 

@@ -1,6 +1,8 @@
 import {createClient} from "npm:@supabase/supabase-js@2.118.0";
 import webpush from "npm:web-push@3.6.7";
 import {parseStoreUrl,parseSteam,parseNintendo} from "./domain.ts";
+type Offer={id:string;url:string;store:string;product:string;region:string;checked_at:string|null};
+type EdgeGlobal={EdgeRuntime?:{waitUntil:(work:Promise<unknown>)=>void}};
 const base=Deno.env.get("SUPABASE_URL")!;
 async function safeFetch(url:string,originalHost:string){
  for(let redirect=0;redirect<4;redirect++){
@@ -24,7 +26,7 @@ Deno.serve(async(req:Request)=>{
  const {data:offers,error}=await db.rpc("claim_offers",{member_id:owner});if(error)throw error;
  let failed=0;const cache=new Map();
  const {data:run}=await db.from("refresh_runs").insert({}).select("id").single();
- async function process(offer:any){
+ async function process(offer:Offer){
  try{
  const target=parseStoreUrl(offer.url);const key=offer.store+":"+offer.product+":"+offer.region;
  let quote=cache.get(key);if(!quote){const {data:cached}=await db.rpc("get_price_cache",{cache_key:key});quote=cached;}
@@ -44,7 +46,7 @@ Deno.serve(async(req:Request)=>{
  }
  for(let i=0;i<offers.length;i+=2)await Promise.all(offers.slice(i,i+2).map(process));
  if(run)await db.from("refresh_runs").update({finished_at:new Date().toISOString(),processed:offers.length,failed}).eq("id",run.id);
- if(offers.length===8){const next=fetch(base+"/functions/v1/price-worker",{method:"POST",headers:{"Content-Type":"application/json",...(owner?{Authorization:req.headers.get("authorization")!}:{"x-cron-secret":cronToken!})},body:"{}"});(globalThis as any).EdgeRuntime?.waitUntil(next);}
+ if(offers.length===8){const next=fetch(base+"/functions/v1/price-worker",{method:"POST",headers:{"Content-Type":"application/json",...(owner?{Authorization:req.headers.get("authorization")!}:{"x-cron-secret":cronToken!})},body:"{}"});(globalThis as EdgeGlobal).EdgeRuntime?.waitUntil(next);}
  return Response.json({processed:offers.length,failed,continued:offers.length===8});
  }catch(e){return Response.json({error:"Actualización no completada: "+String((e as Error).message??e)},{status:500});}
 });

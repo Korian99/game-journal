@@ -19,7 +19,7 @@ export function InlineEditBar({
     if (!idleConfirmation) return;
     const timeout = window.setTimeout(() => setDismissed(true), 2500);
     return () => window.clearTimeout(timeout);
-  }, [edit.active?.field, edit.error, edit.message, edit.saving]);
+  }, [idleConfirmation, edit.active?.field, edit.error, edit.message, edit.saving]);
 
   if (
     (!edit.active && !edit.message && !edit.error) ||
