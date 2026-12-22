@@ -37,7 +37,7 @@ El endpoint acepta solo los hosts y formatos de producto permitidos por `parseSt
 - `components/games/editor/store-preview-card.tsx`: cotización temporal.
 - `lib/offers/store-preview-contract.ts`: contrato validado, compartido con el cliente.
 - `lib/offers/store-preview.ts`: lectura limitada, selección de producto y normalización de fechas.
-- `tests/store-preview.test.ts` y `e2e/mocked/entry-start.spec.ts`: API con tiendas simuladas y recorridos de escritorio/móvil.
+- `tests/unit/stores/store-preview.test.ts` y `e2e/mocked/entries/entry-start.spec.ts`: API con tiendas simuladas y recorridos de escritorio/móvil.
 
 No requiere migración, configuración adicional ni cambios en los workers.
 

@@ -27,8 +27,8 @@ Funciones internas y credenciales permanecen en Supabase; no se devuelven endpoi
 
 ## Verificación
 
-- Tests de descuentos, objetivo estricto, ausencia de alertas repetidas, preferencias, juegos silenciados/fuera de listas, lanzamientos, aislamiento por cuenta, permisos, reclamaciones concurrentes y reintentos por dispositivo en tests/notifications.integration.sql (rollback, sin red).
-- Tests de API, permiso antes de esperar la red, worker autenticado, parser de fechas, enlaces seguros y tratamiento de fallos en tests/notifications.test.ts y tests/notification-settings.test.ts.
+- Tests de descuentos, objetivo estricto, ausencia de alertas repetidas, preferencias, juegos silenciados/fuera de listas, lanzamientos, aislamiento por cuenta, permisos, reclamaciones concurrentes y reintentos por dispositivo en tests/database/notifications.integration.sql (rollback, sin red).
+- Tests de API, permiso antes de esperar la red, worker autenticado, parser de fechas, enlaces seguros y tratamiento de fallos en tests/unit/notifications/notifications.test.ts y tests/unit/notifications/notification-settings.test.ts.
 - Inspección de Configuración a 1440 y 390 px, guardado y reversión de preferencias tras fallo de red, envío de prueba simulado y lectura de avisos.
 - Worker remoto comprobado con HTTP 200. La recepción física de push en el teléfono queda pendiente de activar el dispositivo y pulsar la prueba después de publicar el frontend.
 

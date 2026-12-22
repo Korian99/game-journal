@@ -32,8 +32,8 @@ Complete daily recovery JSON includes both new tables, including dismissals atta
 
 ## Verification
 
-- Unit/API: npm test -- tests/data-checks.test.ts tests/data-checks-api.test.ts tests/data-checks-backup.test.ts tests/journal-location.test.ts
-- Browser: npm run test:browser -- e2e/mocked/data-checks.spec.ts
+- Unit/API: npm test -- tests/unit/settings/data-checks.test.ts tests/unit/settings/data-checks-api.test.ts tests/unit/backups/data-checks-backup.test.ts tests/unit/journal/journal-location.test.ts
+- Browser: npm run test:browser -- e2e/mocked/settings/data-checks.spec.ts
 - Isolated ownership, invalidation, full backup and restore: npm run test:database
 - Full regression: npm test; npm run lint; npm run typecheck; npm run build; npm run test:browser
 

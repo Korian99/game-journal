@@ -1,8 +1,14 @@
 name: Checks
 
-# Every check runs on every pull request and every push to main.
-# The three jobs run in parallel, and inside "Code checks" each step runs
-# even if an earlier one failed, so one failure never hides another.
+# "Code checks" always runs. On a pull request, "Pick checks" looks at the files
+# it changes and decides if "Browser tests" and "Database tests" are needed; the
+# folders are listed in scripts/pick-checks.mjs. On main everything runs.
+# The jobs run in parallel, and inside "Code checks" each step runs even if an
+# earlier one failed, so one failure never hides another.
+#
+# The three required checks are chosen with "if" on each job, never with "paths"
+# up here: GitHub counts a skipped job as passed, but a workflow that doesn't
+# start leaves its required checks waiting and blocks the merge.
 on:
   push:
     branches: [main]
@@ -48,8 +54,27 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
 
+  changes:
+    name: Pick checks
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      browser: ${{ steps.pick.outputs.browser }}
+      database: ${{ steps.pick.outputs.database }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # The merge with main and its parents, to compare them.
+      - id: pick
+        run: node scripts/pick-checks.mjs
+
+  # Only an explicit "false" skips a job. If "Pick checks" fails or didn't run,
+  # there is no answer and the tests run.
   browser:
     name: Browser tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.browser != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Playwright's official image already has Chromium and every system
@@ -79,6 +104,8 @@ jobs:
 
   database:
     name: Database tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.database != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
