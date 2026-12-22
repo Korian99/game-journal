@@ -13,8 +13,15 @@ import {
 } from "./friends";
 import "./friends.css";
 
+// A page left open across a release can meet post types it doesn't know yet:
+// skip those posts instead of failing the whole timeline.
 const feedPageSchema = z.object({
-  items: z.array(feedItemSchema),
+  items: z.array(z.unknown()).transform((rows) =>
+    rows.flatMap((row) => {
+      const item = feedItemSchema.safeParse(row);
+      return item.success ? [item.data] : [];
+    }),
+  ),
   nextBefore: z.string().nullable(),
 });
 export const friendsListSchema = z.object({
