@@ -1,14 +1,14 @@
 .app-shell.notebook-app,
 body:has(.notebook-app) .modal-content {
-  --bg: var(--journal-palette-dark-bg, #222326);
-  --surface: var(--journal-palette-dark-surface, #2b2c30);
-  --raised: var(--journal-palette-dark-raised, #36383d);
-  --line: var(--journal-palette-dark-line, #4d4f55);
-  --row-line: var(--journal-palette-dark-line, #414349);
-  --text: var(--journal-palette-dark-text, #eeeae0);
-  --muted: var(--journal-palette-dark-muted, #b9b8b1);
-  --accent: var(--journal-palette-dark-accent, #c4a25a);
-  --ink: var(--journal-palette-dark-ink, #222326);
+  --bg: var(--journal-palette-dark-bg, #211c17);
+  --surface: var(--journal-palette-dark-surface, #322a22);
+  --raised: var(--journal-palette-dark-raised, #41372d);
+  --line: var(--journal-palette-dark-line, #5b4e40);
+  --row-line: var(--journal-palette-dark-line, #4c4135);
+  --text: var(--journal-palette-dark-text, #f4ead6);
+  --muted: var(--journal-palette-dark-muted, #c4b69e);
+  --accent: var(--journal-palette-dark-accent, #e2ad4a);
+  --ink: var(--journal-palette-dark-ink, #211c17);
   --error: #e29483;
   --font-body: "Trebuchet MS", "Segoe UI", sans-serif;
   color: var(--text);
@@ -17,15 +17,15 @@ body:has(.notebook-app) .modal-content {
 
 :root.light .app-shell.notebook-app,
 :root.light body:has(.notebook-app) .modal-content {
-  --bg: var(--journal-palette-light-bg, #ede5d8);
-  --surface: var(--journal-palette-light-surface, #f5eee3);
-  --raised: var(--journal-palette-light-raised, #e2d5c2);
-  --line: var(--journal-palette-light-line, #cebea7);
+  --bg: var(--journal-palette-light-bg, #ecdfc8);
+  --surface: var(--journal-palette-light-surface, #faf3e5);
+  --raised: var(--journal-palette-light-raised, #e4d4b8);
+  --line: var(--journal-palette-light-line, #cfbb97);
   --row-line: color-mix(in srgb, var(--line) 65%, var(--muted));
-  --text: var(--journal-palette-light-text, #332a21);
-  --muted: var(--journal-palette-light-muted, #7a6957);
-  --accent: var(--journal-palette-light-accent, #a46b32);
-  --ink: var(--journal-palette-light-ink, #f5eee3);
+  --text: var(--journal-palette-light-text, #35281c);
+  --muted: var(--journal-palette-light-muted, #6a5742);
+  --accent: var(--journal-palette-light-accent, #9a5518);
+  --ink: var(--journal-palette-light-ink, #faf3e5);
   --error: #a42e24;
   color-scheme: light;
 }

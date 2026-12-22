@@ -15,15 +15,15 @@
   color-scheme: dark;
 }
 :root.light {
-  --bg: #ede5d8;
-  --surface: #f5eee3;
-  --raised: #e2d5c2;
-  --line: #cebea7;
-  --text: #332a21;
-  --muted: #7a6957;
-  --accent: #a46b32;
+  --bg: #ecdfc8;
+  --surface: #faf3e5;
+  --raised: #e4d4b8;
+  --line: #cfbb97;
+  --text: #35281c;
+  --muted: #6a5742;
+  --accent: #9a5518;
   --collection-highlight: #A4A432;
-  --ink: #f5eee3;
+  --ink: #faf3e5;
   --error: #a42e24;
   color-scheme: light;
 }

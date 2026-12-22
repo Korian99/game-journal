@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { appearancePaletteSchema } from "../src/features/settings/appearance-contracts";
 import {
@@ -45,6 +46,15 @@ it("ships presets that the API accepts, with Cuaderno as the default", () => {
     expect(appearancePaletteSchema.parse(palette)).toEqual(palette);
     expect(paletteContrastIssue(palette.dark)).toBeNull();
     expect(paletteContrastIssue(palette.light)).toBeNull();
+  }
+});
+
+it("paints Cuaderno in CSS with the same colors as its card", () => {
+  const css = readFileSync(new URL("../src/features/journal/notebook-theme.css", import.meta.url), "utf8");
+  for (const mode of ["dark", "light"] as const) {
+    for (const [role, color] of Object.entries(defaultJournalPalette[mode])) {
+      expect(css).toContain(`--${role}: var(--journal-palette-${mode}-${role}, ${color});`);
+    }
   }
 });
 
@@ -105,4 +115,23 @@ it("only uses the pinned accent when the cover gave no colors", () => {
   const partial = gamePalettePresets("#346ab4", ["#9d20ea"]);
   expect(partial[0].palette).not.toEqual(fromAccent[0].palette);
   expect(gamePalettePresets("#000000", ["#9d20ea"])).toEqual(partial);
+});
+
+it("puts the darkest cover color behind and the strongest other one in front", () => {
+  const dominant = (color: string) => {
+    const channels = [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16));
+    return "rgb"[channels.indexOf(Math.max(...channels))];
+  };
+  // Ocarina of Time: the gold logo, the sky and the forest.
+  const [cover] = gamePalettePresets("#a46b32", ["#cba24f", "#87aeca", "#28623b"]);
+  for (const mode of ["dark", "light"] as const) {
+    const { bg, surface, accent } = cover.palette[mode];
+    expect([bg, surface].map(dominant)).toEqual(["g", "g"]);
+    expect(dominant(accent)).toBe("r");
+  }
+});
+
+it("keeps a colorless accent on the journal's warm hue", () => {
+  const { bg } = gamePalettePresets("#808080", [])[0].palette.dark;
+  expect(parseInt(bg.slice(1, 3), 16)).toBeGreaterThan(parseInt(bg.slice(5, 7), 16));
 });

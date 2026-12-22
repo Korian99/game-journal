@@ -36,7 +36,7 @@ test("appearance saved on this device moves to the account once and is then clea
 
   const pageBackground = page.locator(".main");
   await page.goto("./?tab=settings");
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(245, 234, 242)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(238, 220, 234)");
   await expect(page.locator("html")).toHaveClass(/\blight\b/);
   expect(writes).toEqual([{
     method: "PUT",
@@ -47,7 +47,7 @@ test("appearance saved on this device moves to the account once and is then clea
     .toEqual([]);
 
   await page.reload();
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(245, 234, 242)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(238, 220, 234)");
   expect(writes).toHaveLength(1);
   expect(stored.get(memberId)?.palette).toEqual(plum);
 });
@@ -68,18 +68,18 @@ test("a failed palette save keeps the previous colors until a retry succeeds", a
   const pageBackground = page.locator(".main");
   await page.goto("./?tab=settings");
   await expect(plumCard).toBeEnabled();
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(34, 35, 38)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(33, 28, 23)");
 
   await plumCard.click();
   await expect(page.getByText("No se pudo guardar la apariencia. Volvé a intentarlo.")).toBeVisible();
   await expect(plumCard).toHaveAttribute("aria-pressed", "false");
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(34, 35, 38)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(33, 28, 23)");
 
   await plumCard.click();
   await expect(plumCard).toHaveAttribute("aria-pressed", "true");
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(35, 26, 41)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(32, 18, 43)");
   await page.reload();
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(35, 26, 41)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(32, 18, 43)");
 });
 
 test("a reload shows the saved colors before the journal data arrives", async ({ page }) => {
@@ -90,7 +90,7 @@ test("a reload shows the saved colors before the journal data arrives", async ({
   }, { memberId, preferences: { mode: "light", palette: plum, game: { entryId, color: "#346ab4" } } });
 
   await page.goto("./?ssrHydration&tab=settings");
-  await expect(page.locator(".main")).toHaveCSS("background-color", "rgb(245, 234, 242)");
+  await expect(page.locator(".main")).toHaveCSS("background-color", "rgb(238, 220, 234)");
   await expect(page.locator("html")).toHaveClass(/\blight\b/);
   await expect(page.locator(".app-shell")).toHaveClass(/\bhas-game-theme\b/);
   expect(await page.evaluate(() =>
@@ -107,6 +107,6 @@ test("the account's saved colors replace outdated server-provided ones", async (
   }, { memberId, preferences: { mode: "light", palette: plum, game: null } });
 
   await page.goto("./?tab=settings");
-  await expect(page.locator(".main")).toHaveCSS("background-color", "rgb(34, 35, 38)");
+  await expect(page.locator(".main")).toHaveCSS("background-color", "rgb(33, 28, 23)");
   await expect(page.locator("html")).not.toHaveClass(/\blight\b/);
 });
