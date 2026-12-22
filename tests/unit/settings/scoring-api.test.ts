@@ -5,6 +5,7 @@ vi.mock("@/lib/auth", async () => ({
   apiError: (await import("@/lib/api-errors")).errorResponse,
 }));
 import { GET, PUT } from "@/app/api/scoring/route";
+import { namedError } from "@/lib/api-errors";
 const entries = [
   { score_threshold: 100, meaning: "Perfecto" },
   { score_threshold: 0, meaning: "Malo" },
@@ -71,8 +72,8 @@ it.each(
   expect((await put({ entries })).status).toBe(400);
   expect(rpc).not.toHaveBeenCalled();
 });
-it.each(["UNAUTHORIZED", "FORBIDDEN"])("enforces %s", async (reason) => {
-  auth.mockRejectedValue(Error(reason));
+it.each(["UNAUTHORIZED", "FORBIDDEN"] as const)("enforces %s", async (reason) => {
+  auth.mockRejectedValue(namedError(reason));
   const response = await put({ entries });
   expect(response.status).toBe(reason === "UNAUTHORIZED" ? 401 : 403);
   expect(rpc).not.toHaveBeenCalled();

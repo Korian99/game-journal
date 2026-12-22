@@ -6,6 +6,7 @@ vi.mock("@/lib/auth", async () => ({
   apiError: (await import("@/lib/api-errors")).errorResponse,
 }));
 import { GET, PATCH, PUT } from "@/app/api/appearance/route";
+import { namedError } from "@/lib/api-errors";
 import { appearanceResponseSchema } from "@/features/settings/appearance-contracts";
 import { palettePresets } from "@/features/settings/journal-palette";
 
@@ -117,7 +118,7 @@ it("reports a pin to a missing or trashed playthrough as not found", async () =>
 });
 
 it("requires a session", async () => {
-  auth.mockRejectedValue(new Error("UNAUTHORIZED"));
+  auth.mockRejectedValue(namedError("UNAUTHORIZED"));
   expect((await GET()).status).toBe(401);
   expect((await patch({ memberId: owner, patch: { mode: "dark" } })).status).toBe(401);
 });

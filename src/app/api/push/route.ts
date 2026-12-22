@@ -1,4 +1,4 @@
-import { databaseError } from "@/lib/api-errors";
+import { databaseError, HttpError } from "@/lib/api-errors";
 import { authorized, apiError } from "@/lib/auth";
 import { bodyJson } from "@/lib/validation";
 import { z } from "zod";
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       })
       .parse(await bodyJson(request));
     if (!subscription.endpoint.startsWith("https://"))
-      throw Error("Endpoint inválido");
+      throw new HttpError("VALIDATION", "Endpoint inválido");
     const { error } = await db
       .from("push_subscriptions")
       .upsert(
@@ -45,7 +45,9 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const { db } = await authorized();
-    const { endpoint } = await bodyJson(request);
+    const { endpoint } = z
+      .object({ endpoint: z.string() })
+      .parse(await bodyJson(request));
     const { error } = await db
       .from("push_subscriptions")
       .delete()

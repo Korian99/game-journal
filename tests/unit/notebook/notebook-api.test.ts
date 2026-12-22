@@ -5,6 +5,7 @@ vi.mock("@/lib/auth", async () => ({
   apiError: (await import("@/lib/api-errors")).errorResponse,
 }));
 import { GET, PUT } from "@/app/api/notebook/route";
+import { namedError } from "@/lib/api-errors";
 
 const owner = "10000000-0000-4000-8000-000000000001";
 const maybeSingle = vi.fn(),
@@ -109,10 +110,10 @@ it("rejects owner injection and invalid text before writing", async () => {
   expect(rpc).not.toHaveBeenCalled();
 });
 
-it.each(["UNAUTHORIZED", "FORBIDDEN"])(
+it.each(["UNAUTHORIZED", "FORBIDDEN"] as const)(
   "enforces %s for load and save",
   async (reason) => {
-    auth.mockRejectedValue(Error(reason));
+    auth.mockRejectedValue(namedError(reason));
     const expected = reason === "UNAUTHORIZED" ? 401 : 403;
     expect((await GET()).status).toBe(expected);
     expect((await put({ content: "Private" })).status).toBe(expected);

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { authorized, apiError } from "@/lib/auth";
-import { HttpError, databaseError } from "@/lib/api-errors";
+import { databaseError, namedError, trustedData } from "@/lib/api-errors";
 import { bodyJson } from "@/lib/validation";
 import {
   newSessionSchema,
@@ -14,14 +14,11 @@ const columns = "id,entry_id,played_on,note,hours,created_at";
 const headers = { "Cache-Control": "private, no-store" };
 
 function saved(data: unknown) {
-  const session = playSessionSchema.safeParse(data);
-  if (!session.success)
-    throw new HttpError(
-      "TEMPORARY",
-      "No se pudo confirmar la sesión. Volvé a intentarlo.",
-      503,
-    );
-  return session.data;
+  return trustedData(
+    playSessionSchema,
+    data,
+    "No se pudo confirmar la sesión. Volvé a intentarlo.",
+  );
 }
 
 export async function GET(request: Request) {
@@ -86,7 +83,7 @@ export async function PATCH(request: Request) {
       .select(columns)
       .maybeSingle();
     if (error) databaseError(error);
-    if (!data) throw Error("NOT_FOUND");
+    if (!data) throw namedError("NOT_FOUND");
     return Response.json({ session: saved(data) }, { headers });
   } catch (error) {
     return apiError(error);
@@ -105,7 +102,7 @@ export async function DELETE(request: Request) {
       .select("id")
       .maybeSingle();
     if (error) databaseError(error);
-    if (!data) throw Error("NOT_FOUND");
+    if (!data) throw namedError("NOT_FOUND");
     return Response.json({ ok: true }, { headers });
   } catch (error) {
     return apiError(error);

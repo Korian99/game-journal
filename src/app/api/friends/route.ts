@@ -1,5 +1,5 @@
 import { authorized, apiError } from "@/lib/auth";
-import { databaseError } from "@/lib/api-errors";
+import { databaseError, HttpError, trustedData } from "@/lib/api-errors";
 import { bodyJson } from "@/lib/validation";
 import {
   friendSchema,
@@ -28,7 +28,9 @@ export async function GET() {
       (friendships.data ?? []).map((row) => [row.friend_id as string, row]),
     );
     const people = (members.data ?? [])
-      .map((row) => personSchema.parse({ id: row.id, name: row.display_name }))
+      .map((row) =>
+        trustedData(personSchema, { id: row.id, name: row.display_name }),
+      )
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
     return Response.json(
       {
@@ -36,7 +38,7 @@ export async function GET() {
           .filter((person) => switches.has(person.id))
           .map((person) => {
             const row = switches.get(person.id)!;
-            return friendSchema.parse({
+            return trustedData(friendSchema, {
               ...person,
               show_reviews: row.show_reviews,
               show_sessions: row.show_sessions,
@@ -81,9 +83,10 @@ export async function PATCH(request: Request) {
       .maybeSingle();
     if (error) databaseError(error);
     if (!data)
-      return Response.json(
-        { error: "Esa persona ya no está entre tus amigos." },
-        { status: 404, headers },
+      throw new HttpError(
+        "NOT_FOUND",
+        "Esa persona ya no está entre tus amigos.",
+        404,
       );
     return Response.json({ ok: true }, { headers });
   } catch (error) {

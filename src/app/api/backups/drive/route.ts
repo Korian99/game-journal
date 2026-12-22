@@ -1,6 +1,6 @@
 import { adminAuthorized, apiError } from "@/lib/auth";
 import { bodyJson } from "@/lib/validation";
-import { HttpError, databaseError } from "@/lib/api-errors";
+import { databaseError, HttpError, trustedData } from "@/lib/api-errors";
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { CodeChallengeMethod } from "google-auth-library";
@@ -60,13 +60,14 @@ export async function GET(request: Request) {
           "Todavía no hay una copia disponible.",
           404,
         );
-      const run = z
-          .object({
+      const run = trustedData(
+          z.object({
             id: z.string(),
             file_ids: z.record(z.string(), z.string()),
             manifest: manifestSchema,
-          })
-          .parse(data),
+          }),
+          data,
+        ),
         artifact = run.manifest.files[kind];
       const bytes = await driveClient(
         credentials.refreshToken,

@@ -153,11 +153,11 @@ export function JournalApp({
     setBusy,
     setError,
     setNotice,
-    reloadJournal,
+    refreshJournal,
     performAction,
     removeRecord,
     acceptRecord,
-    reloadRecords,
+    refreshRecords,
     getRecord,
   } = useJournalData(initialJournal);
   const { preferences, saveAppearance } = useMemberAppearance(
@@ -441,7 +441,7 @@ export function JournalApp({
     } catch (failure) {
       if (failure instanceof ApiRequestError) {
         if (["CONFLICT", "NETWORK", "INVALID_RESPONSE"].includes(failure.code)) {
-          await reloadRecords();
+          await refreshRecords();
           if (getRecord(id)?.reminder === reminder) return;
         }
         if (failure.code === "CONFLICT")
@@ -848,7 +848,7 @@ export function JournalApp({
             saveError={inlineEditing.error}
             canOpen={() => detailNavigationGuard.current()}
             currentGame={gameColor ? { showing: !topbarSearch, onToggle: toggleTopbarSearch } : undefined}
-            onRetry={() => void reloadRecords()}
+            onRetry={() => void refreshRecords()}
             onAdd={addEntryTitled}
             onChoose={async (entry, decision) => {
               if (!entry.id || !getRecord(entry.id)) {
@@ -977,7 +977,7 @@ export function JournalApp({
                 }
                 : {warning.message}{" "}
                 {warning.stale && "Se conserva la última versión."}
-                <button onClick={() => void reloadJournal()}>Reintentar</button>
+                <button onClick={() => void refreshJournal()}>Reintentar</button>
               </div>
             ))}
           <div className="floating-messages">
@@ -1052,15 +1052,15 @@ export function JournalApp({
                     void setGameTheme({ entryId: gameTheme.entry.id, color });
                 },
               }}
-              onNotificationSettingsChanged={reloadJournal}
+              onNotificationSettingsChanged={refreshJournal}
               onTrashChanged={async () => {
                 setUndoEntry(null);
-                await reloadJournal();
+                await refreshJournal();
               }}
               onInviteError={setError}
               friends={{
                 myName: member?.display_name ?? "",
-                onNameChanged: () => void reloadRecords(),
+                onNameChanged: () => void refreshRecords(),
                 onError: setError,
                 onNotice: setNotice,
               }}
@@ -1075,7 +1075,7 @@ export function JournalApp({
                   inlineEditing.dirty,
                 dirty: inlineEditing.dirty,
                 location: journalLocation,
-                onReload: () => void reloadRecords(),
+                onReload: () => void refreshRecords(),
                 onView: (entry) => {
                   if (
                     inlineEditing.dirty ||
@@ -1166,7 +1166,7 @@ export function JournalApp({
                 inlineEditing.dirty
               }
               dirty={inlineEditing.dirty}
-              onRetry={() => void reloadRecords()}
+              onRetry={() => void refreshRecords()}
               onView={(entry) => {
                 if (inlineEditing.dirty || inlineEditing.saving) return;
                 const current = getRecord(entry.id ?? "");

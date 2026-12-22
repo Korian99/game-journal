@@ -1,5 +1,5 @@
 import { authorized, apiError } from "@/lib/auth";
-import { databaseError, HttpError } from "@/lib/api-errors";
+import { databaseError, HttpError, trustedData } from "@/lib/api-errors";
 import { bodyJson } from "@/lib/validation";
 import { journalEntrySchema } from "@/lib/contracts";
 import {
@@ -10,14 +10,11 @@ import {
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
 function canonicalState(value: unknown) {
-  const parsed = dataCheckStateSchema.safeParse(value);
-  if (!parsed.success)
-    throw new HttpError(
-      "INVALID_RESPONSE",
-      "No se pudieron validar las preferencias recibidas.",
-      503,
-    );
-  return parsed.data;
+  return trustedData(
+    dataCheckStateSchema,
+    value,
+    "No se pudieron validar las preferencias recibidas.",
+  );
 }
 export async function GET() {
   try {
@@ -44,7 +41,7 @@ export async function POST(request: Request) {
           "La partida ya no está disponible.",
           404,
         );
-      const entry = journalEntrySchema.parse(data);
+      const entry = trustedData(journalEntrySchema, data);
       const finding = dataChecks([entry]).find((f) => f.kind === command.kind);
       if (
         !finding ||

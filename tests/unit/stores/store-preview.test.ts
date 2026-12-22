@@ -5,6 +5,7 @@ vi.mock("@/lib/auth", async () => {
   return { authorized: auth, apiError: errorResponse };
 });
 import { POST } from "@/app/api/store-preview/route";
+import { namedError } from "@/lib/api-errors";
 
 const steam = "https://store.steampowered.com/app/620/Portal_2/?cc=US";
 const nintendo = "https://www.nintendo.com/es-ar/store/products/test-switch/";
@@ -288,7 +289,7 @@ it("reports temporary lookup failures without creating anything", async () => {
   expect((await response.json()).code).toBe("TEMPORARY");
 });
 it("requires an active account before making a store request", async () => {
-  auth.mockRejectedValue(new Error("UNAUTHORIZED"));
+  auth.mockRejectedValue(namedError("UNAUTHORIZED"));
   expect((await preview(steam)).status).toBe(401);
   expect(fetchStore).not.toHaveBeenCalled();
 });

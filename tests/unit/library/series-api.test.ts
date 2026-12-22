@@ -6,6 +6,7 @@ vi.mock("@/lib/auth", async () => ({
   apiError: (await import("@/lib/api-errors")).errorResponse,
 }));
 import { DELETE, GET, POST } from "@/app/api/series/route";
+import { namedError } from "@/lib/api-errors";
 const id = "56565656-5656-4656-8656-565656565656";
 const gameId = "10000000-0000-4000-8000-000000000001";
 const updatedAt = "2026-10-21T06:00:00+00:00";
@@ -84,10 +85,10 @@ it("accepts PostgreSQL offset timestamps for revision-checked delete", async () 
   expect(failed.status).toBe(503);
 });
 
-it.each(["UNAUTHORIZED", "FORBIDDEN"])(
+it.each(["UNAUTHORIZED", "FORBIDDEN"] as const)(
   "uses application auth errors for %s",
   async (reason) => {
-    auth.mockRejectedValue(Error(reason));
+    auth.mockRejectedValue(namedError(reason));
     expect((await GET()).status).toBe(reason === "UNAUTHORIZED" ? 401 : 403);
     expect(rpc).not.toHaveBeenCalled();
   },

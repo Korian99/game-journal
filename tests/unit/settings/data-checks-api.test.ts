@@ -6,6 +6,7 @@ vi.mock("@/lib/auth", async () => ({
   apiError: (await import("@/lib/api-errors")).errorResponse,
 }));
 import { GET, POST } from "@/app/api/data-checks/route";
+import { namedError } from "@/lib/api-errors";
 const owner = "10000000-0000-4000-8000-000000000001",
   entryId = "20000000-0000-4000-8000-000000000001";
 const state = {
@@ -110,8 +111,8 @@ it("does not dismiss absent or trashed entries", async () => {
     ).status,
   ).toBe(404);
 });
-it.each(["UNAUTHORIZED", "FORBIDDEN"])("enforces %s", async (reason) => {
-  auth.mockRejectedValue(Error(reason));
+it.each(["UNAUTHORIZED", "FORBIDDEN"] as const)("enforces %s", async (reason) => {
+  auth.mockRejectedValue(namedError(reason));
   expect((await GET()).status).toBe(reason === "UNAUTHORIZED" ? 401 : 403);
   expect(rpc).not.toHaveBeenCalled();
 });

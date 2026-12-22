@@ -74,7 +74,10 @@ export async function POST(request: Request) {
     if (action === "status")
       return Response.json({ subscribed: !!device }, { headers });
     if (!device)
-      throw Error("Activá las notificaciones en este dispositivo primero.");
+      throw new HttpError(
+        "VALIDATION",
+        "Activá las notificaciones en este dispositivo primero.",
+      );
     const { data: eventId, error: queueError } = await db.rpc(
       "request_test_notification",
       { endpoint },

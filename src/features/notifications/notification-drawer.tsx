@@ -84,7 +84,8 @@ export function NotificationDrawer({
   useEffect(() => {
     if (open) {
       navigating.current = false;
-      void resource.load();
+      // A new version means that the list changed after any read under way.
+      void resource.refresh();
     }
   }, [open, resource, version]);
   async function next() {
@@ -165,7 +166,7 @@ export function NotificationDrawer({
                 : previous,
             );
           },
-          refresh: resource.invalidate,
+          refresh: resource.refresh,
         };
       }),
     [observeNotificationReads, resource, currentPages],

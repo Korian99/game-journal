@@ -1,5 +1,5 @@
 import { authorized, apiError } from "@/lib/auth";
-import { HttpError, databaseError } from "@/lib/api-errors";
+import { databaseError, trustedData } from "@/lib/api-errors";
 import { bodyJson } from "@/lib/validation";
 import {
   notebookSaveSchema,
@@ -19,14 +19,12 @@ export async function GET() {
       .maybeSingle();
     if (error) databaseError(error);
 
-    const state = notebookSchema.safeParse(data ?? { content: "" });
-    if (!state.success)
-      throw new HttpError(
-        "TEMPORARY",
-        "No se pudo consultar el cuaderno. Volvé a intentarlo.",
-        503,
-      );
-    return Response.json(state.data, { headers });
+    const state = trustedData(
+      notebookSchema,
+      data ?? { content: "" },
+      "No se pudo consultar el cuaderno. Volvé a intentarlo.",
+    );
+    return Response.json(state, { headers });
   } catch (error) {
     return apiError(error);
   }
@@ -42,24 +40,22 @@ export async function PUT(request: Request) {
     });
     if (error) databaseError(error);
 
-    const saved = notebookSchema.safeParse({ content: data });
-    if (!saved.success)
-      throw new HttpError(
-        "TEMPORARY",
-        "No se pudo confirmar el guardado del cuaderno. Volvé a intentarlo.",
-        503,
-      );
+    const saved = trustedData(
+      notebookSchema,
+      { content: data },
+      "No se pudo confirmar el guardado del cuaderno. Volvé a intentarlo.",
+    );
     // Another stored text means the notes changed elsewhere and were kept.
-    if (saved.data.content !== input.content)
+    if (saved.content !== input.content)
       return Response.json(
         {
           error: "El cuaderno cambió en otro lugar.",
           code: "CONFLICT",
-          details: saved.data,
+          details: saved,
         },
         { status: 409, headers },
       );
-    return Response.json(saved.data, { headers });
+    return Response.json(saved, { headers });
   } catch (error) {
     return apiError(error);
   }

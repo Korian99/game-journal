@@ -4,13 +4,23 @@ import { bodyJson } from "@/lib/validation";
 import { databaseError, HttpError } from "@/lib/api-errors";
 import { readOffers } from "@/lib/read-offers";
 import { z } from "zod";
+function storePage(url: string) {
+  try {
+    return parseStoreUrl(url);
+  } catch {
+    throw new HttpError(
+      "VALIDATION",
+      "Usá una página de un juego de Steam o Nintendo compatible.",
+    );
+  }
+}
 export async function POST(request: Request) {
   try {
     const { db, user } = await authorized();
     const input = z
       .object({ gameId: z.uuid(), url: z.string().max(2000) })
       .parse(await bodyJson(request));
-    const item = parseStoreUrl(input.url);
+    const item = storePage(input.url);
     const { data, error } = await db
       .from("offers")
       .insert({

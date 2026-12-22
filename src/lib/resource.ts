@@ -18,23 +18,20 @@ export function createResource<T>(
     },
     revision = 0,
     inFlight: Promise<void> | null = null,
-    invalidated = false;
+    outdated = false;
   const listeners = new Set<() => void>();
   const publish = (next: ResourceState<T>) => {
     state = next;
     listeners.forEach((listener) => listener());
   };
-  async function load(): Promise<void> {
-    if (inFlight) return inFlight;
-    const started = revision;
-    publish({
-      ...state,
-      status: "loading",
-      error: "",
-    });
-    const operation = (async () => {
+  async function run(): Promise<void> {
+    do {
+      outdated = false;
+      const started = revision;
+      publish({ ...state, status: "loading", error: "" });
       try {
-        const data = await loader();
+        // An async call, so that even a loader that throws at once ends later.
+        const data = await (async () => loader())();
         if (revision === started)
           publish({ data, status: "ready", error: "", checkedAt: Date.now() });
       } catch (error) {
@@ -46,17 +43,24 @@ export function createResource<T>(
               error instanceof Error ? error.message : "No se pudo actualizar.",
           });
       }
-    })();
-    inFlight = operation;
-    try {
-      await operation;
-    } finally {
-      inFlight = null;
-      if (invalidated) {
-        invalidated = false;
-        await load();
-      }
+    } while (outdated);
+    inFlight = null;
+  }
+  /** Reads the data, or joins the read that is already running. */
+  function load(): Promise<void> {
+    inFlight ??= run();
+    return inFlight;
+  }
+  /**
+   * Reads the data after something changed it. A read that is already running
+   * may have started before the change, so it is dropped and made again.
+   */
+  function refresh(): Promise<void> {
+    if (inFlight) {
+      outdated = true;
+      revision++;
     }
+    return load();
   }
   return {
     getSnapshot: () => state,
@@ -67,12 +71,7 @@ export function createResource<T>(
       };
     },
     load,
-    invalidate: () => {
-      if (inFlight) {
-        invalidated = true;
-        revision++;
-      } else void load();
-    },
+    refresh,
     setData: (data: T) => {
       revision++;
       publish({ data, status: "ready", error: "", checkedAt: Date.now() });
