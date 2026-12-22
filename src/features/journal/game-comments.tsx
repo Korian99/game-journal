@@ -1,5 +1,5 @@
 import { InlineField } from "./inline/inline-field";
-import type { JournalView } from "@/lib/journal/journal-location";
+import type { JournalView } from "@/features/journal/journal-location";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 
 export function GameComments({

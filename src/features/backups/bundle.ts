@@ -1,15 +1,16 @@
 import {
   dataCheckPreferencesSchema,
   dismissalSchema,
-} from "../../features/settings/data-checks";
+} from "@/features/settings/data-checks";
 import JSZip from "jszip";
-import { scoringEntrySchema } from "../../features/settings/scoring-guide";
+import { scoringEntrySchema } from "@/features/settings/scoring-guide";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { excelExport, type ExportData } from "../export";
-import { journalEntrySchema, offerSchema } from "../contracts";
-import { appearancePaletteSchema } from "../../features/settings/appearance-contracts";
-import { notebookSchema } from "../../features/notebook/notebook";
+import { argentinaDay } from "@/lib/dates";
+import { excelExport, type ExportData } from "./export";
+import { journalEntrySchema, offerSchema } from "@/lib/contracts";
+import { appearancePaletteSchema } from "@/features/settings/appearance-contracts";
+import { notebookSchema } from "@/features/notebook/notebook";
 const id = z.uuid(),
   text = z.string(),
   row = z.object({ id, owner_id: id }).passthrough();
@@ -270,23 +271,7 @@ export async function buildBackupBundle(
 ) {
   z.uuid().parse(snapshotId);
   const snapshot = parseBackupSnapshot(snapshotText);
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Buenos_Aires",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(snapshot.exportedAt));
-  const part = (kind: string) =>
-    parts.find((part) => part.type === kind)!.value;
-  const prefix =
-    "game-journal-" +
-    part("year") +
-    "-" +
-    part("month") +
-    "-" +
-    part("day") +
-    "-" +
-    snapshotId;
+  const prefix = `game-journal-${argentinaDay(new Date(snapshot.exportedAt))}-${snapshotId}`;
   const artifact = (
     suffix: string,
     mime: string,

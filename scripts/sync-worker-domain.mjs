@@ -1,33 +1,20 @@
 import fs from "node:fs";
-const priceParser = fs
-  .readFileSync("src/features/stores/price-parser.ts", "utf8")
-  .replace('from "../../lib/types"', 'from "./types.ts"');
+// Deno needs the extension in every import, and each function has its own folder.
+const copy = (source) =>
+  fs
+    .readFileSync(source, "utf8")
+    .replace(/from "(?:\.\/|\.\.\/\.\.\/lib\/)(dates|releases|types)"/g, 'from "./$1.ts"');
 const copies = [
-  [
-    "supabase/functions/price-worker/console-labels.ts",
-    fs.readFileSync("src/lib/journal/console-labels.ts", "utf8"),
-  ],
-  [
-    "supabase/functions/notification-worker/types.ts",
-    fs.readFileSync("src/lib/types.ts", "utf8"),
-  ],
-  [
-    "supabase/functions/notification-worker/notification-release.ts",
-    fs.readFileSync("src/lib/notification-release.ts", "utf8")
-      .replace('from "./releases"', 'from "./releases.ts"')
-      .replace('from "./types"', 'from "./types.ts"'),
-  ],
-  [
-    "supabase/functions/notification-worker/releases.ts",
-    fs.readFileSync("src/lib/releases.ts", "utf8")
-      .replace('from "./types"', 'from "./types.ts"'),
-  ],
-  ["supabase/functions/price-worker/domain.ts", priceParser],
-  [
-    "supabase/functions/price-worker/types.ts",
-    fs.readFileSync("src/lib/types.ts", "utf8"),
-  ],
-];
+  ["notification-worker/dates.ts", "src/lib/dates.ts"],
+  ["notification-worker/notification-release.ts", "src/lib/notification-release.ts"],
+  ["notification-worker/push-endpoint.ts", "src/features/notifications/push-endpoint.ts"],
+  ["notification-worker/releases.ts", "src/lib/releases.ts"],
+  ["notification-worker/types.ts", "src/lib/types.ts"],
+  ["price-worker/console-labels.ts", "src/lib/journal/console-labels.ts"],
+  ["price-worker/dates.ts", "src/lib/dates.ts"],
+  ["price-worker/domain.ts", "src/features/stores/price-parser.ts"],
+  ["price-worker/types.ts", "src/lib/types.ts"],
+].map(([file, source]) => ["supabase/functions/" + file, copy(source)]);
 if (process.argv.includes("--check")) {
   for (const [file, content] of copies)
     if (

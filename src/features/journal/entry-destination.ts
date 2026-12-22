@@ -1,4 +1,4 @@
-import type { JournalEntry } from "./journal-types";
+import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { JournalView } from "./journal-location";
 
 /** Resolve an exact playthrough independently of the current filters. */

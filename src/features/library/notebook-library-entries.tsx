@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { statuses } from "@/lib/types";
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import { formatDate } from "@/lib/journal/view-config";
+import { formatDate } from "@/lib/dates";
 import { GameComments } from "@/features/journal/game-comments";
 import { LibraryPlaythrough, ReviewMark } from "./library-game-details";
 import { Pencil } from "lucide-react";

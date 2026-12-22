@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { verifyBackupBundle } from "../src/lib/backups/bundle";
-import { restoreSql } from "../src/lib/backups/restore";
+import { verifyBackupBundle } from "../src/features/backups/bundle";
+import { restoreSql } from "../src/features/backups/restore";
 const args = process.argv.slice(2);
 function argument(name: string) {
   const index = args.indexOf(name);

@@ -149,17 +149,6 @@
 .notice { margin: 0 0 26px; font-size: 14px; }
 .warning a, .notice a { color: var(--gold); text-underline-offset: 3px; }
 
-.backupRisk {
-  margin: 14px 0 20px;
-  padding: 12px 14px;
-  border-left: 2px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.6;
-}
-.backupRisk a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-
 .meta {
   margin-top: 24px;
   color: var(--muted);
@@ -197,31 +186,6 @@
   outline-offset: 4px;
   border-radius: 2px;
 }
-
-.loginContent {
-  width: 100%;
-  max-width: 350px;
-}
-
-.loginLinks {
-  display: flex;
-  width: min(100%, 350px);
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 20px;
-  margin-top: 22px;
-}
-
-.loginLinks a {
-  color: var(--muted);
-  font-size: 12px;
-  text-decoration: underline;
-  text-decoration-color: #5a5c4d;
-  text-underline-offset: 3px;
-}
-
-.loginLinks a:hover { color: var(--gold); }
-.loginLinks a:focus-visible { outline: 2px solid #b08d49; outline-offset: 4px; }
 
 @media (max-width: 600px) {
   .header, .footer, .main { width: min(100% - 36px, 1080px); }

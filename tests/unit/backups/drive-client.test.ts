@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { OAuth2Client } from "google-auth-library";
-import { GoogleDriveBackupClient } from "@/lib/backups/drive";
-import { sha256 } from "@/lib/backups/bundle";
+import { GoogleDriveBackupClient } from "@/features/backups/drive";
+import { sha256 } from "@/features/backups/bundle";
 afterEach(() => vi.restoreAllMocks());
 function oauth() {
   const client = new OAuth2Client();

@@ -5,7 +5,7 @@ import { getOwnershipInfo } from "@/lib/journal/ownership";
 import { normalizeConsoleLabels } from "@/lib/journal/console-labels";
 import { wishlistPlatforms } from "@/features/wishlist/wishlist-display";
 import { recordRelease, releaseHasArrived } from "@/lib/releases";
-import { dateOrder } from "@/lib/journal/view-config";
+import { currentYear, dateOrder } from "@/lib/dates";
 export type SuggestionOptions = {
   platform: string;
   maxHours: number | null;
@@ -61,12 +61,7 @@ export function gameSuggestions(
   options: SuggestionOptions,
   now = new Date(),
 ) {
-  const year = Number(
-    new Intl.DateTimeFormat("en", {
-      timeZone: "America/Buenos_Aires",
-      year: "numeric",
-    }).format(now),
-  );
+  const year = Number(currentYear(now));
   const grouped = new Map<string, JournalEntry>();
   for (const entry of records) {
     const access = getOwnershipInfo(entry.ownership).className;

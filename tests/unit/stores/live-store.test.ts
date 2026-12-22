@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import fs from "node:fs";
-import { parseNintendo } from "@/lib/domain";
+import { parseNintendo } from "@/features/stores/price-parser";
 it.skipIf(!process.env.LIVE_NINTENDO_HTML)(
   "parses the live Nintendo product's price and discount",
   () => {

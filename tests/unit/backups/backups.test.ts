@@ -1,5 +1,5 @@
 import { expect, it, vi, beforeEach } from "vitest";
-import { backupWarning } from "@/lib/backups";
+import { backupWarning } from "@/features/backups/snapshot-status";
 const auth = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth", () => ({
   authorized: auth,

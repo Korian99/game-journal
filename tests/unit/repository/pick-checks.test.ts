@@ -22,7 +22,7 @@ it.each([
   ["src/features/friends/friends-view.tsx", ["browser"]],
   ["src/app/globals.css", ["browser"]],
   ["src/lib/resource.ts", ["browser"]],
-  ["src/lib/backups/bundle.ts", ["database"]],
+  ["src/features/backups/bundle.ts", ["database"]],
   ["src/lib/types.ts", ["browser", "database"]],
   ["supabase/migrations/20270101000000_example.sql", ["database"]],
   ["tests/database/friends.integration.sql", ["database"]],
@@ -72,7 +72,7 @@ it("runs the database tests when a file they use changes", () => {
     ...inFolder("supabase/migrations/"),
     ...inFolder("tests/database/"),
   ];
-  expect(used).toContain("src/lib/backups/restore.ts");
+  expect(used).toContain("src/features/backups/restore.ts");
   expect(
     used.filter((file) => !ruleFor(file)?.runs.includes("database")),
     `The database tests use these files, so their rule in ${ruleFile} must include the database suite.`,
@@ -96,7 +96,6 @@ it("runs the browser tests when a file they use changes", () => {
 it("keeps tests in folders named after what they test", () => {
   const areas = new Set([
     ...fs.readdirSync("src/features"),
-    "backups", // src/lib/backups and the manual export
     "repository", // this file
     "shared", // src/lib code that every area uses
     "support", // helpers for the browser tests

@@ -2,10 +2,11 @@ import {
   findingFilterKinds,
   type FindingFilterKind,
   type FindingCategory,
-} from "../../features/settings/data-checks";
-import { normalizeConsoleLabels } from "./console-labels";
+} from "@/features/settings/data-checks";
+import { normalizeConsoleLabels } from "@/lib/journal/console-labels";
 import type { SortingState } from "@tanstack/react-table";
-import { currentYear, defaultViewSort, viewStatuses } from "./view-config";
+import { currentYear } from "@/lib/dates";
+import { defaultViewSort, viewStatuses } from "@/lib/journal/view-config";
 
 export const journalViews = [
   "library",

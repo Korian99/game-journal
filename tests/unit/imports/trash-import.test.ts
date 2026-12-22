@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { emptyRecord, toRecordStorage } from "@/lib/types";
-import { makeImportPlan } from "@/lib/domain";
+import { makeImportPlan } from "@/features/imports/import-plan";
 it("requires restore before updating a source row that is in trash", () => {
   const old = {
     ...emptyRecord,

@@ -1,5 +1,10 @@
 import { load } from "cheerio";
-import { parseNintendo, parseSteam, parseStoreUrl } from "@/lib/domain";
+import {
+  parseNintendo,
+  parseSteam,
+  parseStoreUrl,
+  storeReleaseDate,
+} from "./price-parser";
 import { HttpError } from "@/lib/api-errors";
 import { parseRelease } from "@/lib/releases";
 import { parseCoverImageUrl, type Cover } from "@/lib/covers";
@@ -16,55 +21,15 @@ function object(value: unknown): Record<string, unknown> {
 function text(value: unknown) {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 }
-const months = [
-  ["jan", "january", "ene", "enero"],
-  ["feb", "february", "febrero"],
-  ["mar", "march", "marzo"],
-  ["apr", "april", "abr", "abril"],
-  ["may", "mayo"],
-  ["jun", "june", "junio"],
-  ["jul", "july", "julio"],
-  ["aug", "august", "ago", "agosto"],
-  ["sep", "sept", "september", "septiembre"],
-  ["oct", "october", "octubre"],
-  ["nov", "november", "noviembre"],
-  ["dec", "december", "dic", "diciembre"],
-];
 function releaseFields(
   value: unknown,
 ): Pick<StorePreview["fields"], "release" | "year"> {
-  const raw = text(value);
-  let normalized = raw;
-  if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) normalized = raw.slice(0, 10);
-  if (parseRelease(normalized).kind === "unknown") {
-    const tokens = raw
-      .toLowerCase()
-      .replaceAll(",", "")
-      .replaceAll(".", "")
-      .split(/\s+/)
-      .filter((v) => v !== "de");
-    const month = months.findIndex((names) => names.includes(tokens[0]));
-    const dayFirstMonth = months.findIndex((names) =>
-      names.includes(tokens[1]),
-    );
-    const year = tokens[2];
-    const day = month >= 0 ? tokens[1] : tokens[0];
-    const monthIndex = month >= 0 ? month : dayFirstMonth;
-    if (
-      tokens.length === 3 &&
-      monthIndex >= 0 &&
-      /^\d{4}$/.test(year) &&
-      /^\d{1,2}$/.test(day)
-    )
-      normalized =
-        year +
-        "-" +
-        String(monthIndex + 1).padStart(2, "0") +
-        "-" +
-        day.padStart(2, "0");
-  }
-  const parsed = parseRelease(normalized);
-  return "year" in parsed ? { release: parsed.value, year: parsed.year } : {};
+  const written = parseRelease(text(value));
+  const release =
+    written.kind === "unknown"
+      ? parseRelease(storeReleaseDate(value) ?? "")
+      : written;
+  return "year" in release ? { release: release.value, year: release.year } : {};
 }
 
 async function fetchText(url: string, signal: AbortSignal): Promise<string> {

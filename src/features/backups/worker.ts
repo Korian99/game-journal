@@ -1,4 +1,4 @@
-import { HttpError } from "../api-errors";
+import { HttpError } from "@/lib/api-errors";
 import { z } from "zod";
 import {
   buildBackupBundle,

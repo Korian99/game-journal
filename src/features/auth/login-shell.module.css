@@ -1,0 +1,24 @@
+.loginContent {
+  width: 100%;
+  max-width: 350px;
+}
+
+.loginLinks {
+  display: flex;
+  width: min(100%, 350px);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin-top: 22px;
+}
+
+.loginLinks a {
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+  text-decoration-color: #5a5c4d;
+  text-underline-offset: 3px;
+}
+
+.loginLinks a:hover { color: var(--accent); }
+.loginLinks a:focus-visible { outline: 2px solid #b08d49; outline-offset: 4px; }

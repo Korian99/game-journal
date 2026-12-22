@@ -1,4 +1,4 @@
-import { formatDate } from "./journal/view-config";
+import { formatDate } from "./dates";
 import { z } from "zod";
 import { normalizeConsoleLabels } from "./journal/console-labels";
 import { statusSchema } from "./journal/status-schema";

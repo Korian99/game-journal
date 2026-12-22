@@ -1,5 +1,5 @@
 import { parseRelease } from "@/lib/releases";
-import type { JournalView } from "@/lib/journal/journal-location";
+import type { JournalView } from "@/features/journal/journal-location";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 
 export function upcomingReleaseUpdate(

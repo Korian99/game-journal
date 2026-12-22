@@ -8,7 +8,7 @@ import {
   type InlineFieldName,
 } from "../inline-editing";
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import type { JournalView } from "@/lib/journal/journal-location";
+import type { JournalView } from "@/features/journal/journal-location";
 import { commonPlatforms } from "@/features/entries/platform-picker";
 import { InlineEditContext } from "./inline-context";
 import { PlayDateInput } from "@/features/entries/play-date-input";

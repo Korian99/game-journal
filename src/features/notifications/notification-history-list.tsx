@@ -1,5 +1,5 @@
 import type { JournalNotification } from "@/lib/contracts";
-import { formatDateTime } from "@/lib/journal/view-config";
+import { formatDateTime } from "@/lib/dates";
 import { notificationHref } from "./navigation";
 import { notificationKindLabels } from "./notification-history-filters";
 

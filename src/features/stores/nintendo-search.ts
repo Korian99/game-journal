@@ -1,4 +1,4 @@
-import { parseStoreUrl } from "@/lib/domain";
+import { parseStoreUrl } from "./price-parser";
 import { HttpError } from "@/lib/api-errors";
 import { parseCoverImageUrl, type Cover } from "@/lib/covers";
 

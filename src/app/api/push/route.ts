@@ -2,7 +2,7 @@ import { databaseError, HttpError } from "@/lib/api-errors";
 import { authorized, apiError } from "@/lib/auth";
 import { bodyJson } from "@/lib/validation";
 import { z } from "zod";
-import { allowedPushEndpoint } from "../../../../supabase/functions/notification-worker/delivery";
+import { allowedPushEndpoint } from "@/features/notifications/push-endpoint";
 export async function GET() {
   try {
     const { db } = await authorized();

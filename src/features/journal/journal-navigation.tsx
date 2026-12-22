@@ -10,7 +10,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { menuViewOf, type JournalView } from "@/lib/journal/journal-location";
+import { menuViewOf, type JournalView } from "@/features/journal/journal-location";
 
 /** The menu, in order. An entry with a `phoneLabel` is also in the phone's bar. */
 const entries: {

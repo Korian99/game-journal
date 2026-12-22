@@ -4,15 +4,15 @@ import { databaseError, HttpError, trustedData } from "@/lib/api-errors";
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { CodeChallengeMethod } from "google-auth-library";
-import { sha256, manifestSchema } from "@/lib/backups/bundle";
+import { sha256, manifestSchema } from "@/features/backups/bundle";
 import {
   driveBackupConfigured,
   driveAdmin,
   driveClient,
   okSchema,
   performDriveBackup,
-} from "@/lib/backups/server";
-import { googleOAuthClient } from "@/lib/backups/drive";
+} from "@/features/backups/server";
+import { googleOAuthClient } from "@/features/backups/drive";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;

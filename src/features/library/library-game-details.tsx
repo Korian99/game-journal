@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/journal/view-config";
+import { formatDate } from "@/lib/dates";
 import type { JournalRecord } from "@/lib/types";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { hoursProgress } from "./hours-progress";

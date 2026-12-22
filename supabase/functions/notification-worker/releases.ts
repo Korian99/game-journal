@@ -1,3 +1,4 @@
+import { argentinaDay, dayStamp, spreadsheetDay } from "./dates.ts";
 import type { JournalRecord } from "./types.ts";
 
 export const releaseSeasons = [
@@ -30,12 +31,9 @@ export function parseRelease(value: string): ReleaseInfo {
   if (!match[2]) return { kind: "year", year, value: text };
   const month = Number(match[2]),
     day = Number(match[3]);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-    ? { kind: "date", year, value: text }
-    : { kind: "unknown" };
+  return dayStamp(year, month, day) === undefined
+    ? { kind: "unknown" }
+    : { kind: "date", year, value: text };
 }
 export function recordRelease(record: ReleasedRecord): ReleaseInfo {
   if (typeof record.release === "string") return parseRelease(record.release);
@@ -58,9 +56,7 @@ export function recordRelease(record: ReleasedRecord): ReleaseInfo {
     if (typeof value === "number" && Number.isInteger(value)) {
       if (value >= 1950 && value <= 2200) imported = String(value);
       else if (value >= 18264 && value <= 109939)
-        imported = new Date(Date.UTC(1899, 11, 30) + value * 86400000)
-          .toISOString()
-          .slice(0, 10);
+        imported = spreadsheetDay(value);
     } else if (typeof value === "string") {
       const text = value.trim();
       const period =
@@ -125,20 +121,11 @@ export function compareReleases(
     : (first ?? 0) - (second ?? 0);
 }
 
-const argentinaDay = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Buenos_Aires",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
 export function releaseHasArrived(
   record: ReleasedRecord,
   now = new Date(),
 ): boolean {
   const release = recordRelease(record);
   if (release.kind !== "date") return false;
-  const parts = argentinaDay.formatToParts(now);
-  const part = (type: string) => parts.find((p) => p.type === type)!.value;
-  const today = [part("year"), part("month"), part("day")].join("-");
-  return release.value <= today;
+  return release.value <= argentinaDay(now);
 }

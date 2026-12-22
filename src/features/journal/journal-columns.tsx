@@ -1,7 +1,7 @@
 "use client";
 import { InlineIdentity } from "./inline/inline-identity";
 import { InlineField } from "./inline/inline-field";
-import type { JournalView } from "@/lib/journal/journal-location";
+import type { JournalView } from "@/features/journal/journal-location";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import {
   compareReleases,
@@ -11,14 +11,8 @@ import {
 } from "@/lib/releases";
 import { hypeLevels } from "@/lib/hype-levels";
 import { statuses, type Offer, type Status } from "@/lib/types";
-import {
-  dateOrder,
-  formatDate,
-  periodOrder,
-  compareJournalPeriods,
-  reviewOrder,
-  journalReviewOrder,
-} from "@/lib/journal/view-config";
+import { dateOrder, formatDate } from "@/lib/dates";
+import { periodOrder, compareJournalPeriods, reviewOrder, journalReviewOrder } from "@/lib/journal/view-config";
 import type { SortingState } from "@tanstack/react-table";
 import { type ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";

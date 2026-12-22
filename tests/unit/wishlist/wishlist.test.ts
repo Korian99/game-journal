@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { recordSchema } from "@/lib/validation";
 import { emptyRecord } from "@/lib/types";
-import { parseWorkbook } from "@/lib/domain";
+import { parseWorkbook } from "@/features/imports/import-plan";
 
 it("saves numeric and named wishlist priorities without dropping labels", () => {
   const record = { ...emptyRecord, title: "Example game", status: "wishlist" };

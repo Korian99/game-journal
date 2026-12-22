@@ -1,5 +1,5 @@
 import type { JournalRecord } from "../types";
-import { dateOrder } from "./view-config";
+import { dateOrder } from "../dates";
 
 type PeriodEntry = Pick<JournalRecord, "started" | "finished" | "period">;
 

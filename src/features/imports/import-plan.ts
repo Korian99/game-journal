@@ -1,29 +1,8 @@
-import { normalizeConsoleLabels } from "./journal/console-labels";
-import { emptyRecord, toRecordStorage, type JournalRecord } from "./types";
-import { parseCoverImageUrl, type Cover } from "./covers";
+import { spreadsheetDay } from "@/lib/dates";
+import { normalizeConsoleLabels } from "@/lib/journal/console-labels";
+import { emptyRecord, toRecordStorage, type JournalRecord } from "@/lib/types";
+import { parseCoverImageUrl, type Cover } from "@/lib/covers";
 import { parseStoreUrl } from "@/features/stores/price-parser";
-export { parseStoreUrl, parseSteam, parseNintendo } from "@/features/stores/price-parser";
-export function shouldNotify(
-  old: {
-    price: number | null;
-    currency: string | null;
-    discount: number;
-  } | null,
-  next: { price: number | null; currency: string | null; discount: number },
-  target?: number | null,
-) {
-  if (
-    !old ||
-    old.price === null ||
-    next.price === null ||
-    !old.currency ||
-    old.currency !== next.currency
-  )
-    return false;
-  const changed =
-    next.price < old.price || (old.discount === 0 && next.discount > 0);
-  return changed && (target == null || next.price <= target);
-}
 export function mergeField(base: unknown, current: unknown, incoming: unknown) {
   const eq = (a: unknown, b: unknown) =>
     JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -42,10 +21,7 @@ const norm = (v: unknown) =>
 const num = (v: unknown) =>
   v !== "" && v != null && Number.isFinite(Number(v)) ? Number(v) : null;
 function date(v: unknown) {
-  if (typeof v === "number" && v > 10000)
-    return new Date(Date.UTC(1899, 11, 30) + v * 86400000)
-      .toISOString()
-      .slice(0, 10);
+  if (typeof v === "number" && v > 10000) return spreadsheetDay(v);
   return String(v ?? "");
 }
 function cleanTitle(v: unknown) {

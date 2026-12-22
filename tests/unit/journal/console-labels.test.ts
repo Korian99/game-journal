@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { emptyRecord } from "@/lib/types";
 import { recordSchema } from "@/lib/validation";
 import { journalEntrySchema } from "@/lib/contracts";
-import { makeImportPlan, parseWorkbook } from "@/lib/domain";
+import { makeImportPlan, parseWorkbook } from "@/features/imports/import-plan";
 
 it.each([
   "Emulacion",
@@ -84,7 +84,7 @@ it("normalizes imported consoles while preserving the spreadsheet source", () =>
 
 it("normalizes console names in bookmarked filters", async () => {
   const { readJournalLocation } =
-    await import("@/lib/journal/journal-location");
+    await import("@/features/journal/journal-location");
   expect(
     readJournalLocation("tab=journal&platform=GBA%20Emulator").platform,
   ).toBe("Emulador");

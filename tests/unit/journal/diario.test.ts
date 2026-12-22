@@ -6,7 +6,7 @@ import {
 import {
   readJournalLocation,
   writeJournalLocation,
-} from "@/lib/journal/journal-location";
+} from "@/features/journal/journal-location";
 it("includes remembered, playing, completed, abandoned and paused entries in Diario", () => {
   expect(new Set(viewStatuses.journal)).toEqual(
     new Set(["remembered", "playing", "completed", "abandoned", "paused"]),

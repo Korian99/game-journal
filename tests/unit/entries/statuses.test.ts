@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { emptyRecord, statuses } from "@/lib/types";
 import { recordSchema } from "@/lib/validation";
 import { journalEntrySchema } from "@/lib/contracts";
-import { parseWorkbook } from "@/lib/domain";
+import { parseWorkbook } from "@/features/imports/import-plan";
 
 it("offers only active states and starts new records in wishlist", () => {
   expect(Object.values(statuses)).not.toContain("Pendiente");

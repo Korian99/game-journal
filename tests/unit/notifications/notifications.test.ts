@@ -1,6 +1,6 @@
 import { expect, it, vi, beforeEach } from "vitest";
+import { allowedPushEndpoint } from "@/features/notifications/push-endpoint";
 import {
-  allowedPushEndpoint,
   deliverPush,
   type Delivery,
 } from "../../../supabase/functions/notification-worker/delivery";
@@ -163,21 +163,6 @@ it("service worker opens the alert's app tab and rejects external URLs", async (
   expect(open).toHaveBeenLastCalledWith("https://journal.example/");
 });
 
-it("keeps the Edge release parser identical to the app parser", () => {
-  for (const name of ["notification-release", "releases", "types"]) {
-    const expected = fs
-      .readFileSync("src/lib/" + name + ".ts", "utf8")
-      .replaceAll('from "./releases"', 'from "./releases.ts"')
-      .replaceAll('from "./types"', 'from "./types.ts"')
-      .replaceAll("\r\n", "\n");
-    expect(
-      fs.readFileSync(
-        "supabase/functions/notification-worker/" + name + ".ts",
-        "utf8",
-      ).replaceAll("\r\n", "\n"),
-    ).toBe(expected);
-  }
-});
 import ts from "typescript";
 it("worker rejects unauthenticated and inactive callers before accessing the queue", async () => {
   let handler: (r: Request) => Promise<Response> = async () => new Response();

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { backupFixture } from "../../fixtures/backup";
-import { restoreSql } from "@/lib/backups/restore";
-import { parseBackupSnapshot } from "@/lib/backups/bundle";
+import { restoreSql } from "@/features/backups/restore";
+import { parseBackupSnapshot } from "@/features/backups/bundle";
 const target = "78787878-7878-4878-8878-787878787878";
 it("requires an empty target and remaps ownership without recreating sharing or credentials", () => {
   const fixture = backupFixture();

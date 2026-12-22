@@ -1,6 +1,6 @@
 import { notificationHref } from "@/features/notifications/navigation";
 import type { JournalNotification } from "@/lib/contracts";
-import { formatDateTime } from "@/lib/journal/view-config";
+import { formatDateTime } from "@/lib/dates";
 
 export function RecentNotificationsPanel({
   notifications,

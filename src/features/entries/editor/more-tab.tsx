@@ -1,5 +1,6 @@
 "use client";
 import { ReleaseField } from "../release-field";
+import { argentinaDay, currentYear } from "@/lib/dates";
 import { hypeLevels } from "@/lib/hype-levels";
 import type { EditorContext } from "./editor-context";
 export function MoreTab({
@@ -104,9 +105,9 @@ export function MoreTab({
                         updated_at: undefined,
                         sourceKey: "",
                         status: "playing",
-                        started: new Date().toISOString().slice(0, 10),
+                        started: argentinaDay(),
                         finished: "",
-                        period: String(new Date().getFullYear()),
+                        period: currentYear(),
                         hours: null,
                         rating: null,
                         memorability: null,

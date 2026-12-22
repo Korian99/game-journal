@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyRecord } from "@/lib/types";
 import { searchJournal } from "@/features/search/search";
-import { entryDestination } from "@/lib/journal/entry-destination";
+import { entryDestination } from "@/features/journal/entry-destination";
 
 const record = (id: string, title: string, gameId = id) => ({
   ...emptyRecord,

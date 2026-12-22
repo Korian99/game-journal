@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { recordSchema } from "@/lib/validation";
-import { readJournalLocation, writeJournalLocation } from "@/lib/journal/journal-location";
+import { readJournalLocation, writeJournalLocation } from "@/features/journal/journal-location";
 import { mergeSavedEntry } from "@/features/journal/inline-editing";
 import { emptyRecord } from "@/lib/types";
 

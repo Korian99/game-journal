@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { importConflictLabel, importConflictValue } from "@/features/imports/contracts";
-import { makeImportPlan, mergeField, parseWorkbook } from "@/lib/domain";
+import { makeImportPlan, mergeField, parseWorkbook } from "@/features/imports/import-plan";
 describe("reviewed imports", () => {
   it("renders cover conflicts as a label and image URL instead of an object string", () => {
     const incoming = {

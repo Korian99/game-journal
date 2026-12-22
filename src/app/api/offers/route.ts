@@ -1,5 +1,5 @@
 import { authorized, apiError } from "@/lib/auth";
-import { parseStoreUrl } from "@/lib/domain";
+import { parseStoreUrl } from "@/features/stores/price-parser";
 import { bodyJson } from "@/lib/validation";
 import { databaseError, HttpError } from "@/lib/api-errors";
 import { readOffers } from "@/lib/read-offers";

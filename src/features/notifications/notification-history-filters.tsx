@@ -1,5 +1,5 @@
 import type { JournalNotification } from "@/lib/contracts";
-import type { JournalLocation } from "@/lib/journal/journal-location";
+import type { JournalLocation } from "@/features/journal/journal-location";
 
 export const notificationKindLabels: Record<
   JournalNotification["kind"],

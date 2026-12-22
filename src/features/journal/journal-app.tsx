@@ -9,7 +9,7 @@ import {
 import { FriendsHeader, FriendsView } from "@/features/friends/friends-view";
 import { QuickEditor } from "./mobile/quick-editor";
 import type { SearchDecision } from "@/features/search/global-search";
-import { entryDestination } from "@/lib/journal/entry-destination";
+import { entryDestination } from "@/features/journal/entry-destination";
 import { useInlineEditing } from "./use-inline-editing";
 import { InlineEditBar } from "./inline/inline-edit-bar";
 import type { StoreSearchResult } from "@/features/stores/store-search";
@@ -21,7 +21,7 @@ import {
   menuViewOf,
   type JournalLocation,
   type JournalView,
-} from "@/lib/journal/journal-location";
+} from "@/features/journal/journal-location";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { disablePush } from "@/features/notifications/push-client";
 import { releaseHasArrived } from "@/lib/releases";

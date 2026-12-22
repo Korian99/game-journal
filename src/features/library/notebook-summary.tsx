@@ -1,6 +1,6 @@
 "use client";
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import { formatDate } from "@/lib/journal/view-config";
+import { formatDate } from "@/lib/dates";
 import { LibraryPlaythrough, ReviewMark } from "./library-game-details";
 import { GameCover } from "@/features/entries/game-cover";
 import { InlineField } from "@/features/journal/inline/inline-field";

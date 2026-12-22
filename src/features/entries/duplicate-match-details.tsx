@@ -1,6 +1,6 @@
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { getOwnershipInfo } from "@/lib/journal/ownership";
-import { formatDate } from "@/lib/journal/view-config";
+import { formatDate } from "@/lib/dates";
 import { releaseLabel } from "@/lib/releases";
 import { statuses } from "@/lib/types";
 import { GameCover } from "./game-cover";

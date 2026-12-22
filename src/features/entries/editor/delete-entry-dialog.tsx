@@ -2,7 +2,7 @@ import { Trash2 } from "lucide-react";
 import type { RefObject } from "react";
 import { Modal } from "@/components/ui/dialog";
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import { formatDate } from "@/lib/journal/view-config";
+import { formatDate } from "@/lib/dates";
 import { statuses } from "@/lib/types";
 
 export const deleteEntryErrorMessage =

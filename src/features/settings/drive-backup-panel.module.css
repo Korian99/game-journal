@@ -1,0 +1,10 @@
+.backupRisk {
+  margin: 14px 0 20px;
+  padding: 12px 14px;
+  border-left: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.backupRisk a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }

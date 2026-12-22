@@ -1,8 +1,8 @@
-import { entryDestination } from "@/lib/journal/entry-destination";
+import { entryDestination } from "@/features/journal/entry-destination";
 import type { JournalNotification } from "@/lib/contracts";
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import type { JournalView } from "@/lib/journal/journal-location";
-import { dateOrder } from "@/lib/journal/view-config";
+import type { JournalView } from "@/features/journal/journal-location";
+import { dateOrder } from "@/lib/dates";
 import type { Offer } from "@/lib/types";
 
 export function notificationTab(
