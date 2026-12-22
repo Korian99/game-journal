@@ -325,7 +325,7 @@ test("the library keeps its filters and editor in a responsive notebook layout",
   await expect(page.locator(".app-shell.notebook-library")).toBeVisible();
   await expect(page.locator(".app-shell.notebook-library")).toHaveCSS(
     "--bg",
-    "#222326",
+    "#211c17",
   );
   await expect(page.locator(".journal-desktop-table")).toBeVisible();
   await expect(page.locator(".notebook-library .sidebar")).toHaveCSS(

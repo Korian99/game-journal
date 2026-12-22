@@ -28,11 +28,11 @@ test("appearance settings apply and persist both notebook palettes", async ({
   await expect(lightButton).toBeVisible();
   await lightButton.click();
   await expect(lightButton).toHaveAttribute("aria-pressed", "true");
-  await expect(shell).toHaveCSS("--bg", "#ede5d8");
-  await expect(shell).toHaveCSS("--surface", "#f5eee3");
+  await expect(shell).toHaveCSS("--bg", "#ecdfc8");
+  await expect(shell).toHaveCSS("--surface", "#faf3e5");
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(237, 229, 216)",
+    "rgb(236, 223, 200)",
   );
   await page.screenshot({
     path: join(tmpdir(), "notebook-theme-settings-light-desktop.png"),
@@ -48,18 +48,18 @@ test("appearance settings apply and persist both notebook palettes", async ({
   await page.reload();
   await expect(lightButton).toHaveAttribute("aria-pressed", "true");
   await page.goto("./?tab=library");
-  await expect(shell).toHaveCSS("--bg", "#ede5d8");
+  await expect(shell).toHaveCSS("--bg", "#ecdfc8");
   await page.locator(".notebook-library-add").click();
   const editor = page.locator(".modal-content");
-  await expect(editor).toHaveCSS("--surface", "#f5eee3");
-  await expect(editor).toHaveCSS("color", "rgb(51, 42, 33)");
+  await expect(editor).toHaveCSS("--surface", "#faf3e5");
+  await expect(editor).toHaveCSS("color", "rgb(53, 40, 28)");
   await page.keyboard.press("Escape");
   await page.goto("./?tab=settings");
 
   await darkButton.click();
   await expect(darkButton).toHaveAttribute("aria-pressed", "true");
-  await expect(shell).toHaveCSS("--bg", "#222326");
-  await expect(shell).toHaveCSS("--surface", "#2b2c30");
+  await expect(shell).toHaveCSS("--bg", "#211c17");
+  await expect(shell).toHaveCSS("--surface", "#322a22");
   await page.screenshot({
     path: join(tmpdir(), "notebook-theme-settings-dark-desktop.png"),
     fullPage: true,
@@ -145,7 +145,7 @@ test("yearly library summary stays readable across themes and viewports", async 
     document.documentElement.classList.add("light");
     localStorage.setItem("journal-theme", "light");
   });
-  await expect(shell).toHaveCSS("--bg", "#ede5d8");
+  await expect(shell).toHaveCSS("--bg", "#ecdfc8");
   await page.setViewportSize({ width: 1280, height: 900 });
   await disclosure.screenshot({
     path: join(tmpdir(), "notebook-year-summary-light-desktop.png"),
@@ -198,8 +198,8 @@ test("the game being played gets a bigger card in both themes", async ({ page })
         .evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
     expect(await title(playing)).toBeGreaterThan(await title(other));
     for (const [theme, accent] of [
-      ["light", "rgb(164, 107, 50)"],
-      ["dark", "rgb(196, 162, 90)"],
+      ["light", "rgb(154, 85, 24)"],
+      ["dark", "rgb(226, 173, 74)"],
     ] as const) {
       await page.evaluate(
         (light) => document.documentElement.classList.toggle("light", light),
@@ -540,7 +540,7 @@ test("discounted wishlist and released upcoming highlights follow the light them
     storedAppearance.set(memberId, { mode: "light", game: null, palette: null });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`./?tab=${view}`);
-    await expect(shell).toHaveCSS("--accent", "#a46b32");
+    await expect(shell).toHaveCSS("--accent", "#9a5518");
     await expect(shell).toHaveCSS("--collection-highlight", "#a4a432");
     const row = page.locator(desktopSelector).filter({ hasText: "fixture" });
     const stripe = row.locator("td:first-child");
@@ -586,7 +586,7 @@ test("discounted wishlist and released upcoming highlights follow the light them
     storedAppearance.set(memberId, { mode: "dark", game: null, palette: null });
     await page.reload();
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(shell).toHaveCSS("--accent", "#c4a25a");
+    await expect(shell).toHaveCSS("--accent", "#e2ad4a");
     expect(
       await stripe.evaluate((element) => getComputedStyle(element).boxShadow),
     ).toContain("164, 164, 50");
@@ -789,8 +789,8 @@ test("the charcoal notebook theme and four-action navigation cover every tab", a
     await page.goto(`./?tab=${view}`);
     const shell = page.locator(".app-shell.notebook-app");
     await expect(shell).toBeVisible();
-    await expect(shell).toHaveCSS("--bg", "#222326");
-    await expect(shell).toHaveCSS("--surface", "#2b2c30");
+    await expect(shell).toHaveCSS("--bg", "#211c17");
+    await expect(shell).toHaveCSS("--surface", "#322a22");
     await expect(page.locator(".sidebar nav button.active")).toContainText(
       label,
     );
@@ -866,8 +866,8 @@ test("the charcoal notebook theme and four-action navigation cover every tab", a
   await page.locator(".notebook-library-add").click();
   const editor = page.locator(".modal-content");
   await expect(editor).toBeVisible();
-  await expect(editor).toHaveCSS("--surface", "#2b2c30");
-  await expect(editor).toHaveCSS("color", "rgb(238, 234, 224)");
+  await expect(editor).toHaveCSS("--surface", "#322a22");
+  await expect(editor).toHaveCSS("color", "rgb(244, 234, 214)");
   await page.screenshot({
     path: join(tmpdir(), "notebook-theme-editor-portal.png"),
     fullPage: true,

@@ -26,19 +26,19 @@ test("palettes apply from Configuración and persist per member in both modes", 
   await expect(card("Cuaderno")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("group", { name: /De la portada/ })).toHaveCount(0);
   await card("Bosque").click();
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(25, 34, 29)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(16, 35, 26)");
   await expect(card("Bosque")).toHaveAttribute("aria-pressed", "true");
 
   await advanced.click();
   await expect(apply).toHaveCount(0);
-  await page.getByLabel("Texto", { exact: true }).fill("#19221d");
+  await page.getByLabel("Texto", { exact: true }).fill("#10231a");
   await expect(page.getByText("Elegí un color de texto que contraste más")).toBeVisible();
   await expect(apply).toBeDisabled();
   await page.getByLabel("Fondo", { exact: true }).fill("#142118");
   await page.getByLabel("Superficies", { exact: true }).fill("#25332a");
   await page.getByLabel("Texto", { exact: true }).fill("#fafff8");
   await page.getByLabel("Acento", { exact: true }).fill("#91c9a0");
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(25, 34, 29)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(16, 35, 26)");
   await page.screenshot({ path: testInfo.outputPath("colores-oscuro-escritorio.png"), animations: "disabled", fullPage: true });
   await apply.click();
   await expect(apply).toHaveCount(0);
@@ -52,34 +52,34 @@ test("palettes apply from Configuración and persist per member in both modes", 
   // Trying another palette does not lose the hand-made one.
   await expect(card("Tu paleta")).toHaveAttribute("aria-pressed", "true");
   await card("Océano").click();
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(22, 31, 44)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(13, 28, 46)");
   await card("Tu paleta").click();
   await expect(pageBackground).toHaveCSS("background-color", "rgb(20, 33, 24)");
 
   await card("Claro").click();
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(237, 243, 233)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(217, 230, 207)");
   for (const width of [360, 320]) {
     await page.setViewportSize({ width, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
   await advanced.click();
-  await expect(page.getByLabel("Fondo", { exact: true })).toHaveValue("#edf3e9");
+  await expect(page.getByLabel("Fondo", { exact: true })).toHaveValue("#d9e6cf");
   await page.getByLabel("Fondo", { exact: true }).fill("#ffffff");
   await card("Descartar cambios").click();
-  await expect(page.getByLabel("Fondo", { exact: true })).toHaveValue("#edf3e9");
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(237, 243, 233)");
+  await expect(page.getByLabel("Fondo", { exact: true })).toHaveValue("#d9e6cf");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(217, 230, 207)");
   await page.screenshot({ path: testInfo.outputPath("colores-claro-movil.png"), animations: "disabled", fullPage: true });
 
   const originalMember = memberId;
   memberId = "10000000-0000-4000-8000-000000000002";
   await page.reload();
   await expect(appearance).toBeVisible();
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(34, 35, 38)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(33, 28, 23)");
   memberId = originalMember;
   await page.reload();
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(237, 243, 233)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(217, 230, 207)");
   await card("Cuaderno").click();
-  await expect(pageBackground).toHaveCSS("background-color", "rgb(237, 229, 216)");
+  await expect(pageBackground).toHaveCSS("background-color", "rgb(236, 223, 200)");
 });
 
 test("cover palettes and the Jugando ahora color are chosen in Configuración", async ({ page }) => {
