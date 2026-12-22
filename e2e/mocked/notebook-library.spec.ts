@@ -338,7 +338,7 @@ test("the library keeps its filters and editor in a responsive notebook layout",
   );
   await expect(
     page.locator(".notebook-library .sidebar nav button"),
-  ).toHaveCount(7);
+  ).toHaveCount(6);
   await page.screenshot({
     path: desktopScreenshot,
     fullPage: true,
@@ -487,7 +487,7 @@ test("the library keeps its filters and editor in a responsive notebook layout",
     await expect(
       page.locator(".notebook-library .notebook-bottom-nav button"),
     ).toHaveCount(4);
-    for (const label of ["Biblioteca", "Deseos", "Próximos", "Más"])
+    for (const label of ["Biblioteca", "Deseos", "Amigos", "Más"])
       await expect(
         page
           .locator(".notebook-library .notebook-bottom-nav")
@@ -556,7 +556,7 @@ test("the library keeps its filters and editor in a responsive notebook layout",
     .getByRole("button", { name: "Más" })
     .click();
   await expect(page.locator(".sidebar.open")).toBeVisible();
-  await expect(page.locator(".sidebar.open nav button")).toHaveCount(7);
+  await expect(page.locator(".sidebar.open nav button")).toHaveCount(6);
   await expect(
     page.locator(".notebook-bottom-nav").getByRole("button", { name: "Más" }),
   ).toHaveAttribute("aria-expanded", "true");
@@ -583,9 +583,15 @@ test("the library keeps its filters and editor in a responsive notebook layout",
     .click();
   await page
     .locator(".sidebar.open")
-    .getByRole("button", { name: "Próximos" })
+    .getByRole("button", { name: "Lista de deseos" })
     .click();
+  // Próximos lives as a tab inside Lista de deseos.
+  await page.getByRole("link", { name: "Próximos", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Próximos" })).toBeVisible();
+  await expect(page).toHaveURL(/tab=upcoming/);
+  await expect(
+    page.locator(".notebook-bottom-nav").getByRole("button", { name: "Deseos" }),
+  ).toHaveAttribute("aria-current", "page");
   await page
     .locator(".notebook-bottom-nav")
     .getByRole("button", { name: "Más", exact: true })

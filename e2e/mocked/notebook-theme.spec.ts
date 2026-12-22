@@ -8,7 +8,7 @@ const views = [
   ["library", "Biblioteca"],
   ["journal", "Biblioteca"],
   ["wishlist", "Lista de deseos"],
-  ["upcoming", "Próximos"],
+  ["upcoming", "Lista de deseos"],
   ["suggestions", "¿Qué juego ahora?"],
   ["statistics", "Estadísticas"],
   ["friends", "Amigos"],
@@ -813,10 +813,10 @@ test("the charcoal notebook theme and four-action navigation cover every tab", a
       ).toHaveCount(4);
       const expectedCurrent = ["library", "journal"].includes(view)
         ? "Biblioteca"
-        : view === "wishlist"
+        : view === "wishlist" || view === "upcoming"
           ? "Deseos"
-          : view === "upcoming"
-            ? "Próximos"
+          : view === "friends"
+            ? "Amigos"
             : "Más";
       await expect(
         page
@@ -845,7 +845,7 @@ test("the charcoal notebook theme and four-action navigation cover every tab", a
     .locator(".notebook-bottom-nav")
     .getByRole("button", { name: "Más" })
     .click();
-  await expect(page.locator(".sidebar.open nav button")).toHaveCount(7);
+  await expect(page.locator(".sidebar.open nav button")).toHaveCount(6);
   await expect(
     page.locator(".sidebar.open").getByRole("button", {
       name: "Cerrar sesión",
