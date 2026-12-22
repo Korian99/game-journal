@@ -53,7 +53,7 @@ export async function disposableDatabase(run) {
       }
     }
     if (!ready) throw Error("Disposable database did not start.");
-    const sql = (input) =>
+    const as = (role) => (input) =>
       execFileSync(
         "docker",
         [
@@ -63,7 +63,7 @@ export async function disposableDatabase(run) {
           "psql",
           "-X",
           "-U",
-          "supabase_admin",
+          role,
           "-p",
           "5432",
           "-d",
@@ -79,7 +79,13 @@ export async function disposableDatabase(run) {
           stdio: ["pipe", "pipe", "pipe"],
         },
       );
-    sql(
+    const admin = as("supabase_admin");
+    // Supabase applies migrations as "postgres", which is not a superuser. The
+    // tests do the same, so one that needs more fails here before production.
+    const sql = as("postgres");
+    if (sql("select rolsuper from pg_roles where rolname=current_user;").trim() !== "f")
+      throw Error("Migrations must run without superuser rights, as in production.");
+    admin(
       "create schema if not exists auth;create table if not exists auth.users(id uuid primary key,email text);create or replace function auth.uid() returns uuid language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid;$$;grant usage on schema auth to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;",
     );
     for (const name of fs
@@ -91,7 +97,7 @@ export async function disposableDatabase(run) {
           fs.readFileSync("supabase/migrations/" + name, "utf8") +
           "\ncommit;",
       );
-      sql(
+      admin(
         "do $$begin if to_regclass('cron.job') is not null then perform cron.unschedule(jobid) from cron.job;end if;end $$;",
       ); // Never schedule outbound HTTP, even on this isolated network.
     }

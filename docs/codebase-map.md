@@ -114,7 +114,7 @@ Follow a save now: editor → Zod request validation → membership/duplicate ch
 
 npm run lint, npm test, npm run build, npm run typecheck and npm run test:browser are required by CI. Mocked browser tests use real components with synthetic API data; they require no private account.
 
-npm run test:database creates isolated Docker PostgreSQL databases, applies every migration, runs rollback integration tests and restores a simulated external bundle into a second empty database with a new owner. It has no production connection-string option.
+npm run test:database creates isolated Docker PostgreSQL databases, applies every migration as `postgres` (the role production uses, not a superuser), runs rollback integration tests and restores a simulated external bundle into a second empty database with a new owner. It has no production connection-string option.
 
 node scripts/sync-worker-domain.mjs updates the Deno worker's domain/type copies; --check verifies them in CI.
 

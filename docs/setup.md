@@ -24,7 +24,7 @@ Reglas para cada migración:
 - Su fecha debe ser posterior a la última aplicada. Si otro PR con una fecha más nueva se mergeó antes, actualizar la fecha del archivo antes de mergear; si no, se rechaza.
 - No editar un archivo ya aplicado: el cambio no se ejecuta. Crear una migración nueva.
 - Debe funcionar con la versión de la app que ya está publicada, porque Vercel y Supabase no terminan al mismo tiempo. Agregar primero; borrar o renombrar columnas y funciones recién en un PR posterior, cuando la app ya no las use.
-- No puede requerir permisos de superusuario: en producción falla. Los tests de base usan `supabase_admin`, que tiene más permisos, y no detectan esa diferencia.
+- No puede requerir permisos de superusuario: en producción falla. Los tests de base la aplican con el mismo rol que producción (`postgres`), así que ese error aparece en el PR.
 
 Si una migración falla, el error figura en el check de Supabase del commit y en los logs del panel (Branches). Ese archivo se revierte completo y no queda registrado, pero los anteriores del mismo merge sí quedan aplicados. Corregir el mismo archivo en un PR nuevo y mergearlo.
 
