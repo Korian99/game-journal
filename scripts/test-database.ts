@@ -6,10 +6,10 @@ import {
   verifyBackupBundle,
   sha256,
   type BackupSnapshot,
-} from "../src/lib/backups/bundle";
+} from "../src/features/backups/bundle";
 import { palettePresets } from "../src/features/settings/journal-palette";
-import { restoreSql } from "../src/lib/backups/restore";
-import { runBackupJob, type BackupJob } from "../src/lib/backups/worker";
+import { restoreSql } from "../src/features/backups/restore";
+import { runBackupJob, type BackupJob } from "../src/features/backups/worker";
 // No connection-string option is supported: these tests always create isolated, owned Docker containers.
 await disposableDatabase(async (sql: (input: string) => string) => {
   for (const name of fs

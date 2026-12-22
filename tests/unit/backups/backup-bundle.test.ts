@@ -1,12 +1,12 @@
 import { expect, it, vi } from "vitest";
 import ExcelJS from "exceljs";
 import { backupFixture, runId } from "../../fixtures/backup";
-import { restoreSql } from "@/lib/backups/restore";
+import { restoreSql } from "@/features/backups/restore";
 import {
   buildBackupBundle,
   parseBackupSnapshot,
   verifyBackupBundle,
-} from "@/lib/backups/bundle";
+} from "@/features/backups/bundle";
 it("keeps formats 3 through 6 readable without inventing series membership", () => {
   for (const version of [3, 4, 5, 6]) {
     const legacy = backupFixture();

@@ -6,11 +6,11 @@ import {
   driveStatusSchema,
   externalBackupWarning,
   type DriveBackupStatus,
-} from "@/lib/backups/status";
-import { formatDateTime } from "@/lib/journal/view-config";
+} from "@/features/backups/drive-status";
+import { formatDateTime } from "@/lib/dates";
 import { createResource } from "@/lib/resource";
 import { DriveDisconnectDialog } from "./drive-disconnect-dialog";
-import styles from "../../app/(public)/public.module.css";
+import styles from "./drive-backup-panel.module.css";
 export function DriveBackupPanel({
   details = true,
 }: { details?: boolean } = {}) {

@@ -4,8 +4,8 @@ import {
   backupStatusSchema,
   backupWarning,
   type BackupStatus as Status,
-} from "@/lib/backups";
-import { formatDateTime } from "@/lib/journal/view-config";
+} from "@/features/backups/snapshot-status";
+import { formatDateTime } from "@/lib/dates";
 export function BackupStatus({ details = false }: { details?: boolean }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [checked, setChecked] = useState(false);

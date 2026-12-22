@@ -1,5 +1,6 @@
 import type { JournalRecord } from "../types";
-import { dateOrder, journalReviewOrder } from "./view-config";
+import { dateOrder } from "../dates";
+import { journalReviewOrder } from "./view-config";
 import { normalizeConsoleLabels } from "./console-labels";
 
 export const minimumConsoleGames = 5;

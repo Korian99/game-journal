@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import * as location from "@/lib/journal/journal-location";
+import * as location from "@/features/journal/journal-location";
 
 it("round trips a Biblioteca detail without changing its filters", () => {
   const id = "20000000-0000-4000-8000-000000000001";

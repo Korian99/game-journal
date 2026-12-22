@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import {
   performDriveBackup,
   driveBackupConfigured,
-} from "@/lib/backups/server";
+} from "@/features/backups/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;

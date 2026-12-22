@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PriceHistory } from "@/lib/contracts";
-import { formatDateTime } from "@/lib/journal/view-config";
+import { formatDateTime } from "@/lib/dates";
 import { formatPrice } from "./format-offer-price";
 
 const day = (value: string) => formatDateTime(value).split(",")[0];

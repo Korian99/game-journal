@@ -5,7 +5,7 @@ import { findDuplicates, normalizedTitle } from "@/lib/journal/duplicates";
 import { recordsResponseSchema } from "@/lib/contracts";
 import { offerTargetSchema } from "@/features/stores/target-draft";
 import { databaseError, trustedData } from "@/lib/api-errors";
-import { parseStoreUrl } from "@/lib/domain";
+import { parseStoreUrl } from "@/features/stores/price-parser";
 import { periodAfterDateEdits } from "@/lib/journal/entry-period";
 import { datesAfterStatusChange } from "@/lib/journal/entry-status";
 import { reminderForSave } from "@/lib/journal/record-reminder";

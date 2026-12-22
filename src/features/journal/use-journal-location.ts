@@ -10,7 +10,7 @@ import {
   type ReviewFilter,
   type WishlistAccessFilter,
   type JournalView,
-} from "@/lib/journal/journal-location";
+} from "@/features/journal/journal-location";
 
 /** Whether going from one location to the other closes what is on the screen. */
 function changesScreen(from: JournalLocation, to: JournalLocation) {

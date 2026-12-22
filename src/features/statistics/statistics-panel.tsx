@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { GameRowArtwork } from "@/features/entries/game-cover";
 import { RecapBuilder } from "./recaps/recap-builder";
 import { statistics, estimateTargets } from "./statistics";
+import { shortMonths } from "@/lib/dates";
 import { viewYears } from "@/lib/journal/view-config";
 import type { useJournalLocation } from "@/features/journal/use-journal-location";
 import { ConsoleStatisticsTable } from "./console-statistics-table";
@@ -11,7 +12,6 @@ import { FinishedCoversChart, StatisticsChart } from "./statistics-chart";
 import { StatisticsFilters } from "./statistics-filters";
 import "./statistics.css";
 
-const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const number = (value: number | null, suffix = "") =>
   value == null
     ? "—"
@@ -171,7 +171,7 @@ export function StatisticsPanel({
         <FinishedCoversChart
           title="Terminados por mes"
           description={year || "Todos los años"}
-          months={months.map((label, index) => ({
+          months={shortMonths.map((label, index) => ({
             label,
             games: current.finishedGamesByMonth[index],
           }))}

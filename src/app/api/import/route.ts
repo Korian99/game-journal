@@ -1,6 +1,6 @@
 import { databaseError, HttpError, trustedData } from "@/lib/api-errors";
 import { adminAuthorized, apiError } from "@/lib/auth";
-import { parseWorkbook, makeImportPlan } from "@/lib/domain";
+import { parseWorkbook, makeImportPlan } from "@/features/imports/import-plan";
 import { bodyJson } from "@/lib/validation";
 import { z } from "zod";
 export async function POST(request: Request) {

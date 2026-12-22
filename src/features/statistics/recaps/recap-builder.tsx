@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { argentinaMonth } from "@/lib/dates";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { calculateRecap, type RecapPeriod } from "../recaps";
 import { createRecapPng } from "../recap-export";
@@ -9,19 +10,6 @@ import { viewYears } from "@/lib/journal/view-config";
 import { RecapExportForm, recapPreviewErrorMessage } from "./recap-export-form";
 import { RecapPeriodControls } from "./recap-period-controls";
 import styles from "./recap-builder.module.css";
-
-const currentArgentinaPeriod = (): Extract<RecapPeriod, { type: "month" }> => {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone: "America/Buenos_Aires",
-    year: "numeric",
-    month: "numeric",
-  }).formatToParts(new Date());
-  return {
-    type: "month",
-    year: Number(parts.find((part) => part.type === "year")!.value),
-    month: Number(parts.find((part) => part.type === "month")!.value),
-  };
-};
 
 export function RecapBuilder({
   records,
@@ -34,7 +22,10 @@ export function RecapBuilder({
   recordsError: boolean;
   onBack: () => void;
 }) {
-  const [period, setPeriod] = useState<RecapPeriod>(currentArgentinaPeriod);
+  const [period, setPeriod] = useState<RecapPeriod>(() => ({
+    type: "month",
+    ...argentinaMonth(),
+  }));
   const [periodType, setPeriodType] = useState<"month" | "year">("month");
   const [highlightId, setHighlightId] = useState("");
   const [note, setNote] = useState("");
@@ -62,7 +53,7 @@ export function RecapBuilder({
   }, []);
 
   const { year } = period;
-  const month = "month" in period ? period.month : currentArgentinaPeriod().month;
+  const month = "month" in period ? period.month : argentinaMonth().month;
   const selectedPeriod = useMemo<RecapPeriod>(
     () => (periodType === "month" ? { type: "month", year, month } : { type: "year", year }),
     [periodType, year, month],
@@ -99,7 +90,7 @@ export function RecapBuilder({
   const yearOptions = [
     ...new Set([
       ...viewYears(records, "library").map(Number),
-      currentArgentinaPeriod().year,
+      argentinaMonth().year,
       selectedPeriod.year,
     ]),
   ].sort((a, b) => b - a);

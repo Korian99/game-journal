@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { GameComments } from "./game-comments";
-import type { JournalView } from "@/lib/journal/journal-location";
+import type { JournalView } from "@/features/journal/journal-location";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { statuses, type Offer } from "@/lib/types";
 import { wishlistPlatforms } from "@/features/wishlist/wishlist-display";

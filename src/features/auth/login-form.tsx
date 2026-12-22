@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { resolveJournalReturnPath } from "@/lib/journal/journal-location";
+import { resolveJournalReturnPath } from "@/features/journal/journal-location";
 import { browserClient } from "@/lib/supabase/client";
 export const expiredLinkMessage =
   "El enlace venció o ya se usó. Pedí uno nuevo con “¿Olvidaste tu contraseña?”.";

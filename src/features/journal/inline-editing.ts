@@ -1,6 +1,6 @@
 import { recordRelease } from "@/lib/releases";
 import { recordSchema } from "@/lib/validation";
-import { dateOrder, formatDate } from "@/lib/journal/view-config";
+import { dateOrder, formatDate } from "@/lib/dates";
 import { statusAfterDateEdits } from "@/lib/journal/entry-status";
 import { periodAfterDateEdits } from "@/lib/journal/entry-period";
 import type { JournalEntry } from "@/lib/journal/journal-types";

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { parseRelease, releaseSeasons, unknownReleaseDate } from "@/lib/releases";
-import { currentYear } from "@/lib/journal/view-config";
+import { currentYear } from "@/lib/dates";
 export function InlineReleaseInput({
   value,
   onChange,

@@ -1,6 +1,6 @@
 "use client";
 
-import type { JournalView } from "@/lib/journal/journal-location";
+import type { JournalView } from "@/features/journal/journal-location";
 import {
   summarizeGames,
   minimumConsoleGames,

@@ -40,7 +40,7 @@ import { parseRelease, recordRelease, unknownReleaseDate } from "@/lib/releases"
 import { releaseSchema } from "@/lib/validation";
 import { upcomingReleaseUpdate } from "@/features/stores/upcoming-release";
 import type { StoreSearchResult } from "@/features/stores/store-search";
-import type { JournalView } from "@/lib/journal/journal-location";
+import type { JournalView } from "@/features/journal/journal-location";
 import type {
   JournalEntry,
   PerformJournalAction,

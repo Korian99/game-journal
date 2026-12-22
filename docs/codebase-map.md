@@ -11,9 +11,10 @@ src/
     ui/                Shared interface primitives, such as dialogs
   features/
     auth/              Login and access UI
+    backups/           Copies, recovery, Google Drive, and the manual export
     entries/           Game entry editor and shared badges
     imports/           Spreadsheet and Google import flows
-    journal/           Shared application shell and collection UI
+    journal/           Shared application shell, its address (URL state), and collection UI
     library/           Biblioteca modules: games/, history/, series/, and shared collection UI
     notebook/          Shared notebook interface and data (see docs/notebook.md)
     notifications/     Notification drawer, navigation, and read state
@@ -29,12 +30,14 @@ src/
     ui/                Shared interface primitives, such as dialogs
   hooks/               Reusable stateful hooks
   lib/
-    journal/           View rules, dates, summaries, status, and journal types
+    journal/           View rules, summaries, status, and journal types
     supabase/          Browser and server database clients
     ...                Shared types, validation, API helpers, and integrations
 ```
 
 Put feature-specific UI and domain modules together under `src/features`; use `src/hooks` and `src/lib` for reusable state and calculations shared across features. Route folders under `src/app` define URLs; feature folders do not.
+
+ESLint keeps the folders in one direction, so a change in one screen can't break something that looks unrelated: `src/app` can use everything, `src/features` can't use `src/app`, and `src/lib`, `src/hooks` and `src/components` can't use either. Nothing in `src` imports from `supabase/functions`: a rule that both need is written in `src` and copied with scripts/sync-worker-domain.mjs.
 
 ## Frontend responsibilities
 
@@ -69,7 +72,8 @@ Put feature-specific UI and domain modules together under `src/features`; use `s
 - src/lib/journal/journal-types.ts: the entry type, including its game ID, and the shared action callback type.
 - src/lib/journal/entry-status.ts: date/status rules. Editing a date can change status; transitioning an existing record to playing/completed fills its matching blank date with today's Argentina date.
 - src/lib/validation.ts: runtime validation rules for saved records and page URLs.
-- src/lib/domain.ts: store parsing and spreadsheet import planning.
+- src/lib/dates.ts: every rule about calendar days: today in Argentina, reading and writing dates, and sorting them. Don't write another `Intl.DateTimeFormat` to know which day it is.
+- src/features/stores/price-parser.ts: reads store addresses, prices and release dates. src/features/imports/import-plan.ts plans the spreadsheet import.
 
 ## Follow a save
 
@@ -97,7 +101,7 @@ Tests live in folders named after the src/features folder they cover:
 
 | Folder              | What it holds                                                                                              | Command               |
 | ------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------- |
-| `tests/unit/area`   | Rules, API routes and data handling. The areas `backups`, `shared` and `repository` aren't features.        | npm test              |
+| `tests/unit/area`   | Rules, API routes and data handling. The areas `shared` and `repository` aren't features.                   | npm test              |
 | `e2e/mocked/area`   | Real screens in a browser with made-up API answers. Shared helpers are in `support`.                       | npm run test:browser  |
 | `e2e/app.spec.ts`   | Login, invitation and password pages of the built app, and that private pages and APIs reject visitors.     | npm run test:e2e      |
 | `tests/database`    | SQL checks against a disposable database, inside transactions that roll back.                              | npm run test:database |
@@ -123,7 +127,7 @@ The URL state also contains statistics controls and notification filters/open st
 
 The game/playthrough separation is retained. playthroughs.deleted_at controls visibility, sharing and worker eligibility. Only controlled trash functions can change deletion state or permanently delete a trashed playthrough. Browser game deletion is revoked to prevent cascades bypassing trash. Imports identify trash matches and require restoration or skipping.
 
-lib/backups/ contains snapshot validation, deterministic JSON/Excel bundles, Drive ownership checks, resumable uploads, worker coordination and recovery SQL generation. Credentials remain on the server and in Vault; public.external_backup_runs contains owner-readable metadata, and private tables hold connections/jobs.
+src/features/backups/ contains the manual export, snapshot validation, deterministic JSON/Excel bundles, Drive ownership checks, resumable uploads, worker coordination and recovery SQL generation. Credentials remain on the server and in Vault; public.external_backup_runs contains owner-readable metadata, and private tables hold connections/jobs.
 
 The protected Next Node worker is invoked by Supabase Cron. It exports a saved internal snapshot rather than re-reading changing live tables. A successful copy requires verified JSON, Excel and manifest files.
 
@@ -173,7 +177,7 @@ Notification links use useNotificationNavigation to reveal an active game in its
 
 La edición directa de escritorio está descrita en docs/desktop-inline-editing.md. inlineFields/inlineCandidate definen los campos y validación; useInlineEditing conserva borrador, revisión y deshacer; components/journal/inline renderiza los controles de escritorio.
 
-Global search lives in components/journal/search/global-search.tsx and lib/journal/search.ts. It searches the full loaded active-records resource independently of list filters, groups replays by gameId, and uses lib/journal/entry-destination.ts with revealEntry to open the exact playthrough. Notifications reuse the same destination helper. Loading and failed refresh states preserve the distinction between unavailable and empty data. The global search saves no data unless the user explicitly chooses to save an existing inline draft before navigating.
+Global search lives in components/journal/search/global-search.tsx and lib/journal/search.ts. It searches the full loaded active-records resource independently of list filters, groups replays by gameId, and uses src/features/journal/entry-destination.ts with revealEntry to open the exact playthrough. Notifications reuse the same destination helper. Loading and failed refresh states preserve the distinction between unavailable and empty data. The global search saves no data unless the user explicitly chooses to save an existing inline draft before navigating.
 
 Play dates accept dd/mm/yy or dd/mm/yyyy, with a fixed two-digit-year window of 1950-2049. PlayDateInput keeps raw text while typing and formats on blur; recordSchema normalizes valid play dates to dd/mm/yyyy before saves, including automatic status dates at the records API boundary. Unknown historical text is preserved. The shared dateOrder parser keeps filters, sorting, status transitions, and derived periods consistent.
 

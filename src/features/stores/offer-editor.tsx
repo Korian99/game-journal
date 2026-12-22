@@ -3,7 +3,7 @@ import { apiRequest } from "@/lib/api-client";
 import { formatOfferPrice } from "./format-offer-price";
 import type { PerformJournalAction } from "@/lib/journal/journal-types";
 import { type Offer } from "@/lib/types";
-import { formatDateTime } from "@/lib/journal/view-config";
+import { formatDateTime } from "@/lib/dates";
 import { ExternalLink, Trash2 } from "lucide-react";
 
 export function OfferEditor({

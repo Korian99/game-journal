@@ -1,6 +1,6 @@
 "use client";
 import { useState, type InputHTMLAttributes } from "react";
-import { formatDate } from "@/lib/journal/view-config";
+import { formatDate } from "@/lib/dates";
 
 /** Keep the raw text while typing; expand short years only on blur or save. */
 export function PlayDateInput({

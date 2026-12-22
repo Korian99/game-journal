@@ -4,9 +4,9 @@ import { backupFixture, backupOwner } from "../../fixtures/backup";
 import {
   parseBackupSnapshot,
   buildBackupBundle,
-} from "@/lib/backups/bundle";
-import { restoreSql } from "@/lib/backups/restore";
-import { excelExport } from "@/lib/export";
+} from "@/features/backups/bundle";
+import { restoreSql } from "@/features/backups/restore";
+import { excelExport } from "@/features/backups/export";
 const row = {
   owner_id: backupOwner,
   score_threshold: 95,

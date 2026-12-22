@@ -18,6 +18,7 @@ const neither = [];
 // when a suite uses a file whose rule skips that suite.
 export const rules = [
   // The database tests save and restore a backup, and backups read these files.
+  { path: "src/features/backups/export.ts", runs: both },
   { path: "src/features/notebook/notebook.ts", runs: both },
   { path: "src/features/settings/appearance-contracts.ts", runs: both },
   { path: "src/features/settings/data-checks.ts", runs: both },
@@ -26,14 +27,14 @@ export const rules = [
   { path: "src/lib/api-errors.ts", runs: both },
   { path: "src/lib/contracts.ts", runs: both },
   { path: "src/lib/covers.ts", runs: both },
-  { path: "src/lib/export.ts", runs: both },
+  { path: "src/lib/dates.ts", runs: both },
   { path: "src/lib/journal/console-labels.ts", runs: both },
   { path: "src/lib/journal/status-schema.ts", runs: both },
-  { path: "src/lib/journal/view-config.ts", runs: both },
   { path: "src/lib/releases.ts", runs: both },
   { path: "src/lib/types.ts", runs: both },
-  { path: "src/lib/backups/status.ts", runs: browser }, // shown in Configuración
-  { path: "src/lib/backups/", runs: database },
+  { path: "src/features/backups/drive-status.ts", runs: browser }, // shown in Configuración
+  { path: "src/features/backups/snapshot-status.ts", runs: browser }, // shown in Configuración
+  { path: "src/features/backups/", runs: database },
 
   // The browser tests use the real screens with made-up API answers.
   { path: "src/app/api/", runs: neither },

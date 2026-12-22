@@ -3,7 +3,7 @@ const { perform, configured } = vi.hoisted(() => ({
   perform: vi.fn(),
   configured: vi.fn(() => true),
 }));
-vi.mock("@/lib/backups/server", () => ({
+vi.mock("@/features/backups/server", () => ({
   performDriveBackup: perform,
   driveBackupConfigured: configured,
 }));

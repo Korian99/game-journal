@@ -1,5 +1,4 @@
 import { expect, it } from "vitest";
-import { dateOrder, formatDate } from "@/lib/journal/view-config";
 import { recordSchema } from "@/lib/validation";
 import { emptyRecord } from "@/lib/types";
 import {
@@ -9,30 +8,6 @@ import {
 import { periodAfterDateEdits } from "@/lib/journal/entry-period";
 import { statusAfterDateEdits } from "@/lib/journal/entry-status";
 
-it.each([
-  ["1/2/26", "01/02/2026"],
-  ["31/12/99", "31/12/1999"],
-  ["1/1/00", "01/01/2000"],
-  ["31/12/49", "31/12/2049"],
-  ["1/1/50", "01/01/1950"],
-  ["29/2/24", "29/02/2024"],
-  ["1/2/2026", "01/02/2026"],
-  ["2026-02-01", "01/02/2026"],
-])("normalizes %s as %s", (raw, expected) => {
-  expect(formatDate(raw)).toBe(expected);
-  expect(dateOrder(raw)).toBe(dateOrder(expected));
-});
-it.each([
-  "31/02/26",
-  "29/02/25",
-  "01/13/26",
-  "01/01/2",
-  "01/01/202",
-  "01/01/20266",
-])("does not guess or roll over invalid date %s", (raw) => {
-  expect(dateOrder(raw)).toBeUndefined();
-  expect(formatDate(raw)).toBe(raw);
-});
 it("canonicalizes valid saved play dates while retaining blank and legacy approximate values", () => {
   const saved = recordSchema.parse({
     ...emptyRecord,

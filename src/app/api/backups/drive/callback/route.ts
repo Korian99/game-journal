@@ -1,10 +1,10 @@
 import { adminAuthorized } from "@/lib/auth";
-import { driveAdmin, okSchema } from "@/lib/backups/server";
+import { driveAdmin, okSchema } from "@/features/backups/server";
 import {
   googleOAuthClient,
   GoogleDriveBackupClient,
-} from "@/lib/backups/drive";
-import { sha256 } from "@/lib/backups/bundle";
+} from "@/features/backups/drive";
+import { sha256 } from "@/features/backups/bundle";
 import { z } from "zod";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

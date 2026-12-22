@@ -1,5 +1,6 @@
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import { dateOrder, matchesViewYear, viewStatuses } from "@/lib/journal/view-config";
+import { dateOrder } from "@/lib/dates";
+import { matchesViewYear, viewStatuses } from "@/lib/journal/view-config";
 export type EstimateTarget = "story" | "extras" | "completionist";
 export const estimateTargets = {
   story: "Historia",

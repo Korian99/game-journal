@@ -1,4 +1,5 @@
 import { load } from "cheerio";
+import { dayStamp } from "./dates.ts";
 import type { Price } from "./types.ts";
 export function parseStoreUrl(raw: string) {
   const u = new URL(raw);
@@ -79,7 +80,8 @@ const months = [
   ["nov", "november", "noviembre"],
   ["dec", "december", "dic", "diciembre"],
 ];
-function canonicalReleaseDate(value: unknown): string | undefined {
+/** Reads a store's date, in English or Spanish, as YYYY-MM-DD, or YYYY when it is only a year. */
+export function storeReleaseDate(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const raw = value.replace(/\s+/g, " ").trim();
   let normalized = raw;
@@ -110,12 +112,7 @@ function canonicalReleaseDate(value: unknown): string | undefined {
   const year = Number(match[1]),
     month = Number(match[2]),
     day = Number(match[3]);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return year >= 1950 &&
-    year <= 2200 &&
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
+  return year >= 1950 && year <= 2200 && dayStamp(year, month, day) !== undefined
     ? normalized
     : undefined;
 }
@@ -159,7 +156,7 @@ export function parseSteam(response: unknown): Price {
     currency: typeof p.currency === "string" ? p.currency : null,
     discount: typeof p.discount_percent === "number" ? p.discount_percent : 0,
     release: typeof release.date === "string" ? release.date : undefined,
-    releaseDate: canonicalReleaseDate(release.date),
+    releaseDate: storeReleaseDate(release.date),
   };
 }
 export function parseNintendo(html: string, url: string): Price {
@@ -169,7 +166,7 @@ export function parseNintendo(html: string, url: string): Price {
   const quotes: Record<string, unknown>[] = [];
   let verifiedName: string | undefined;
   let verifiedReleaseDate: string | undefined;
-  const pageRelease = canonicalReleaseDate(
+  const pageRelease = storeReleaseDate(
     $("h2,h3,dt")
       .filter((_, element) =>
         /^(release date|fecha de lanzamiento|fecha de estreno|fecha de salida)$/i.test(
@@ -256,7 +253,7 @@ export function parseNintendo(html: string, url: string): Price {
     if (!candidate && nodes.filter((v) => v.offers && v.name).length !== 1)
       continue;
     const name = storeTitle(n.name);
-    const releaseDate = canonicalReleaseDate(n.datePublished ?? n.releaseDate) ??
+    const releaseDate = storeReleaseDate(n.datePublished ?? n.releaseDate) ??
       (candidate && name ? pageRelease : undefined);
     if (candidate && name) {
       verifiedName = name;

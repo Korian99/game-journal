@@ -1,5 +1,5 @@
 import type { StorePreview } from "@/features/stores/store-preview-contract";
-import { formatDateTime } from "@/lib/journal/view-config";
+import { formatDateTime } from "@/lib/dates";
 
 const availability: Record<string, string> = {
   upcoming: "Próximamente",

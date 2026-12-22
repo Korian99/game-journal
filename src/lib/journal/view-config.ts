@@ -1,4 +1,5 @@
 import type { JournalRecord, Status } from "../types";
+import { currentYear, dateOrder } from "../dates";
 
 export const viewStatuses: Record<string, Status[]> = {
   library: ["playing", "completed", "paused", "abandoned"],
@@ -19,65 +20,6 @@ export function defaultViewSort(view: string) {
             ? { id: "priority", desc: false }
             : null;
   return [...(primary ? [primary] : []), { id: "title", desc: false }];
-}
-
-export function dateOrder(value: string): number | undefined {
-  const text = value.trim();
-  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:T.*)?$/.exec(text);
-  const local = /^(\d{1,2})[/-](\d{1,2})[/-](\d{2}|\d{4})$/.exec(text);
-  if (!iso && !local) return undefined;
-  const rawYear = iso ? iso[1] : local![3];
-  const shortYear = Number(rawYear);
-  // A fixed century window keeps historical dates stable across calendar years.
-  const year =
-    !iso && rawYear.length === 2
-      ? (shortYear < 50 ? 2000 : 1900) + shortYear
-      : shortYear;
-  const month = Number(iso ? iso[2] : local![2]);
-  const day = Number(iso ? iso[3] : local![1]);
-  const stamp = Date.UTC(year, month - 1, day);
-  const date = new Date(stamp);
-  return date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-    ? stamp
-    : undefined;
-}
-
-export function formatDate(value: string): string {
-  const text = value.trim();
-  const stamp = dateOrder(text);
-  if (stamp === undefined) return text;
-  const date = new Date(stamp);
-  return [
-    String(date.getUTCDate()).padStart(2, "0"),
-    String(date.getUTCMonth() + 1).padStart(2, "0"),
-    String(date.getUTCFullYear()).padStart(4, "0"),
-  ].join("/");
-}
-
-const argentinaTimestamp = new Intl.DateTimeFormat("es-AR", {
-  timeZone: "America/Buenos_Aires",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-export function formatDateTime(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  const parts = argentinaTimestamp.formatToParts(date);
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((item) => item.type === type)!.value;
-  return (
-    [part("day"), part("month"), part("year")].join("/") +
-    ", " +
-    part("hour") +
-    ":" +
-    part("minute")
-  );
 }
 
 export function periodOrder(value: string): number | undefined {
@@ -113,13 +55,6 @@ export function compareJournalPeriods(
 }
 
 type DatedRecord = Pick<JournalRecord, "started" | "finished" | "period">;
-
-export function currentYear(now = new Date()): string {
-  return new Intl.DateTimeFormat("es-AR", {
-    year: "numeric",
-    timeZone: "America/Buenos_Aires",
-  }).format(now);
-}
 
 export function matchesViewYear(
   record: DatedRecord,

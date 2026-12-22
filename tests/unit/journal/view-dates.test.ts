@@ -1,33 +1,12 @@
 import { expect, it } from "vitest";
-import {
-  reviewOrder,
-  dateOrder,
-  periodOrder,
-  currentYear,
-  matchesViewYear,
-  viewYears,
-} from "@/lib/journal/view-config";
+import { reviewOrder, periodOrder, matchesViewYear, viewYears } from "@/lib/journal/view-config";
 
-it("sorts ISO and Argentine day/month dates consistently", () => {
-  expect(dateOrder("02/10/2026")).toBe(dateOrder("2026-10-02"));
-  expect(dateOrder("18/10/2026")!).toBeGreaterThan(dateOrder("2026-10-02")!);
-  expect(dateOrder("2025-11-25")!).toBeLessThan(dateOrder("02/10/2026")!);
-});
-it("keeps missing and invalid dates out of chronological ordering", () => {
-  for (const value of ["", "?", "No", "31/02/2026", "2026-13-01"])
-    expect(dateOrder(value)).toBeUndefined();
-  expect(dateOrder("2024-02-29")).toBeDefined();
-});
 it("orders historical periods by their first year without changing source text", () => {
   expect(periodOrder("2004 - 2008")).toBe(2004);
   expect(periodOrder("2014 - 2018")!).toBeLessThan(periodOrder("2020")!);
   expect(periodOrder("?")).toBeUndefined();
 });
 
-it("uses the current year in Argentina, including the New Year timezone boundary", () => {
-  expect(currentYear(new Date("2027-06-15T12:00:00Z"))).toBe("2027");
-  expect(currentYear(new Date("2027-01-01T01:00:00Z"))).toBe("2026");
-});
 it("includes games finished in the selected year regardless of when they started", () => {
   expect(
     matchesViewYear(

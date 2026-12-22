@@ -2,7 +2,7 @@
 import { useContext } from "react";
 import { Pencil } from "lucide-react";
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import type { JournalView } from "@/lib/journal/journal-location";
+import type { JournalView } from "@/features/journal/journal-location";
 import type { Offer } from "@/lib/types";
 import { journalReviewOrder } from "@/lib/journal/view-config";
 import { statuses } from "@/lib/types";

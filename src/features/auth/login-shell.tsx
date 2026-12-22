@@ -1,4 +1,4 @@
-import styles from "@/app/(public)/public.module.css";
+import styles from "./login-shell.module.css";
 
 export function LoginShell({ children }: { children: React.ReactNode }) {
   return (

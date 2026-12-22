@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { backupFixture, backupOwner, recordId } from "../../fixtures/backup";
-import { parseBackupSnapshot } from "@/lib/backups/bundle";
-import { restoreSql } from "@/lib/backups/restore";
+import { parseBackupSnapshot } from "@/features/backups/bundle";
+import { restoreSql } from "@/features/backups/restore";
 const target = "78787878-7878-4878-8878-787878787878";
 const fixture = () => {
   const old = backupFixture();

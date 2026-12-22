@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { parseNintendo } from "@/lib/domain";
+import { parseNintendo } from "@/features/stores/price-parser";
 it("reads Nintendo's serialized product cache without mixing related products", () => {
   const url = "https://www.nintendo.com/es-ar/store/products/test-switch/";
   const product = {

@@ -1,11 +1,11 @@
 import ExcelJS from "exceljs";
-import { normalizeConsoleLabels } from "./journal/console-labels";
-import type { ScoringEntry } from "../features/settings/scoring-guide";
-import { emptyRecord, statuses, type JournalRecord, type Offer } from "./types";
-import { statusSchema } from "./journal/status-schema";
-import { formatDate, formatDateTime } from "./journal/view-config";
-import { releaseLabel } from "./releases";
-import { HttpError } from "./api-errors";
+import { normalizeConsoleLabels } from "@/lib/journal/console-labels";
+import type { ScoringEntry } from "@/features/settings/scoring-guide";
+import { emptyRecord, statuses, type JournalRecord, type Offer } from "@/lib/types";
+import { statusSchema } from "@/lib/journal/status-schema";
+import { formatDate, formatDateTime } from "@/lib/dates";
+import { releaseLabel } from "@/lib/releases";
+import { HttpError } from "@/lib/api-errors";
 
 export type ExportRecord = JournalRecord & { gameId?: string };
 export type ExportHistory = {

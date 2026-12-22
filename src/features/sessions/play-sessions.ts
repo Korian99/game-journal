@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { shortMonths } from "@/lib/dates";
 
 const day = z
   .string()
@@ -76,12 +77,10 @@ export function sessionTotals(sessions: readonly PlaySession[]) {
   return { count: sessions.length, hours: Math.round(hours * 100) / 100 };
 }
 
-const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-
 /** "16 dic", with the year only when it isn't the current one. */
 export function sessionDayLabel(value: string, today = new Date()) {
   const [year, month, dayOfMonth] = value.split("-").map(Number);
-  const label = `${dayOfMonth} ${months[month - 1]}`;
+  const label = `${dayOfMonth} ${shortMonths[month - 1]}`;
   return year === today.getFullYear() ? label : `${label} ${year}`;
 }
 

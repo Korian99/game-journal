@@ -1,5 +1,5 @@
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import { formatDateTime } from "@/lib/journal/view-config";
+import { formatDateTime } from "@/lib/dates";
 
 type TrashListEntry = Pick<JournalEntry, "title" | "device"> & {
   id: string;

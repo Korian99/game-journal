@@ -13,7 +13,7 @@ import {
   type InlineFieldName,
 } from "./inline-editing";
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import type { JournalView } from "@/lib/journal/journal-location";
+import type { JournalView } from "@/features/journal/journal-location";
 import { recordSchema } from "@/lib/validation";
 import { useUnsavedWork } from "@/hooks/use-unsaved-work";
 export function useInlineEditing({

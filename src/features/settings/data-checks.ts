@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { dateOrder } from "@/lib/journal/view-config";
+import { dateOrder } from "@/lib/dates";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { recordRelease } from "@/lib/releases";
 import { statuses } from "@/lib/types";

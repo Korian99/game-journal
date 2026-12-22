@@ -3,7 +3,7 @@ import { ArrowDownLeft, Plus } from "lucide-react";
 import { GameCover } from "@/features/entries/game-cover";
 import { effectiveCoverUrl } from "@/lib/covers";
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import { formatDate } from "@/lib/journal/view-config";
+import { formatDate } from "@/lib/dates";
 import { statuses } from "@/lib/types";
 import type { SearchGroup } from "./search";
 

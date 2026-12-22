@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { parseWorkbook } from "@/lib/domain";
+import { parseWorkbook } from "@/features/imports/import-plan";
 it("reads each wishlist table by its own headers after columns move", () => {
   const rows = parseWorkbook([
     {

@@ -4,7 +4,7 @@ import type {
   DiscountFilter,
   ReviewFilter,
   WishlistAccessFilter,
-} from "@/lib/journal/journal-location";
+} from "@/features/journal/journal-location";
 import { statuses } from "@/lib/types";
 import { ownershipOptions } from "@/lib/journal/ownership";
 import { CollectionSortControl } from "./collection-sort-control";

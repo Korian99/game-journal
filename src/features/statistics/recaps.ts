@@ -1,5 +1,5 @@
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import { dateOrder } from "@/lib/journal/view-config";
+import { argentinaMonth, dateOrder } from "@/lib/dates";
 
 export type RecapPeriod =
   | { type: "month"; year: number; month: number }
@@ -21,17 +21,6 @@ export type Recap = {
   /** Completed entries that lack a full, valid finish date, regardless of selected period. */
   excludedCompletedWithoutFullFinishDate: number;
   excludedFinishDateReasons: RecapDateExclusions;
-};
-
-const argentinaPeriod = (now: Date): RecapPeriod => {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone: "America/Buenos_Aires",
-    year: "numeric",
-    month: "numeric",
-  }).formatToParts(now);
-  const part = (type: "year" | "month") =>
-    Number(parts.find((value) => value.type === type)!.value);
-  return { type: "month", year: part("year"), month: part("month") };
 };
 
 function datePeriod(
@@ -57,15 +46,7 @@ function datePeriod(
     }
     const instant = new Date(text);
     if (!Number.isFinite(instant.getTime())) return undefined;
-    const parts = new Intl.DateTimeFormat("en", {
-      timeZone: "America/Buenos_Aires",
-      year: "numeric",
-      month: "numeric",
-    }).formatToParts(instant);
-    return {
-      year: Number(parts.find((part) => part.type === "year")!.value),
-      month: Number(parts.find((part) => part.type === "month")!.value),
-    };
+    return argentinaMonth(instant);
   }
   // A malformed timestamp must not fall through to dateOrder's permissive T suffix.
   if (text.includes("T") || text.includes("t")) return undefined;
@@ -107,7 +88,7 @@ export function calculateRecap(
   records: readonly JournalEntry[],
   options: { period?: RecapPeriod; now?: Date } = {},
 ): Recap {
-  const period = options.period ?? argentinaPeriod(options.now ?? new Date());
+  const period = options.period ?? { type: "month", ...argentinaMonth(options.now) };
   if (
     !Number.isInteger(period.year) ||
     period.year < 1 ||

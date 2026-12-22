@@ -5,7 +5,7 @@ import { gameSuggestions } from "@/features/suggestions/suggestions";
 import {
   readJournalLocation,
   writeJournalLocation,
-} from "@/lib/journal/journal-location";
+} from "@/features/journal/journal-location";
 const now = new Date("2026-10-26T15:00:00Z");
 const record = (id: string, patch: Partial<JournalEntry> = {}) => ({
   ...emptyRecord,

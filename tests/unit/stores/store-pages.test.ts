@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  parseNintendo,
-  parseSteam,
-  parseStoreUrl,
-  shouldNotify,
-} from "@/lib/domain";
+import { parseNintendo, parseSteam, parseStoreUrl } from "@/features/stores/price-parser";
 describe("store URLs", () => {
   it("keeps Nintendo regional offers separate", () => {
     expect(
@@ -133,29 +128,6 @@ describe("prices", () => {
         "https://www.nintendo.com/us/store/products/test-switch/",
       ),
     ).toThrow();
-  });
-  it("alerts only on new sales or lower comparable prices", () => {
-    expect(
-      shouldNotify(null, { price: 10, currency: "USD", discount: 20 }),
-    ).toBe(false);
-    expect(
-      shouldNotify(
-        { price: 10, currency: "USD", discount: 20 },
-        { price: 10, currency: "USD", discount: 20 },
-      ),
-    ).toBe(false);
-    expect(
-      shouldNotify(
-        { price: 10, currency: "USD", discount: 0 },
-        { price: 8, currency: "USD", discount: 20 },
-      ),
-    ).toBe(true);
-    expect(
-      shouldNotify(
-        { price: 10, currency: "USD", discount: 0 },
-        { price: 8, currency: "ARS", discount: 20 },
-      ),
-    ).toBe(false);
   });
 });
 describe("store titles", () => {

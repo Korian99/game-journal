@@ -10,8 +10,8 @@ import {
   parseBackupSnapshot,
   verifyBackupBundle,
   type BackupSnapshot,
-} from "@/lib/backups/bundle";
-import { restoreSql } from "@/lib/backups/restore";
+} from "@/features/backups/bundle";
+import { restoreSql } from "@/features/backups/restore";
 import { emptyRecord, toRecordStorage } from "@/lib/types";
 
 const targetOwner = "78787878-7878-4878-8878-787878787878";

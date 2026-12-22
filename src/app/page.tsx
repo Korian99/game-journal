@@ -3,7 +3,7 @@ import { authorized } from "@/lib/auth";
 import {
   readJournalLocation,
   writeJournalLocation,
-} from "@/lib/journal/journal-location";
+} from "@/features/journal/journal-location";
 import { JournalApp } from "@/features/journal/journal-app";
 import { readJournal } from "@/features/journal/read-journal";
 import { AppearanceScript } from "@/features/settings/appearance-script";

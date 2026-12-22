@@ -1,7 +1,7 @@
 import { databaseError, HttpError } from "@/lib/api-errors";
 import { authorized, apiError } from "@/lib/auth";
 import { bodyJson } from "@/lib/validation";
-import { allowedPushEndpoint } from "../../../../supabase/functions/notification-worker/delivery";
+import { allowedPushEndpoint } from "@/features/notifications/push-endpoint";
 import { z } from "zod";
 export const dynamic = "force-dynamic";
 const switches = z

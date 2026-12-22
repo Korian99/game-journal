@@ -1,11 +1,11 @@
 import { expect, it, vi } from "vitest";
 import { backupFixture, backupOwner, runId } from "../../fixtures/backup";
-import { sha256 } from "@/lib/backups/bundle";
+import { sha256 } from "@/features/backups/bundle";
 import {
   runBackupJob,
   type BackupJob,
   type BackupWorkerDependencies,
-} from "@/lib/backups/worker";
+} from "@/features/backups/worker";
 it("resumes a partial bundle with the same file IDs and acknowledges success only after all files verify", async () => {
   const text = JSON.stringify(backupFixture());
   const job: BackupJob = {

@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { Gamepad2 } from "lucide-react";
 import { JournalSummary } from "@/features/library/journal-summary";
-import type { JournalView } from "@/lib/journal/journal-location";
+import type { JournalView } from "@/features/journal/journal-location";
 import { InlineEditContext } from "./inline/inline-context";
 import { JournalGameTable } from "./journal-game-table";
 import type { InlineEditing } from "./use-inline-editing";

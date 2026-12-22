@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { adminClient } from "../supabase/admin";
-import { HttpError, trustedData } from "../api-errors";
+import { adminClient } from "@/lib/supabase/admin";
+import { HttpError, trustedData } from "@/lib/api-errors";
 import { GoogleDriveBackupClient, googleOAuthClient } from "./drive";
 import {
   backupJobSchema,

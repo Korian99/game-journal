@@ -1,8 +1,8 @@
 "use client";
 import { useMemo } from "react";
-import type { JournalLocation } from "@/lib/journal/journal-location";
+import type { JournalLocation } from "@/features/journal/journal-location";
 import type { JournalEntry } from "@/lib/journal/journal-types";
-import type { WishlistAccessFilter } from "@/lib/journal/journal-location";
+import type { WishlistAccessFilter } from "@/features/journal/journal-location";
 import { getOwnershipInfo } from "@/lib/journal/ownership";
 import type { Offer } from "@/lib/types";
 import {

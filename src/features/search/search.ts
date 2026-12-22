@@ -2,7 +2,7 @@ import type { Offer } from "@/lib/types";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { normalizedTitle } from "@/lib/journal/duplicates";
 import { wishlistPlatforms } from "@/features/wishlist/wishlist-display";
-import { dateOrder } from "@/lib/journal/view-config";
+import { dateOrder } from "@/lib/dates";
 export type SearchGroup = {
   key: string;
   title: string;

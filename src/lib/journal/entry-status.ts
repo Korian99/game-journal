@@ -1,5 +1,5 @@
 import type { JournalRecord, Status } from "../types";
-import { dateOrder } from "./view-config";
+import { argentinaDay, currentYear, dateOrder } from "../dates";
 import { recordRelease, releaseHasArrived } from "../releases";
 
 type DatedEntry = Pick<JournalRecord, "started" | "finished" | "status">;
@@ -20,13 +20,8 @@ export function defaultNewEntryStatus(
   if (release.kind === "date")
     return releaseHasArrived(entry, now) ? "wishlist" : "upcoming";
 
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone: "America/Argentina/Buenos_Aires",
-    year: "numeric",
-  }).formatToParts(now);
-  const currentYear = Number(parts.find((part) => part.type === "year")!.value);
   if (release.kind === "year" || release.kind === "season") {
-    if (release.year > currentYear) return "upcoming";
+    if (release.year > Number(currentYear(now))) return "upcoming";
     return upcomingQuote ? "upcoming" : "wishlist";
   }
   return upcomingQuote ? "upcoming" : "wishlist";
@@ -78,14 +73,6 @@ export function datesAfterStatusChange(
         ? "finished"
         : null;
   if (!field || dates[field].trim()) return dates;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Buenos_Aires",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  dates[field] = ["year", "month", "day"]
-    .map((type) => parts.find((part) => part.type === type)!.value)
-    .join("-");
+  dates[field] = argentinaDay(now);
   return dates;
 }
