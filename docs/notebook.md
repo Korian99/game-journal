@@ -28,7 +28,7 @@ Games picked from the store search go to Próximos by default when the store mar
 - From 1100px wide, Cuaderno is a side panel (`src/components/ui/side-panel.tsx`) and the page narrows to make room. Below that width it is a modal, full screen on phones.
 - While the panel is open, dialogs open to its left (`src/components/ui/dialog.tsx`). The panel stays readable, scrollable, and editable.
 - Escape pressed inside the notes closes only the notes, never the dialog beside them.
-- Closing Cuaderno keeps unsaved text until the page is reloaded. **Guardar** stores it.
+- Closing Cuaderno keeps unsaved text until the page is reloaded. **Guardar** stores it. The browser asks before the page closes with unsaved text, and signing out is refused until it is saved or cleared.
 - Saved notes are part of the daily backup (snapshot format 10), the Google Drive copy and the manual JSON export. Copies made before format 10 have no notes.
 
 The flow is covered by `e2e/mocked/notebook/notebook.spec.ts`.

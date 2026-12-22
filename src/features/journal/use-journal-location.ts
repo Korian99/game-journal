@@ -12,7 +12,24 @@ import {
   type JournalView,
 } from "@/lib/journal/journal-location";
 
-export function useJournalLocation(initialLocation?: JournalLocation, canRestoreLocation?: () => boolean) {
+/** Whether going from one location to the other closes what is on the screen. */
+function changesScreen(from: JournalLocation, to: JournalLocation) {
+  return (
+    from.view !== to.view ||
+    from.librarySection !== to.librarySection ||
+    from.detailEntry !== to.detailEntry
+  );
+}
+
+/**
+ * `canLeave` is asked before a change of screen, whatever starts it: the menu,
+ * a notification, a search result or the browser's Back button. Only
+ * `setDetailEntry` skips it, because its callers have already asked.
+ */
+export function useJournalLocation(
+  initialLocation: JournalLocation | undefined,
+  canLeave: () => boolean,
+) {
   const [state, setState] = useState(
     () => initialLocation ?? defaultJournalLocation(),
   );
@@ -38,19 +55,29 @@ export function useJournalLocation(initialLocation?: JournalLocation, canRestore
     },
     [],
   );
+  /** Changes the screen, or returns false when it has to stay. */
+  const go = useCallback(
+    (next: JournalLocation) => {
+      if (changesScreen(current.current, next) && !canLeave()) return false;
+      commit(next);
+      return true;
+    },
+    [commit, canLeave],
+  );
   useEffect(() => {
     const restore = (event?: PopStateEvent) => {
-      if (event && canRestoreLocation && !canRestoreLocation()) {
+      const next = readJournalLocation(window.location.search);
+      if (event && changesScreen(current.current, next) && !canLeave()) {
         const search = writeJournalLocation(current.current, window.location.search);
         window.history.pushState(null, "", window.location.pathname + "?" + search + window.location.hash);
         return;
       }
-      commit(readJournalLocation(window.location.search), "replace");
+      commit(next, "replace");
     };
     restore();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [commit, canRestoreLocation]);
+  }, [commit, canLeave]);
   const update = useCallback(
     (patch: Partial<JournalLocation>, mode: "push" | "replace" = "push") => {
       commit({ ...current.current, ...patch }, mode);
@@ -70,21 +97,20 @@ export function useJournalLocation(initialLocation?: JournalLocation, canRestore
   );
   const setDetailEntry = useCallback((detailEntry: string) => update({ detailEntry }, "replace"), [update]);
   const setView = useCallback(
-    (view: JournalView) => {
-      commit({
+    (view: JournalView) =>
+      go({
         ...(remembered.current.get(view) ?? defaultJournalLocation(view)),
         focusedEntry: "",
         detailEntry: "",
         notificationId: "",
-      });
-    },
-    [commit],
+      }),
+    [go],
   );
   const revealEntry = useCallback(
     (view: JournalView, entryId: string) => {
       const destination =
         remembered.current.get(view) ?? defaultJournalLocation(view);
-      commit({
+      return go({
         ...destination,
         librarySection: "games",
         query: "",
@@ -101,7 +127,7 @@ export function useJournalLocation(initialLocation?: JournalLocation, canRestore
         notificationOpen: false,
       });
     },
-    [commit],
+    [go],
   );
   const setLibrarySection = useCallback(
     (librarySection: JournalLocation["librarySection"]) => {
@@ -110,7 +136,7 @@ export function useJournalLocation(initialLocation?: JournalLocation, canRestore
           ? current.current
           : (remembered.current.get("library") ??
             defaultJournalLocation("library"));
-      commit({
+      return go({
         ...destination,
         view: "library",
         librarySection,
@@ -119,7 +145,7 @@ export function useJournalLocation(initialLocation?: JournalLocation, canRestore
         notificationId: "",
       });
     },
-    [commit],
+    [go],
   );
   const deferNotification = useCallback(
     (notificationId: string) =>
@@ -130,8 +156,13 @@ export function useJournalLocation(initialLocation?: JournalLocation, canRestore
     () => update({ notificationId: "" }, "replace"),
     [update],
   );
+  const closeNotifications = useCallback(
+    () => update({ notificationId: "", notificationOpen: false }),
+    [update],
+  );
   return {
     ...state,
+    closeNotifications,
     revealEntry,
     deferNotification,
     clearNotificationTarget,

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "@/components/ui/dialog";
 import { SidePanel, sidePanelQuery } from "@/components/ui/side-panel";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useUnsavedWork } from "@/hooks/use-unsaved-work";
 import { normalizedTitle } from "@/lib/journal/duplicates";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { NotebookForm, notebookFormMessages } from "./notebook-form";
@@ -69,6 +70,15 @@ export function Notebook({
   const journalTitles = useMemo(
     () => new Set(records.map((record) => normalizedTitle(record.title))),
     [records],
+  );
+  useUnsavedWork(
+    "notebook",
+    content !== base ||
+      // Only the games that can be chosen here: the draft of any other is out of reach.
+      playing.some(({ id, reminder }) => {
+        const draft = gameDrafts[id!];
+        return !!draft && draft.text !== (reminder ?? "");
+      }),
   );
   const lines = useMemo(
     () => readNoteLines(content, journalTitles),

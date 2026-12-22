@@ -58,6 +58,7 @@ import { EntryActionsMenu } from "./entry-actions-menu";
 import { playPageTurn, reducedMotion, snapshotPage, type PageSnapshot } from "./editor/page-turn";
 
 import { type PriceHistory } from "@/lib/contracts";
+import { useUnsavedWork } from "@/hooks/use-unsaved-work";
 
 export function EntryEditor({
   entry,
@@ -76,8 +77,6 @@ export function EntryEditor({
   onReleaseFound,
   embedded = false,
   summaryContent,
-  onDirtyChange,
-  onSessionDraftChange,
   inlineBlocked = false,
   backRequestRef,
 }: {
@@ -91,9 +90,6 @@ export function EntryEditor({
   onReleaseFound?: (release: { release: string; year: number }) => Promise<JournalEntry | null>;
   embedded?: boolean;
   summaryContent?: ReactNode;
-  onDirtyChange?: (dirty: boolean) => void;
-  /** Reports a typed play session that is not saved; it never blocks the entry. */
-  onSessionDraftChange?: (pending: boolean) => void;
   inlineBlocked?: boolean;
   backRequestRef?: MutableRefObject<(() => void) | null>;
   offers: Offer[];
@@ -362,12 +358,9 @@ export function EntryEditor({
     !!pageUrl.trim() ||
     targetChanges.updates.length > 0 ||
     !!targetChanges.invalidOfferId;
-  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   const unsaved = dirty || sessions.pending;
-  useEffect(() => {
-    onSessionDraftChange?.(sessions.pending);
-    return () => onSessionDraftChange?.(false);
-  }, [sessions.pending, onSessionDraftChange]);
+  useUnsavedWork(embedded ? "game" : "dialog", dirty);
+  useUnsavedWork(embedded ? "gameSession" : "dialog", sessions.pending);
   function requestClose() {
     if (busy || saving || inlineBlocked) return;
     if (unsaved) setConfirmDiscard(true);
@@ -380,15 +373,6 @@ export function EntryEditor({
       if (backRequestRef.current === requestClose) backRequestRef.current = null;
     };
   });
-  useEffect(() => {
-    if (!unsaved) return;
-    const prevent = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", prevent);
-    return () => window.removeEventListener("beforeunload", prevent);
-  }, [unsaved]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const editorId = useId();

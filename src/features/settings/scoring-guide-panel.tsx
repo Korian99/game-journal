@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useUnsavedWork } from "@/hooks/use-unsaved-work";
 import { apiRequest } from "@/lib/api-client";
 import {
   defaultScoringGuide,
@@ -24,14 +25,7 @@ export function ScoringGuide({
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useUnsavedWork("scoringGuide", dirty);
   useEffect(() => {
     const controller = new AbortController();
     apiRequest(
