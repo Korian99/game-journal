@@ -52,7 +52,7 @@ import {
   coverSchema,
   mergeProviderCover,
 } from "@/lib/covers";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ScoringGuideButton } from "@/features/settings/scoring-guide-dialog";
 import { EntryActionsMenu } from "./entry-actions-menu";
 import { playPageTurn, reducedMotion, snapshotPage, type PageSnapshot } from "./editor/page-turn";
@@ -78,7 +78,6 @@ export function EntryEditor({
   embedded = false,
   summaryContent,
   inlineBlocked = false,
-  backRequestRef,
 }: {
   entry: JournalEntry;
   initialDraft?: JournalEntry;
@@ -91,7 +90,6 @@ export function EntryEditor({
   embedded?: boolean;
   summaryContent?: ReactNode;
   inlineBlocked?: boolean;
-  backRequestRef?: MutableRefObject<(() => void) | null>;
   offers: Offer[];
   busy: boolean;
   saving?: boolean;
@@ -366,13 +364,6 @@ export function EntryEditor({
     if (unsaved) setConfirmDiscard(true);
     else onClose();
   }
-  useEffect(() => {
-    if (!backRequestRef) return;
-    backRequestRef.current = requestClose;
-    return () => {
-      if (backRequestRef.current === requestClose) backRequestRef.current = null;
-    };
-  });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const editorId = useId();

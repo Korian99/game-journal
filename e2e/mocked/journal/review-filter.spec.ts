@@ -102,7 +102,7 @@ test("wishlist ends at its list without duplicate offer cards", async ({
   await expect(
     page.locator("table").getByText("Wishlist game", { exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".offer-grid")).toHaveCount(0);
+  await expect(page.getByText("Wishlist game", { exact: true })).toHaveCount(1);
   await expect(page.getByLabel("Filtrar reseña", { exact: true })).toHaveCount(
     0,
   );

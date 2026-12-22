@@ -13,4 +13,3 @@ export const notebookSaveSchema = notebookSchema.extend({
   previous: text.optional(),
 });
 
-export type NotebookState = z.infer<typeof notebookSchema>;

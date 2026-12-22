@@ -295,10 +295,5 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
       resources.records
         .getSnapshot()
         .data.records.find((entry) => entry.id === id),
-    replaceRecords: (records: JournalEntry[]) =>
-      resources.records.setData({
-        ...resources.records.getSnapshot().data,
-        records,
-      }),
   };
 }

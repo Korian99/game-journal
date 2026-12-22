@@ -1,6 +1,6 @@
 # Game Journal
 
-Diario personal de videojuegos en español. Next.js, TypeScript y Supabase. Biblioteca y partidas, lista de deseos, próximos lanzamientos, ofertas regionales, importación revisada de Google Sheets y entradas compartidas por invitación.
+Diario personal de videojuegos en español. Next.js, TypeScript y Supabase. Biblioteca y partidas, lista de deseos, próximos lanzamientos, ofertas regionales, importación revisada de Google Sheets y Amigos, con las reseñas y sesiones de las otras cuentas invitadas.
 
 Al agregar un juego, se puede buscar por título en Steam o traer datos desde una página de Steam o Nintendo; los datos se revisan en el borrador antes de guardar. Ver [carga desde una página](docs/store-page-creation.md).
 
@@ -38,12 +38,9 @@ La prueba autenticada requiere una cuenta **descartable e invitada**, con biblio
 ## Configuración
 
 - [Mapa del código](docs/codebase-map.md)
-- [Plan aprobado](docs/implementation-plan.md)
-- [Roadmap actualizado](docs/improvement-roadmap.md)
-- [Plan de portadas, resúmenes y sagas](docs/artwork-recaps-series-plan.md)
+- [Instalación, migraciones y publicación](docs/setup.md)
 - [Papelera, Drive y recuperación](docs/improvements-setup.md)
-- [Estado y verificaciones](docs/status.md)
-- [Instalación y operaciones](docs/setup.md)
+- Planes ya terminados y registros anteriores: `docs/archive/`
 
 No subir `.env.local`, enlaces de invitación, exportaciones personales ni datos reales al repositorio público.
 
@@ -75,7 +72,3 @@ Estas son copias de los **datos de la aplicación dentro del mismo proyecto**, n
 ## Notificaciones
 
 Configuración permite activar este dispositivo, elegir descuentos, ofertas por debajo de Objetivo y lanzamientos, y enviar una prueba. [Uso, horarios y verificación](docs/notifications.md).
-
-## Mejoras preparadas localmente
-
-Papelera de 30 días, copias privadas JSON/Excel en Google Drive, avisos de duplicados, acciones rápidas, historial de notificaciones y Estadísticas. La edición sin conexión se retiró del alcance; guardar requiere conexión. Revisar y aprobar las migraciones antes de publicar estas funciones. No se modifican planillas.

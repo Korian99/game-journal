@@ -1,17 +1,15 @@
-# Reliability, trash and Drive backup operations
+# Trash, Drive backups and recovery
 
-The reliability foundation, Diario redesign and review fixes are committed. Publishing was requested after the local review. This guide itself grants no permission to execute production SQL or restore over personal data; follow the owner's explicit approvals. The spreadsheet connection remains read-only.
+This guide grants no permission to run SQL in production or to restore over personal data; that needs the owner's explicit approval. The spreadsheet connection is read-only.
 
-## Database rollout
+## Database
 
-The worker-grants, trash/saving and external-Drive migrations were applied in production on 22/10/2026 after approval. The filenames match Supabase's assigned versions. Game, playthrough, offer and price-history counts were unchanged. Google OAuth and the real external recovery cycle still require setup.
+Both migrations are applied in production:
 
-Review both complete migration files in supabase/migrations before requesting approval to execute them:
+- supabase/migrations/20261022104421_recoverable_playthrough_trash.sql adds deletion metadata, owner-scoped trash functions, sharing revocation, import/worker guards, snapshot format 4 and transactional canonical save responses.
+- supabase/migrations/20261022104436_external_drive_backups.sql adds public owner-readable run metadata, private connection/job/OAuth state and Vault-backed credentials. Browser clients cannot read tokens or worker jobs. Every exposed function/table has explicit grants; exposed tables use RLS.
 
-- 20261022104421_recoverable_playthrough_trash.sql adds deletion metadata, owner-scoped trash functions, sharing revocation, import/worker guards, snapshot format 4 and transactional canonical save responses.
-- 20261022104436_external_drive_backups.sql adds public owner-readable run metadata, private connection/job/OAuth state and Vault-backed credentials. Browser clients cannot read tokens or worker jobs. Every exposed function/table has explicit grants; exposed tables use RLS.
-
-The normal records RPC excludes trash. A delete revokes sharing and moves only that playthrough into trash. Restore never recreates shares. A private Cron job purges entries older than 30 days at 03:05 Argentina, preserving game metadata and store history. Hard deletion is no longer granted directly to browser clients.
+The normal records RPC excludes trash. A delete moves only that playthrough into trash. A private Cron job purges entries older than 30 days at 03:05 Argentina, preserving game metadata and store history. Hard deletion is no longer granted directly to browser clients.
 
 The server uses save_record_result to save and return the canonical record/revision in the same transaction. save_record_with_targets also stores the target prices typed in the entry form, all or nothing. Older save_record and save_record_with_pages calls remain available.
 
@@ -37,7 +35,7 @@ Google's web OAuth instructions: https://developers.google.com/identity/protocol
 
 ## Daily schedule
 
-The existing internal snapshot remains at 03:00 Argentina / 06:00 UTC. The new Cron schedule runs at minute 15 every hour, starting the external copy at 03:15 after the daily snapshot. Each connected active account gets its own protected Node worker invocation.
+The existing internal snapshot remains at 03:00 Argentina / 06:00 UTC. The Cron schedule of the external copy runs at minute 15 every hour, starting the external copy at 03:15 after the daily snapshot. Each connected active account gets its own protected Node worker invocation.
 
 During deployment setup, privately provision these Vault entries after approval:
 
@@ -72,6 +70,6 @@ npm run test:database requires Docker and always creates its own randomly named 
 
 npm run test:browser uses synthetic API responses and actual UI components. The older authenticated E2E suite still requires a disposable invited account; never use the personal account.
 
-Offline editing is not part of this rollout. Saving requires a connection; failed saves retain the open form and all close paths warn about unsaved edits.
+There is no offline editing. Saving requires a connection; failed saves retain the open form and all close paths warn about unsaved edits.
 
 La reconexión reutiliza y verifica la carpeta privada existente, incluso después de desconectarla si se vuelve a usar la misma cuenta de Google. Las búsquedas se limitan a carpetas creadas por esta app y marcadas con el propietario; ver [búsqueda por appProperties](https://developers.google.com/workspace/drive/api/guides/search-files).

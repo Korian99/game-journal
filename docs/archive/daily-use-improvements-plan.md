@@ -141,4 +141,4 @@ Ver juego uses the shared exact-entry destination/highlight. Empezar/Retomar exp
 
 ## Phase 4 local implementation
 
-Implementation and verification progress are tracked in [review-journal-data.md](../odd/tasks/review-journal-data.md). The settings panel derives inconsistencies, suggestions and opt-in reminders from all active records; filters persist in the URL. Hiding fingerprints only the relevant facts, and a database trigger invalidates saved dismissals when those facts change. Owner-scoped commands and format-6 recovery state require a separately approved migration. No spreadsheet change or production rollout is included.
+Implementation and verification progress are tracked in [review-journal-data.md](../../odd/tasks/review-journal-data.md). The settings panel derives inconsistencies, suggestions and opt-in reminders from all active records; filters persist in the URL. Hiding fingerprints only the relevant facts, and a database trigger invalidates saved dismissals when those facts change. Owner-scoped commands and format-6 recovery state require a separately approved migration. No spreadsheet change or production rollout is included.

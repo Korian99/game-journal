@@ -199,7 +199,6 @@ export function JournalApp({
   const [recapOpen, setRecapOpen] = useState(false);
   const closeRecap = useCallback(() => setRecapOpen(false), []);
   const [detailEditorRevision, setDetailEditorRevision] = useState(0);
-  const detailBackRequest = useRef<(() => void) | null>(null);
   const prices = usePriceRefresh(performAction, busy);
   /** The entry open in the editing dialog. */
   const [editor, setEditor] = useState<{
@@ -756,7 +755,6 @@ export function JournalApp({
                           busy,
                           online,
                           inlineBlocked: inlineEditing.dirty || inlineEditing.saving,
-                          backRequestRef: detailBackRequest,
                           onClose: gamePage.close,
                           onSave: entrySaving.save,
                           onDelete: async () => {

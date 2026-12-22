@@ -32,6 +32,7 @@ Reglas para cada migración:
 - Su fecha debe ser posterior a la última aplicada. Si otro PR con una fecha más nueva se mergeó antes, actualizar la fecha del archivo antes de mergear; si no, se rechaza.
 - No editar un archivo ya aplicado: el cambio no se ejecuta. Crear una migración nueva.
 - Debe funcionar con la versión de la app que ya está publicada, porque Vercel y Supabase no terminan al mismo tiempo. Agregar primero; borrar o renombrar columnas y funciones recién en un PR posterior, cuando la app ya no las use.
+- Una tabla pública nueva lleva en la misma migración sus permisos explícitos, RLS y políticas: Supabase ya no los agrega solo ([explicit-table-grants.md](explicit-table-grants.md)).
 - No puede requerir permisos de superusuario: en producción falla. Los tests de base la aplican con el mismo rol que producción (`postgres`), así que ese error aparece en el PR.
 
 Si una migración falla, el error figura en la corrida de **Deploy Supabase** en la pestaña Actions. Ese archivo se revierte completo y no queda registrado, pero los anteriores del mismo merge sí quedan aplicados. Corregir el mismo archivo en un PR nuevo y mergearlo.
@@ -67,7 +68,7 @@ El enlace debe usar `token_hash` y pasar por `/auth/confirm`; el `{{ .Confirmati
 
 ## Google Sheets
 
-Todavía requiere un proyecto Google Cloud propio:
+Solo la cuenta administradora puede importar. Requiere un proyecto Google Cloud propio:
 
 1. Habilitar Google Picker API y Google Sheets API.
 2. Configurar la pantalla de consentimiento y un cliente OAuth de tipo web. Añadir el origen de desarrollo y el origen HTTPS definitivo. Si el consentimiento está en pruebas, añadir las cuentas permitidas.
@@ -96,12 +97,12 @@ Para Android, publicar mediante HTTPS, abrir la aplicación y activar las notifi
 
 ## Publicación
 
-El código está preparado para Vercel, pero todavía no se publicó ni se conectó una cuenta Vercel. Importar el repositorio, configurar las variables públicas y la URL HTTPS definitiva. Añadir ese origen al OAuth Google y a las restricciones de la API key.
+La app está publicada en Vercel, conectado a este repositorio: cada merge a `main` se publica solo, después del check **Deploy Supabase**, y cada PR tiene su vista previa. Las variables de `.env.example` se configuran en Vercel. La URL HTTPS debe figurar en el OAuth de Google, en las restricciones de la API key y en `NEXT_PUBLIC_APP_URL`.
 
-La aplicación web no necesita una service role key. Supabase provee esa credencial al entorno de las Edge Functions.
+La service role key solo hace falta para las copias en Google Drive ([improvements-setup.md](improvements-setup.md)) y nunca lleva el prefijo `NEXT_PUBLIC_`. Supabase provee esa credencial al entorno de las Edge Functions.
 
-Antes de migrar datos personales, verificar acceso de la cuenta propietaria, importación con Google y exportación. Para recuperar o conservar datos, exportar JSON; CSV sirve para tablas y JSON conserva el modelo completo.
+Para conservar datos, exportar JSON: CSV y Excel sirven para tablas, y JSON conserva el modelo completo.
 
-## Límites de esta entrega
+## Límites
 
-No se verificó todavía la importación con la planilla real, el push en un Android real ni el despliegue HTTPS. No se importaron datos personales. Cambios en las tiendas pueden romper el parsing; un error conserva el precio previo. No hay SMTP, conversión de moneda ni cálculo de impuestos.
+Un cambio en las páginas de las tiendas puede romper la lectura de precios; un error conserva el precio anterior. No hay conversión de moneda ni cálculo de impuestos.

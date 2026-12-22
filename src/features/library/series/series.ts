@@ -64,8 +64,6 @@ export const seriesSaveSchema = z.strictObject({
     }),
 });
 
-export type SeriesSave = z.infer<typeof seriesSaveSchema>;
-
 export function reorderSeriesGames(
   gameIds: readonly string[],
   gameId: string,

@@ -20,13 +20,9 @@ Hiding saves the entry UUID, check kind and only the relevant field values. Titl
 
 Preference switches update individually. Commands validate authentication, membership, ownership and active-entry status; the API checks the actual finding and the database rechecks its current values under a row lock. Errors retain the last successful state. Offline views can use loaded records; changes are not queued. An active unsaved inline edit must be saved or cancelled before opening another entry.
 
-## Database and recovery rollout
+## Database and recovery
 
-Migration: [journal_data_checks.sql](../supabase/migrations/20261027152607_journal_data_checks.sql). Review it together with src/features/backups/bundle.ts and src/features/backups/restore.ts before production approval.
-
-1. Publish the compatible backup reader (accepting versions 3–6) before changing snapshot generation. Keep the new client unpublished until its database functions exist.
-2. Apply the separately approved additive migration: two owner-scoped tables, explicit grants/RLS, narrow authenticated RPCs, dismissal invalidation and format-6 daily snapshots. Existing game/play data is not backfilled or edited.
-3. Publish the settings interface and verify with an owned disposable entry. No production migration or deployment is performed merely by implementing this feature.
+Migration: [journal_data_checks.sql](../supabase/migrations/20261027152607_journal_data_checks.sql). Review it together with src/features/backups/bundle.ts and src/features/backups/restore.ts when changing it. It is applied in production: two owner-scoped tables, explicit grants/RLS, narrow authenticated RPCs, dismissal invalidation, and the check state in daily snapshots since format 6.
 
 Complete daily recovery JSON includes both new tables, including dismissals attached to trash. Old snapshots default to empty check state. Recovery requires an empty migrated project and explicit account mapping; it restores settings without enabling notification delivery or recreating sharing. Existing game-export columns are unchanged.
 
