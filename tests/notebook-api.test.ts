@@ -8,18 +8,15 @@ import { GET, PUT } from "../src/app/api/notebook/route";
 
 const owner = "10000000-0000-4000-8000-000000000001";
 const maybeSingle = vi.fn(),
-  single = vi.fn(),
   eq = vi.fn(),
-  upsert = vi.fn(),
+  rpc = vi.fn(),
   from = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   maybeSingle.mockResolvedValue({ data: null, error: null });
-  single.mockResolvedValue({ data: { content: "Saved" }, error: null });
   eq.mockReturnValue({ maybeSingle });
-  upsert.mockReturnValue({ select: () => ({ single }) });
-  from.mockReturnValue({ select: () => ({ eq }), upsert });
-  auth.mockResolvedValue({ user: { id: owner }, db: { from } });
+  from.mockReturnValue({ select: () => ({ eq }) });
+  auth.mockResolvedValue({ user: { id: owner }, db: { from, rpc } });
 });
 const put = (body: unknown) =>
   PUT(
@@ -44,23 +41,46 @@ it("loads only the caller's note and returns an empty field when none is saved",
   expect(await response.json()).toEqual({ content: "Personal note" });
 });
 
-it("saves exact plain text under the authenticated owner and accepts clearing it", async () => {
+it("saves exact plain text over the text it started from and accepts clearing it", async () => {
   const content = "  First line\n<b>Not HTML</b> 🙂\t ";
-  single.mockResolvedValue({ data: { content }, error: null });
-  const response = await put({ content });
+  rpc.mockResolvedValue({ data: content, error: null });
+  const response = await put({ content, previous: "Before" });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ content });
-  expect(upsert).toHaveBeenCalledWith(
-    { owner_id: owner, content },
-    { onConflict: "owner_id" },
-  );
+  expect(rpc).toHaveBeenCalledWith("save_notebook", {
+    new_content: content,
+    expected: "Before",
+  });
   expect(response.headers.get("cache-control")).toBe("private, no-store");
-  single.mockResolvedValue({ data: { content: "" }, error: null });
-  expect((await put({ content: "" })).status).toBe(200);
-  expect(upsert).toHaveBeenLastCalledWith(
-    { owner_id: owner, content: "" },
-    { onConflict: "owner_id" },
-  );
+  rpc.mockResolvedValue({ data: "", error: null });
+  expect((await put({ content: "", previous: content })).status).toBe(200);
+  expect(rpc).toHaveBeenLastCalledWith("save_notebook", {
+    new_content: "",
+    expected: content,
+  });
+});
+
+it("returns the text saved elsewhere when the save was refused for it", async () => {
+  rpc.mockResolvedValue({ data: "From the phone", error: null });
+  const response = await put({ content: "Mine", previous: "Before" });
+  expect(response.status).toBe(409);
+  expect(await response.json()).toEqual({
+    error: "El cuaderno cambió en otro lugar.",
+    code: "CONFLICT",
+    details: { content: "From the phone" },
+  });
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+});
+
+it("still saves for app pages that do not send the previous text", async () => {
+  rpc.mockResolvedValue({ data: "Mine", error: null });
+  const response = await put({ content: "Mine" });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ content: "Mine" });
+  expect(rpc).toHaveBeenCalledWith("save_notebook", {
+    new_content: "Mine",
+    expected: null,
+  });
 });
 
 it("rejects owner injection and invalid text before writing", async () => {
@@ -71,6 +91,8 @@ it("rejects owner injection and invalid text before writing", async () => {
     { content: 12 },
     { content: "Note", owner_id: owner },
     { content: "x".repeat(100001) },
+    { content: "Note", previous: null },
+    { content: "Note", previous: "x".repeat(100001) },
   ]) {
     expect((await put(body)).status).toBe(400);
   }
@@ -84,7 +106,7 @@ it("rejects owner injection and invalid text before writing", async () => {
       )
     ).status,
   ).toBe(400);
-  expect(upsert).not.toHaveBeenCalled();
+  expect(rpc).not.toHaveBeenCalled();
 });
 
 it.each(["UNAUTHORIZED", "FORBIDDEN"])(
@@ -95,6 +117,7 @@ it.each(["UNAUTHORIZED", "FORBIDDEN"])(
     expect((await GET()).status).toBe(expected);
     expect((await put({ content: "Private" })).status).toBe(expected);
     expect(from).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   },
 );
 
@@ -103,7 +126,7 @@ it("reports database outages without returning empty success", async () => {
     data: null,
     error: { code: "08006", message: "Unavailable" },
   });
-  single.mockResolvedValue({
+  rpc.mockResolvedValue({
     data: null,
     error: { code: "08006", message: "Unavailable" },
   });
@@ -113,7 +136,7 @@ it("reports database outages without returning empty success", async () => {
 
 it("refuses malformed database responses", async () => {
   maybeSingle.mockResolvedValue({ data: { content: null }, error: null });
-  single.mockResolvedValue({ data: {}, error: null });
+  rpc.mockResolvedValue({ data: null, error: null });
   expect((await GET()).status).toBe(503);
   expect((await put({ content: "Keep this draft" })).status).toBe(503);
 });

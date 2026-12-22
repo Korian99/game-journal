@@ -766,7 +766,7 @@ body:has(.notebook-app) .notebook-save-row {
 }
 
 .notebook-game-controls,
-.notebook-game-changed {
+.notebook-changed {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -774,15 +774,19 @@ body:has(.notebook-app) .notebook-save-row {
   gap: 8px;
 }
 
-.notebook-game-changed > * {
+.notebook-modal-body > .notebook-changed {
+  justify-content: flex-start;
+}
+
+.notebook-changed > * {
   margin: 0;
 }
 
-.notebook-game-changed > :is(p, blockquote) {
+.notebook-changed > :is(p, blockquote) {
   flex-basis: 100%;
 }
 
-.notebook-game-changed blockquote {
+.notebook-changed blockquote {
   max-height: 120px;
   padding-inline-start: 10px;
   border-inline-start: 2px solid var(--line);

@@ -1,6 +1,6 @@
 "use client";
 
-import { apiRequest } from "@/lib/api-client";
+import { ApiRequestError, apiRequest } from "@/lib/api-client";
 import { notebookSchema } from "./notebook";
 import { BookOpen } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { normalizedTitle } from "@/lib/journal/duplicates";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { NotebookForm, notebookFormMessages } from "./notebook-form";
+import { joinNotes, linesAddedElsewhere } from "./join-notes";
 import { notebookGameMessages } from "./notebook-game-notes";
 import { readNoteLines } from "./note-lines";
 import {
@@ -38,6 +39,10 @@ export function Notebook({
   const beside = useMediaQuery(sidePanelQuery);
   const trigger = useRef<HTMLButtonElement>(null);
   const [content, setContent] = useState("");
+  // The saved text that `content` started from.
+  const [base, setBase] = useState("");
+  // The text saved from another place, after a save was refused for it.
+  const [savedElsewhere, setSavedElsewhere] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState<"notebook" | "game" | null>(null);
@@ -106,6 +111,14 @@ export function Notebook({
     return () => window.clearTimeout(timeout);
   }, [saved]);
 
+  /** Shows a saved text as the current one, with nothing left to save. */
+  function showSaved(text: string) {
+    setContent(text);
+    setBase(text);
+    setSavedElsewhere(null);
+    draft.current = false;
+  }
+
   async function load() {
     if (draft.current || loadInFlight.current) return;
     loadInFlight.current = true;
@@ -120,7 +133,7 @@ export function Notebook({
         undefined,
         notebookSchema,
       );
-      setContent(result.content);
+      showSaved(result.content);
       setLoaded(true);
     } catch (failure) {
       setLoadError(true);
@@ -149,25 +162,30 @@ export function Notebook({
     (dialog ?? trigger.current)?.focus();
   }
 
-  async function save() {
+  async function save(text: string, previous: string) {
     if (saveInFlight.current || !loaded || loadError) return;
     saveInFlight.current = true;
     setSaving("notebook");
     setSaved("");
     setError("");
-    const submitted = content;
     try {
       const result = await apiRequest(
         "/api/notebook",
         "PUT",
-        { content: submitted },
+        { content: text, previous },
         notebookSchema,
       );
-      setContent(result.content);
-      draft.current = false;
-      setLoaded(true);
+      showSaved(result.content);
       setSaved(notebookFormMessages.saved);
     } catch (failure) {
+      const elsewhere =
+        failure instanceof ApiRequestError && failure.status === 409
+          ? notebookSchema.safeParse(failure.details)
+          : null;
+      if (elsewhere?.success) {
+        setSavedElsewhere(elsewhere.data.content);
+        return;
+      }
       setError(
         failure instanceof Error
           ? failure.message
@@ -177,6 +195,15 @@ export function Notebook({
       saveInFlight.current = false;
       setSaving(null);
     }
+  }
+
+  /** Saves over the text from another place, once the person has seen it. */
+  function saveOver(seen: string, text: string) {
+    draft.current = true;
+    setContent(text);
+    setBase(seen);
+    setSavedElsewhere(null);
+    void save(text, seen);
   }
 
   function editReminder(text: string) {
@@ -216,6 +243,9 @@ export function Notebook({
     }
   }
 
+  const addedElsewhere =
+    savedElsewhere === null ? [] : linesAddedElsewhere(savedElsewhere, content, base);
+
   const form = (
     <NotebookForm
       notes={{
@@ -232,13 +262,28 @@ export function Notebook({
           setSaved("");
         },
       }}
+      changedElsewhere={
+        savedElsewhere === null
+          ? null
+          : {
+              saved: savedElsewhere,
+              onJoin: addedElsewhere.length
+                ? () => saveOver(savedElsewhere, joinNotes(content, addedElsewhere))
+                : undefined,
+              onUseSaved: () => {
+                showSaved(savedElsewhere);
+                setError("");
+              },
+              onKeepMine: () => saveOver(savedElsewhere, content),
+            }
+      }
       disabled={disabled}
       saving={saving === "notebook"}
       loadError={loadError}
       error={error}
       saved={saved}
       onRetry={() => void load()}
-      onSave={() => void save()}
+      onSave={() => void save(content, base)}
       game={{
         games: playing,
         selectedId: game?.id ?? "",
