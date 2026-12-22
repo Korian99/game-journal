@@ -22,6 +22,7 @@ Games picked from the store search go to Próximos by default when the store mar
 
 ## Rules to keep
 
+- Notes that changed elsewhere are never overwritten without asking. A save sends the text the draft started from, and `public.save_notebook` writes only while that is still the stored text. Otherwise Cuaderno shows the saved text and offers **Juntar los dos** (adds the lines saved elsewhere below the draft), **Usar el guardado**, or **Seguir con el mío**.
 - A reminder that changed elsewhere is never overwritten without asking which version to keep.
 - Unsaved reminder text is kept for each game until the page is reloaded.
 - From 1100px wide, Cuaderno is a side panel (`src/components/ui/side-panel.tsx`) and the page narrows to make room. Below that width it is a modal, full screen on phones.

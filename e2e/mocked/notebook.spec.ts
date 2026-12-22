@@ -39,7 +39,7 @@ async function mockApp(page: Page, initialContent = "Previous notebook note") {
       if (request.method() === "GET")
         return route.fulfill({ json: { content: state.content } });
 
-      const body = request.postDataJSON() as { content?: unknown };
+      const body = request.postDataJSON() as { content?: unknown; previous?: unknown };
       state.writes.push(body);
       if (state.putFailures > 0) {
         state.putFailures -= 1;
@@ -48,6 +48,15 @@ async function mockApp(page: Page, initialContent = "Previous notebook note") {
           json: { error: "Notebook unavailable", code: "TEMPORARY" },
         });
       }
+      if (body.previous !== state.content && body.content !== state.content)
+        return route.fulfill({
+          status: 409,
+          json: {
+            error: "El cuaderno cambió en otro lugar.",
+            code: "CONFLICT",
+            details: { content: state.content },
+          },
+        });
       if (typeof body.content === "string") state.content = body.content;
       return route.fulfill({ json: { content: state.content } });
     }
@@ -188,7 +197,7 @@ test("the notebook opens beside notifications and persists exact plain text", as
   await notes.fill(exactText);
   await dialog.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(dialog.getByRole("status")).toHaveText("Guardado");
-  expect(state.writes).toEqual([{ content: exactText }]);
+  expect(state.writes).toEqual([{ content: exactText, previous: "Previous notebook note" }]);
   await dialog.getByRole("button", { name: "Cerrar" }).click();
 
   await topbarButtons.nth(0).click();
@@ -260,6 +269,70 @@ test("failed initial loading blocks blank saves and can be retried", async ({
   ).toBeEnabled();
   expect(state.writes).toHaveLength(0);
 });
+
+for (const width of [1280, 390]) {
+  test(`notes saved elsewhere are shown before anything is saved at ${width}px`, async ({ page }) => {
+    const state = await mockApp(page, "Hades II\nTunic");
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("./?tab=library");
+    await page.getByRole("button", { name: "Abrir cuaderno" }).click();
+    const dialog = notebook(page);
+    const notes = dialog.getByRole("textbox", { name: "Notas", exact: true });
+    const save = dialog.getByRole("button", { name: "Guardar", exact: true });
+    const changed = dialog.getByRole("alert");
+    const joinBoth = changed.getByRole("button", { name: "Juntar los dos" });
+    await expect(notes).toHaveValue("Hades II\nTunic");
+
+    // Joining adds only the new lines: Tunic was removed here on purpose.
+    await notes.fill("Hades II\nMetroid Prime 4");
+    state.content = "Hades II\nTunic\nPokémon Champions";
+    await save.click();
+    await expect(changed.getByRole("blockquote")).toHaveText(state.content);
+    await expect(notes).toHaveValue("Hades II\nMetroid Prime 4");
+    await expect(save).toBeDisabled();
+    expect(state.content).toBe("Hades II\nTunic\nPokémon Champions");
+    await page.screenshot({ path: join(tmpdir(), `notebook-changed-${width}.png`), animations: "disabled" });
+    await joinBoth.click();
+    await expect(dialog.getByRole("status")).toHaveText("Guardado");
+    await expect(changed).toHaveCount(0);
+    await expect(notes).toHaveValue("Hades II\nMetroid Prime 4\nPokémon Champions");
+    expect(state.content).toBe("Hades II\nMetroid Prime 4\nPokémon Champions");
+
+    // A second change while choosing is shown too.
+    await notes.fill("Mine");
+    state.content = "First change";
+    await save.click();
+    await expect(changed.getByText("First change")).toBeVisible();
+    state.content = "Second change";
+    await changed.getByRole("button", { name: "Seguir con el mío" }).click();
+    await expect(changed.getByText("Second change")).toBeVisible();
+    expect(state.content).toBe("Second change");
+    // Failing to save the chosen text keeps it as an unsaved draft.
+    state.putFailures = 1;
+    await changed.getByRole("button", { name: "Seguir con el mío" }).click();
+    await expect(changed).toHaveText("Notebook unavailable");
+    await expect(notes).toHaveValue("Mine");
+    await save.click();
+    await expect(dialog.getByRole("status")).toHaveText("Guardado");
+    expect(state.content).toBe("Mine");
+
+    // Using the saved one writes nothing and leaves no draft behind.
+    await notes.fill("Discarded");
+    state.content = "";
+    await save.click();
+    await expect(changed.getByText("(vacío)")).toBeVisible();
+    await expect(joinBoth).toHaveCount(0);
+    const writes = state.writes.length;
+    await changed.getByRole("button", { name: "Usar el guardado" }).click();
+    await expect(changed).toHaveCount(0);
+    await expect(notes).toHaveValue("");
+    expect(state.writes).toHaveLength(writes);
+    state.content = "Later note";
+    await dialog.getByRole("button", { name: "Cerrar" }).click();
+    await page.getByRole("button", { name: "Abrir cuaderno" }).click();
+    await expect(notes).toHaveValue("Later note");
+  });
+}
 
 test("shows how to add a game note when no games are in progress", async ({
   page,

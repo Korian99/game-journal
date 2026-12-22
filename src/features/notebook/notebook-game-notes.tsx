@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import type { JournalEntry } from "@/lib/journal/journal-types";
+import { ChangedElsewhere } from "./changed-elsewhere";
 
 export const notebookGameMessages = {
   saved: (title: string) => `Recordatorio de ${title} guardado.`,
@@ -77,16 +78,13 @@ export function NotebookGameNotes({
               onChange={(event) => onTextChange(event.target.value)}
             />
             {changedElsewhere !== null && (
-              <div className="notebook-game-changed" role="alert">
-                <p>El recordatorio guardado cambió mientras editabas:</p>
-                <blockquote>{changedElsewhere || "(vacío)"}</blockquote>
-                <button type="button" className="secondary" disabled={disabled} onClick={onUseSaved}>
-                  Usar el guardado
-                </button>
-                <button type="button" className="secondary" disabled={disabled} onClick={onKeepMine}>
-                  Seguir con el mío
-                </button>
-              </div>
+              <ChangedElsewhere
+                message="El recordatorio guardado cambió mientras editabas:"
+                saved={changedElsewhere}
+                disabled={disabled}
+                onUseSaved={onUseSaved}
+                onKeepMine={onKeepMine}
+              />
             )}
             <div className="notebook-game-controls">
               <button
