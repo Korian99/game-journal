@@ -167,7 +167,7 @@ await disposableDatabase(async (sql: (input: string) => string) => {
       "';",
   );
   const pinId = snapshotData.sourceTables.playthroughs[0].id;
-  if (appearance.trim() !== `light:#19221d:${pinId}:#aabbcc`)
+  if (appearance.trim() !== `light:${palettePresets[1].palette.dark.bg}:${pinId}:#aabbcc`)
     throw Error("Recovery lost owner-mapped appearance state");
   const session = sql(
     "select note||':'||hours::text||':'||played_on::text from public.play_sessions where owner_id='" +
