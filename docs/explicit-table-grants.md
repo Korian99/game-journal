@@ -26,7 +26,7 @@ notification_preferences and notification_deliveries already explicitly grant th
 
 ## Apply after approval
 
-Historical: this migration was applied on 2026-10-22. New migrations are applied by Supabase's GitHub integration when their PR is merged, without timestamp renames. See [setup.md](setup.md#migraciones-en-producción).
+Historical: this migration was applied on 2026-10-22. New migrations are applied by the Deploy Supabase workflow when their PR is merged, without timestamp renames. See [setup.md](setup.md#migraciones-en-producción).
 
 1. Apply the exact reviewed SQL through Supabase's migration API, atomically.
 2. Match the local migration timestamp to the version returned by Supabase.

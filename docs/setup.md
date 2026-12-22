@@ -2,7 +2,7 @@
 
 ## Supabase
 
-El proyecto conectado es `pgosoyxbuxfrkfjvmflm`. Las migraciones en `supabase/migrations` reflejan las versiones aplicadas en el proyecto. No ejecutarlas a mano: las aplica la integración de GitHub (ver [Migraciones en producción](#migraciones-en-producción)).
+El proyecto conectado es `pgosoyxbuxfrkfjvmflm`. Las migraciones en `supabase/migrations` reflejan las versiones aplicadas en el proyecto. No ejecutarlas a mano: las aplica un workflow de GitHub (ver [Migraciones en producción](#migraciones-en-producción)).
 
 Para una instalación nueva, usar Supabase CLI autenticado, enlazar el proyecto y aplicar las migraciones. El cron contiene la URL de este proyecto: adaptarla al proyecto de destino antes de instalar.
 
@@ -12,11 +12,19 @@ Verificar en Authentication que el registro público esté deshabilitado y la co
 
 ## Migraciones en producción
 
-La integración de GitHub de Supabase (Project Settings → Integrations, opción **Deploy to production**, rama `main`) aplica las migraciones pendientes cuando un PR llega a `main`. **Mergear el PR es la aprobación para modificar la base de producción**: revisar el SQL antes.
+El workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) corre en cada merge a `main`: aplica las migraciones pendientes y después publica las Edge Functions de `supabase/functions`. **Mergear el PR es la aprobación para modificar la base de producción**: revisar el SQL antes.
 
-Se conserva la versión del nombre del archivo, así que no hace falta renombrarlo después. En cada merge también se publican las Edge Functions declaradas en `supabase/config.toml`. El resto de ese archivo, incluida la sección `[auth]`, no se aplica a producción; SMTP, plantillas de correo y URLs se siguen configurando en el panel. No agregar un bloque `[remotes.*]` con el ID de este proyecto: activa la sincronización de esa configuración y puede reemplazar los ajustes del panel.
+Se conserva la versión del nombre del archivo, así que no hace falta renombrarlo después. El resto de `supabase/config.toml`, incluida la sección `[auth]`, no se aplica a producción; SMTP, plantillas de correo y URLs se siguen configurando en el panel. No agregar un bloque `[remotes.*]` con el ID de este proyecto: cambia la configuración que usa el despliegue.
 
-Vercel publica la app en el mismo merge. Para que no salga antes que su migración, configurar en Vercel → Settings → Build and Deployment → Deployment Checks el check de GitHub que informa Supabase sobre `main`. Si la migración falla, queda publicada la versión anterior. Si el check no llega nunca, revisar el estado en Supabase y recién entonces usar **Force Promote** en Vercel. El check aparece para elegir después del primer merge con la integración activa.
+Vercel publica la app en el mismo merge, pero espera el check **Deploy Supabase** (Vercel → Settings → Build and Deployment → Deployment Checks). Si la migración falla, queda publicada la versión anterior.
+
+Para reintentar: GitHub → Actions → Deploy Supabase → **Run workflow** sobre `main`. Siempre usa el último `main` y no repite migraciones ya aplicadas.
+
+Configuración (una vez):
+
+1. Supabase → Account → Access Tokens: token limitado a este proyecto con Project Settings (lectura), Connection Pooling (lectura), Database (lectura y escritura) y Edge Functions (lectura y escritura).
+2. GitHub → Settings → Environments → `supabase-production`: permitir solo la rama `main` y guardar el token como secreto `SUPABASE_ACCESS_TOKEN`. Si el token vence, crear otro y reemplazar el secreto.
+3. Supabase → Project Settings → Integrations: **Deploy to production** apagado. Con las dos vías activas, una misma migración podría aplicarse a la vez y fallar. Se reemplazó porque a veces no arrancaba después de un merge.
 
 Reglas para cada migración:
 
@@ -26,7 +34,7 @@ Reglas para cada migración:
 - Debe funcionar con la versión de la app que ya está publicada, porque Vercel y Supabase no terminan al mismo tiempo. Agregar primero; borrar o renombrar columnas y funciones recién en un PR posterior, cuando la app ya no las use.
 - No puede requerir permisos de superusuario: en producción falla. Los tests de base la aplican con el mismo rol que producción (`postgres`), así que ese error aparece en el PR.
 
-Si una migración falla, el error figura en el check de Supabase del commit y en los logs del panel (Branches). Ese archivo se revierte completo y no queda registrado, pero los anteriores del mismo merge sí quedan aplicados. Corregir el mismo archivo en un PR nuevo y mergearlo.
+Si una migración falla, el error figura en la corrida de **Deploy Supabase** en la pestaña Actions. Ese archivo se revierte completo y no queda registrado, pero los anteriores del mismo merge sí quedan aplicados. Corregir el mismo archivo en un PR nuevo y mergearlo.
 
 ## Primera cuenta e invitaciones
 
