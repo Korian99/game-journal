@@ -19,6 +19,8 @@ import { ApiRequestError } from "@/lib/api-client";
 import { findDuplicates } from "@/lib/journal/duplicates";
 import { DuplicateWarning } from "@/features/entries/duplicate-warning";
 import { recordSchema } from "@/lib/validation";
+import { unsavedWork } from "@/lib/unsaved-work";
+import { useIsUnsaved, useUnsavedWork } from "@/hooks/use-unsaved-work";
 import { recordsResponseSchema } from "@/lib/contracts";
 import { apiRequest } from "@/lib/api-client";
 import { importBatchSchema } from "@/features/imports/contracts";
@@ -114,23 +116,6 @@ export function JournalApp({
   initialAppearance?: MemberAppearance | null;
   initialJournal?: InitialJournal | null;
 } = {}) {
-  const detailNavigationGuard = useRef<() => boolean>(() => true);
-  const canRestoreLocation = useCallback(() => detailNavigationGuard.current(), []);
-  const journalLocation = useJournalLocation(initialLocation, canRestoreLocation);
-  const {
-    view,
-    query,
-    status,
-    discount,
-    access,
-    review,
-    platform,
-    year: selectedYear,
-    sort,
-    setView,
-    setSort,
-  } = journalLocation;
-  const librarySection = journalLocation.librarySection;
   const {
     records,
     offers,
@@ -160,6 +145,27 @@ export function JournalApp({
     refreshRecords,
     getRecord,
   } = useJournalData(initialJournal);
+  /** The one question before anything closes the current screen. */
+  const canLeave = useCallback(() => {
+    const reason = unsavedWork.reasonToStay();
+    if (reason) setNotice(reason);
+    return !reason;
+  }, [setNotice]);
+  const journalLocation = useJournalLocation(initialLocation, canLeave);
+  const {
+    view,
+    query,
+    status,
+    discount,
+    access,
+    review,
+    platform,
+    year: selectedYear,
+    sort,
+    setView,
+    setSort,
+  } = journalLocation;
+  const librarySection = journalLocation.librarySection;
   const { preferences, saveAppearance } = useMemberAppearance(
     member?.id, setNotice, initialAppearance,
   );
@@ -231,19 +237,17 @@ export function JournalApp({
     returnToList.current = false;
     listPosition.current = null;
   }, [detailEntryId]);
-  const [detailDraftDirty, setDetailDraftDirtyState] = useState(false);
-  // State set from the editor's effect renders a task later. The guard reads the
-  // ref so that going back in that gap cannot drop the edit.
-  const detailDraftDirtyNow = useRef(false);
-  const setDetailDraftDirty = useCallback((dirty: boolean) => {
-    detailDraftDirtyNow.current = dirty;
-    setDetailDraftDirtyState(dirty);
-  }, []);
-  // A play session typed in the open game and not saved yet.
-  const detailSessionDraft = useRef(false);
-  const setDetailSessionDraft = useCallback((pending: boolean) => {
-    detailSessionDraft.current = pending;
-  }, []);
+  const [savingEntry, setSavingEntry] = useState(false);
+  const detailDraftDirty = useIsUnsaved("game");
+  /** Something is being saved, so nothing else can start. */
+  const saving = busy || savingEntry || inlineEditing.saving;
+  /** The same, or a cell is still being edited. */
+  const editing = saving || inlineEditing.dirty;
+  useUnsavedWork(
+    "gameCell",
+    !!detailEntryId &&
+      (inlineEditing.dirty || inlineEditing.saving || savingEntry),
+  );
   const [recapOpen, setRecapOpen] = useState(false);
   const closeRecap = useCallback(() => setRecapOpen(false), []);
   const [detailEditorRevision, setDetailEditorRevision] = useState(0);
@@ -278,15 +282,14 @@ export function JournalApp({
   }, [notice, setNotice]);
   const openEntry = useCallback(
     (entry: JournalEntry, storePage?: StoreSearchResult) => {
-      if (!detailNavigationGuard.current()) return;
+      if (!canLeave()) return;
       setDetailEntryId("");
-      setDetailDraftDirty(false);
       restoreNotebookEditorFocus.current = false;
       setEditingDraft(undefined);
       setEditingStorePage(storePage);
       setEditingEntry(entry);
     },
-    [setDetailDraftDirty, setDetailEntryId],
+    [canLeave, setDetailEntryId],
   );
   function addEntry() {
     openEntry({ ...emptyRecord, status: "wishlist" });
@@ -299,32 +302,42 @@ export function JournalApp({
   function addEntryFromStore(title: string, storePage: StoreSearchResult) {
     openEntry({ ...emptyRecord, status: "wishlist", title }, storePage);
   }
-  function openLibraryListEntry(entry: JournalEntry, navigate = false) {
-    if (inlineEditing.dirty || inlineEditing.saving || busy || savingEntry) {
+  /** The saved version of a game that is about to be opened, when it can be. */
+  function entryToOpen(entry: JournalEntry) {
+    if (editing) {
       setNotice("Guardá o cancelá la edición actual antes de abrir otra.");
-      return false;
+      return;
     }
     const current = getRecord(entry.id ?? "");
     if (!current) {
       setNotice("La partida ya no está disponible.");
-      return false;
+      return;
     }
     inlineEditing.cancel();
-    if (navigate && (view !== "library" || librarySection !== "games")) {
+    return current;
+  }
+  /** Shows a game in the list it belongs to. */
+  function revealInList(entry: JournalEntry) {
+    const { view, entryId } = entryDestination(entry);
+    return journalLocation.revealEntry(view, entryId);
+  }
+  function openLibraryListEntry(entry: JournalEntry, navigate = false) {
+    const current = entryToOpen(entry);
+    if (!current) return false;
+    if (!canLeave()) return false;
+    if (navigate && (view !== "library" || librarySection !== "games"))
       journalLocation.setLibrarySection("games");
-    }
     const id = current.id ?? current.sourceKey;
     if (!detailEntryId)
       listPosition.current =
         view === "library" && librarySection === "games" ? window.scrollY : null;
     setDetailEntryId(id);
-    setDetailDraftDirty(false);
     setEditingDraft(undefined);
     setEditingEntry(null);
     return true;
   }
   function openNowPlaying() {
-    if (!gameTheme || !detailNavigationGuard.current()) return;
+    if (!gameTheme || !canLeave()) return;
     if (gameTheme.entry.id !== detailEntryId && !openLibraryListEntry(gameTheme.entry, true)) return;
     setSidebarOpen(false);
     requestAnimationFrame(() => {
@@ -336,7 +349,6 @@ export function JournalApp({
     const keepsPosition = listPosition.current !== null;
     returnToList.current = true;
     setDetailEntryId("");
-    setDetailDraftDirty(false);
     requestAnimationFrame(() => {
       const row = Array.from(document.querySelectorAll<HTMLElement>("[data-entry-id]"))
         .find((node) => node.dataset.entryId === returnId && node.getClientRects().length > 0);
@@ -355,14 +367,8 @@ export function JournalApp({
     });
   }
   async function signOut() {
-    if (detailDraftDirty || inlineEditing.dirty || inlineEditing.saving) {
-      setNotice("Guardá o cancelá la edición antes de cerrar sesión.");
-      return;
-    }
-    if (detailSessionDraft.current) {
-      setNotice("Guardá o borrá la sesión de juego que escribiste antes de salir de tu cuenta.");
-      return;
-    }
+    const reason = unsavedWork.reasonNotToSignOut();
+    if (reason) return setNotice(reason);
     try {
       await disablePush().catch(() => {});
       const result = await browserClient().auth.signOut({ scope: "local" });
@@ -377,26 +383,13 @@ export function JournalApp({
     matches: JournalEntry[];
     offerTargets: OfferTargetUpdate[];
   } | null>(null);
-  const [savingEntry, setSavingEntry] = useState(false);
   useEffect(() => {
     if (detailEntryId && !detailEntry && !loading && resourceStates.records.checkedAt && !resourceStates.records.error) {
       setDetailEntryId("");
-      setDetailDraftDirty(false);
       returnToList.current = true;
       setNotice("La partida ya no está disponible.");
     }
-  }, [detailEntryId, detailEntry, loading, resourceStates.records.checkedAt, resourceStates.records.error, setDetailDraftDirty, setDetailEntryId, setNotice]);
-  detailNavigationGuard.current = () => {
-    if (detailEntryId && (detailDraftDirtyNow.current || inlineEditing.dirty || inlineEditing.saving || savingEntry)) {
-      setNotice("Guardá o cancelá la edición antes de salir de la ficha.");
-      return false;
-    }
-    if (detailEntryId && detailSessionDraft.current) {
-      setNotice("Guardá o borrá la sesión que escribiste antes de salir de la ficha.");
-      return false;
-    }
-    return true;
-  };
+  }, [detailEntryId, detailEntry, loading, resourceStates.records.checkedAt, resourceStates.records.error, setDetailEntryId, setNotice]);
   async function saveNotebookReminder(id: string, reminder: string, previous: string) {
     const entry = getRecord(id);
     if (!entry?.updated_at || entry.status !== "playing")
@@ -404,9 +397,7 @@ export function JournalApp({
     if (!navigator.onLine)
       throw Error("Necesitás conexión para guardar.");
     if (
-      busy ||
-      savingEntry ||
-      inlineEditing.saving ||
+      saving ||
       (detailDraftDirty && detailEntryId === id) ||
       (inlineEditing.dirty && inlineEditing.active?.entry.id === id)
     )
@@ -500,10 +491,7 @@ export function JournalApp({
       if (saved) {
         restoreNotebookEditorFocus.current = false;
         if (!detailEntryId) setEditingEntry(null);
-        else {
-          setDetailDraftDirty(false);
-          setDetailEditorRevision((revision) => revision + 1);
-        }
+        else setDetailEditorRevision((revision) => revision + 1);
         setDuplicate(null);
       }
       return saved;
@@ -613,9 +601,9 @@ export function JournalApp({
     }
   }
   function switchView(v: JournalView) {
-    if (!detailNavigationGuard.current()) return;
-    if (v === "library") journalLocation.setLibrarySection("games");
-    else setView(v);
+    const changed =
+      v === "library" ? journalLocation.setLibrarySection("games") : setView(v);
+    if (!changed) return;
     window.scrollTo(0, 0);
     setSidebarOpen(false);
   }
@@ -637,18 +625,12 @@ export function JournalApp({
       entryRowClass,
       focusedEntry: journalLocation.focusedEntry,
       onQuickEdit: (entry: JournalEntry) => {
-        if (inlineEditing.dirty || inlineEditing.saving || busy || savingEntry) {
-          setNotice(
-            "Guardá o cancelá la edición actual antes de abrir otra.",
-          );
-          return;
-        }
-        inlineEditing.cancel();
         if (view === "library") {
           openLibraryListEntry(entry);
           return;
         }
-        setQuickEntry({ ...entry });
+        const current = entryToOpen(entry);
+        if (current) setQuickEntry({ ...current });
       },
     },
   };
@@ -664,9 +646,7 @@ export function JournalApp({
   )?.cover;
   /** Something is open or saving that a search or a new game would replace. */
   const dialogsBlocked =
-    busy ||
-    savingEntry ||
-    inlineEditing.saving ||
+    saving ||
     !!editingEntry ||
     !!quickEntry ||
     !!batch ||
@@ -844,7 +824,7 @@ export function JournalApp({
             blocked={dialogsBlocked}
             dirty={inlineEditing.dirty}
             saveError={inlineEditing.error}
-            canOpen={() => detailNavigationGuard.current()}
+            canOpen={canLeave}
             currentGame={gameColor ? { showing: !topbarSearch, onToggle: toggleTopbarSearch } : undefined}
             onRetry={() => void refreshRecords()}
             onAdd={addEntryTitled}
@@ -864,11 +844,7 @@ export function JournalApp({
                 setNotice("La partida ya no está disponible.");
                 return false;
               }
-              const destination = entryDestination(current);
-              journalLocation.revealEntry(
-                destination.view,
-                destination.entryId,
-              );
+              if (!revealInList(current)) return false;
               setSidebarOpen(false);
               return true;
             }}
@@ -1033,7 +1009,7 @@ export function JournalApp({
                 resourceStates.records.checkedAt !== null &&
                 !resourceStates.records.error
               }
-              disabled={busy || inlineEditing.dirty || inlineEditing.saving}
+              disabled={editing}
             />
           </div>
           {seriesActive ? null : view === "settings" ? (
@@ -1066,49 +1042,17 @@ export function JournalApp({
                 records,
                 recordsReady: resourceStates.records.checkedAt !== null,
                 recordsError: !!resourceStates.records.error,
-                blocked:
-                  busy ||
-                  savingEntry ||
-                  inlineEditing.saving ||
-                  inlineEditing.dirty,
+                blocked: editing,
                 dirty: inlineEditing.dirty,
                 location: journalLocation,
                 onReload: () => void refreshRecords(),
                 onView: (entry) => {
-                  if (
-                    inlineEditing.dirty ||
-                    inlineEditing.saving ||
-                    busy ||
-                    savingEntry
-                  )
-                    return;
-                  const current = getRecord(entry.id ?? "");
-                  if (!current) {
-                    setNotice("La partida ya no está disponible.");
-                    return;
-                  }
-                  inlineEditing.cancel();
-                  const destination = entryDestination(current);
-                  journalLocation.revealEntry(
-                    destination.view,
-                    destination.entryId,
-                  );
+                  const current = entryToOpen(entry);
+                  if (current) revealInList(current);
                 },
                 onEdit: (entry) => {
-                  if (
-                    inlineEditing.dirty ||
-                    inlineEditing.saving ||
-                    busy ||
-                    savingEntry
-                  )
-                    return;
-                  const current = getRecord(entry.id ?? "");
-                  if (!current) {
-                    setNotice("La partida ya no está disponible.");
-                    return;
-                  }
-                  inlineEditing.cancel();
-                  openEntry({ ...current });
+                  const current = entryToOpen(entry);
+                  if (current) openEntry({ ...current });
                 },
               }}
               importExport={{
@@ -1123,12 +1067,7 @@ export function JournalApp({
                 ready:
                   resourceStates.records.checkedAt !== null &&
                   resourceStates.offers.checkedAt !== null,
-                disabled:
-                  busy ||
-                  !online ||
-                  savingEntry ||
-                  inlineEditing.dirty ||
-                  inlineEditing.saving,
+                disabled: !online || editing,
                 getRecord,
                 onSaved: acceptRecord,
                 onNotice: setNotice,
@@ -1157,36 +1096,15 @@ export function JournalApp({
               ready={resourceStates.records.checkedAt !== null}
               loadError={!!resourceStates.records.error}
               online={online}
-              blocked={
-                busy ||
-                savingEntry ||
-                inlineEditing.saving ||
-                inlineEditing.dirty
-              }
+              blocked={editing}
               dirty={inlineEditing.dirty}
               onRetry={() => void refreshRecords()}
               onView={(entry) => {
-                if (inlineEditing.dirty || inlineEditing.saving) return;
-                const current = getRecord(entry.id ?? "");
-                if (!current) {
-                  setNotice("La partida ya no está disponible.");
-                  return;
-                }
-                inlineEditing.cancel();
-                const destination = entryDestination(current);
-                journalLocation.revealEntry(
-                  destination.view,
-                  destination.entryId,
-                );
+                const current = entryToOpen(entry);
+                if (current) revealInList(current);
               }}
               onStart={async (entry) => {
-                if (
-                  inlineEditing.dirty ||
-                  inlineEditing.saving ||
-                  busy ||
-                  savingEntry
-                )
-                  return;
+                if (editing) return;
                 inlineEditing.cancel();
                 const saved = await inlineEditing.saveDraft(
                   entry,
@@ -1243,8 +1161,6 @@ export function JournalApp({
                           busy,
                           online,
                           inlineBlocked: inlineEditing.dirty || inlineEditing.saving,
-                          onDirtyChange: setDetailDraftDirty,
-                          onSessionDraftChange: setDetailSessionDraft,
                           backRequestRef: detailBackRequest,
                           onClose: closeLibraryDetail,
                           onSave: async (entry, targets) => {
@@ -1329,7 +1245,12 @@ export function JournalApp({
       <InlineEditBar
         edit={inlineEditing}
         onReturn={() => {
-          if (inlineEditing.active)
+          if (detailEntryId)
+            // The open game keeps the cell on its own page.
+            document
+              .querySelector<HTMLElement>("[data-inline-input]")
+              ?.focus();
+          else if (inlineEditing.active)
             journalLocation.revealEntry(
               inlineEditing.active.view,
               inlineEditing.active.entry.id ?? "",

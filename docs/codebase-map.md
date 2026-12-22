@@ -42,7 +42,8 @@ Put feature-specific UI and domain modules together under `src/features`; use `s
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | src/features/journal/journal-app.tsx            | Page composition, navigation, choosing an entry to edit, and wiring user actions.                                                           |
 | src/features/journal/use-journal-data.ts         | Loads games, offers, sharing, and notifications; subscribes to Realtime; manages loading, success, and error state.                         |
-| src/features/journal/use-journal-location.ts    | Stores the active tab, filters, and sorting in the URL and remembers state when switching tabs.                                             |
+| src/features/journal/use-journal-location.ts    | Stores the active tab, filters, and sorting in the URL, remembers them for each tab, and refuses to change screen over unsaved work.        |
+| src/lib/unsaved-work.ts                         | Lists every kind of unsaved work, with the message each one shows. Every way out of a screen, and signing out, asks here.                   |
 | src/features/journal/use-journal-collection.ts  | Applies search, date, status, discount, and platform filters; calculates summaries and filter choices.                                       |
 | src/features/journal/journal-columns.tsx        | Defines the table columns and sort behavior for each view.                                                                                  |
 | src/features/journal/journal-game-table.tsx     | Renders the sorted desktop rows and mobile cards.                                                                                           |
@@ -66,7 +67,7 @@ Put feature-specific UI and domain modules together under `src/features`; use `s
 
 ## Follow a save
 
-1. EntryEditor keeps changes in its local draft.
+1. EntryEditor keeps changes in its local draft, and declares them with `useUnsavedWork` (src/hooks/use-unsaved-work.ts). Any new form does the same: that is what makes the menu, notifications, the Back button, signing out and closing the page ask first.
 2. Saving validates the release and pages and applies the existing date/status rule.
 3. JournalApp sends the entry to /api/records through apiRequest.
 4. The server checks membership, validates the request, compares the saved status, and fills a missing start/finish date for a transition to playing/completed before calling the database save function.

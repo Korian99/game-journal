@@ -39,7 +39,7 @@ export function NotificationDrawer({
   waitForNotificationReads: () => Promise<void>;
   observeNotificationReads: ObserveNotificationReads;
   readsPending: boolean;
-  onOpenNotification: (notification: JournalNotification) => void;
+  onOpenNotification: (notification: JournalNotification) => boolean;
 }) {
   const navigating = useRef(false);
   const {
@@ -244,8 +244,7 @@ export function NotificationDrawer({
           online={online}
           readsPending={readsPending}
           onOpen={(item) => {
-            navigating.current = true;
-            onOpenNotification(item);
+            navigating.current = onOpenNotification(item);
           }}
           onMarkRead={(id) => void mark({ ids: [id] })}
           onMarkAllRead={() => void mark({ allBefore: state.data!.checkedAt })}

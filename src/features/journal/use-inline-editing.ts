@@ -15,6 +15,7 @@ import {
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { JournalView } from "@/lib/journal/journal-location";
 import { recordSchema } from "@/lib/validation";
+import { useUnsavedWork } from "@/hooks/use-unsaved-work";
 export function useInlineEditing({
   records,
   online,
@@ -41,6 +42,7 @@ export function useInlineEditing({
   const canEdit = online && !blocked && !saving;
   const dirty =
     !!active && !inlineUnchanged(active.entry, active.field, active.value);
+  useUnsavedWork("cell", dirty || saving);
   function begin(
     entry: JournalEntry,
     field: InlineFieldName,
@@ -217,17 +219,9 @@ export function useInlineEditing({
       }
     };
     window.addEventListener("keydown", key);
-    const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (dirty || saving) {
-        event.preventDefault();
-        event.returnValue = "";
-      }
-    };
-    window.addEventListener("beforeunload", beforeUnload);
     return () => {
       document.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("keydown", key);
-      window.removeEventListener("beforeunload", beforeUnload);
     };
   });
   return {

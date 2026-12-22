@@ -25,6 +25,7 @@ export function useNotificationNavigation({
     | "revealEntry"
     | "deferNotification"
     | "clearNotificationTarget"
+    | "closeNotifications"
   >;
   records: JournalEntry[];
   offers: Offer[];
@@ -42,25 +43,32 @@ export function useNotificationNavigation({
     revealEntry,
     deferNotification,
     clearNotificationTarget,
+    closeNotifications,
   } = location;
+  /** Shows the notification's game, or returns false when the screen has to stay. */
   const openNotification = useCallback(
     (notification: JournalNotification) => {
       if (!recordsReady) {
         deferNotification(notification.id);
-        return;
+        return true;
       }
       const destination = notificationDestination(
         notification,
         records,
         offers,
       );
-      revealEntry(destination.view, destination.entryId);
+      if (!revealEntry(destination.view, destination.entryId)) {
+        // The reason is on the screen, behind the list of notifications.
+        closeNotifications();
+        return false;
+      }
       if (!destination.entryId && notification.kind !== "test")
         setNotice("Este juego ya no está en las entradas activas.");
       if (!notification.read_at && online)
         void readNotifications({ ids: [notification.id] }, 1).catch(
           () => undefined,
         );
+      return true;
     },
     [
       records,
@@ -68,6 +76,7 @@ export function useNotificationNavigation({
       recordsReady,
       revealEntry,
       deferNotification,
+      closeNotifications,
       online,
       readNotifications,
       setNotice,

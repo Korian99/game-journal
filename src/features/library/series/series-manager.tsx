@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useUnsavedWork } from "@/hooks/use-unsaved-work";
 import { apiRequest } from "@/lib/api-client";
 import {
   reorderSeriesGames,
@@ -82,6 +83,7 @@ export function SeriesManager({
         : draft.name.trim() !== "" || draft.gameIds.length > 0),
     );
   }
+  useUnsavedWork("series", hasDraftChanges());
   function discardIfConfirmed() {
     return (
       !hasDraftChanges() || window.confirm("Descartar los cambios sin guardar?")

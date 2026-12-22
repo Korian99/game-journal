@@ -9,6 +9,7 @@ import {
 } from "@/lib/journal/quick-editing";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { useOverlayHistory } from "@/hooks/use-overlay-history";
+import { useUnsavedWork } from "@/hooks/use-unsaved-work";
 import { QuickEditorDiscardConfirmation } from "./quick-editor-discard-confirmation";
 import { QuickEditorForm, quickEditorFormMessages } from "./quick-editor-form";
 
@@ -60,16 +61,7 @@ export function QuickEditor({
     return true;
   }
   useOverlayHistory(requestClose);
-  useEffect(() => {
-    const unload = (event: BeforeUnloadEvent) => {
-      if (dirty || saving) {
-        event.preventDefault();
-        event.returnValue = "";
-      }
-    };
-    window.addEventListener("beforeunload", unload);
-    return () => window.removeEventListener("beforeunload", unload);
-  }, [dirty, saving]);
+  useUnsavedWork("dialog", dirty || saving);
   useEffect(() => {
     if (confirmDiscard) keepEditing.current?.focus();
   }, [confirmDiscard]);
