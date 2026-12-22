@@ -13,6 +13,19 @@ import { useUnsavedWork } from "@/hooks/use-unsaved-work";
 import { QuickEditorDiscardConfirmation } from "./quick-editor-discard-confirmation";
 import { QuickEditorForm, quickEditorFormMessages } from "./quick-editor-form";
 
+/** Focuses the button that opened the editor, or the search when it is gone. */
+function focusTrigger(entryId: string | undefined) {
+  const button = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-quick-edit-id]"),
+  ).find(
+    (node) =>
+      node.dataset.quickEditId === entryId && node.getClientRects().length > 0,
+  );
+  (
+    button ?? document.querySelector<HTMLButtonElement>(".global-search-trigger")
+  )?.focus({ preventScroll: true });
+}
+
 export function QuickEditor({
   entry,
   online,
@@ -21,7 +34,6 @@ export function QuickEditor({
   onClose,
   onSave,
   onFull,
-  onRestoreFocus,
 }: {
   entry: JournalEntry;
   online: boolean;
@@ -30,7 +42,6 @@ export function QuickEditor({
   onClose: () => void;
   onSave: (base: JournalEntry, draft: JournalEntry) => Promise<boolean>;
   onFull: (base: JournalEntry, draft: JournalEntry) => void;
-  onRestoreFocus: () => void;
 }) {
   const [fields, setFields] = useState(() => quickFields(entry));
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -136,7 +147,7 @@ export function QuickEditor({
       }}
       onCloseAutoFocus={(event) => {
         event.preventDefault();
-        if (!transferring.current) onRestoreFocus();
+        if (!transferring.current) focusTrigger(entry.id);
       }}
     >
       <div className="quick-editor-body">

@@ -44,6 +44,9 @@ Put feature-specific UI and domain modules together under `src/features`; use `s
 | src/features/journal/journal-navigation.tsx     | The side menu and the phone bar, from one list of entries.                                                                                  |
 | src/features/journal/journal-topbar.tsx         | The top bar: the current game or the search, Cuaderno, and notifications.                                                                   |
 | src/features/library/use-game-page.ts           | Opens and closes the page of a game in Biblioteca, and keeps the place in the list.                                                         |
+| src/features/journal/journal-messages.tsx       | Connection and loading warnings, errors, short notices, and the option to undo a deletion.                                                  |
+| src/features/entries/use-entry-saving.ts        | Saves an entry, and asks first when it looks like another game.                                                                             |
+| src/features/entries/use-entry-removal.ts       | Moves an entry to Papelera, and undoes the last one for ten seconds.                                                                        |
 | src/features/journal/use-journal-data.ts         | Loads games, offers, sharing, and notifications; subscribes to Realtime; manages loading, success, and error state.                         |
 | src/features/journal/use-journal-location.ts    | Stores the active tab, filters, and sorting in the URL, remembers them for each tab, and refuses to change screen over unsaved work.        |
 | src/lib/unsaved-work.ts                         | Lists every kind of unsaved work, with the message each one shows. Every way out of a screen, and signing out, asks here.                   |
@@ -72,7 +75,7 @@ Put feature-specific UI and domain modules together under `src/features`; use `s
 
 1. EntryEditor keeps changes in its local draft, and declares them with `useUnsavedWork` (src/hooks/use-unsaved-work.ts). Any new form does the same: that is what makes the menu, notifications, the Back button, signing out and closing the page ask first.
 2. Saving validates the release and pages and applies the existing date/status rule.
-3. JournalApp sends the entry to /api/records through apiRequest.
+3. useEntrySaving sends the entry to /api/records through apiRequest. If it looks like another game, it waits until the person chooses.
 4. The server checks membership, validates the request, compares the saved status, and fills a missing start/finish date for a transition to playing/completed before calling the database save function.
 5. performAction refreshes the journal after success. The collection hook recalculates the filtered rows and summary.
 

@@ -16,9 +16,10 @@ const options = {
     ],
   },
   define: {
-    "process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID": "undefined",
-    "process.env.NEXT_PUBLIC_GOOGLE_API_KEY": "undefined",
-    "process.env.NEXT_PUBLIC_GOOGLE_APP_ID": "undefined",
+    // The import test answers for Google; no other test reaches it.
+    "process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID": '"fixture"',
+    "process.env.NEXT_PUBLIC_GOOGLE_API_KEY": '"fixture"',
+    "process.env.NEXT_PUBLIC_GOOGLE_APP_ID": '"fixture"',
   },
   esbuild: { jsx: "automatic" },
 };

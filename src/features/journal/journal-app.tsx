@@ -12,19 +12,11 @@ import type { SearchDecision } from "@/features/search/global-search";
 import { entryDestination } from "@/lib/journal/entry-destination";
 import { useInlineEditing } from "./use-inline-editing";
 import { InlineEditBar } from "./inline/inline-edit-bar";
-import type { OfferTargetUpdate } from "@/features/stores/target-draft";
 import type { StoreSearchResult } from "@/features/stores/store-search";
 import { useNotificationNavigation } from "@/features/notifications/use-notification-navigation";
-import { ApiRequestError } from "@/lib/api-client";
-import { findDuplicates } from "@/lib/journal/duplicates";
 import { DuplicateWarning } from "@/features/entries/duplicate-warning";
-import { recordSchema } from "@/lib/validation";
 import { unsavedWork } from "@/lib/unsaved-work";
 import { useIsUnsaved, useUnsavedWork } from "@/hooks/use-unsaved-work";
-import { recordsResponseSchema } from "@/lib/contracts";
-import { apiRequest } from "@/lib/api-client";
-import { importBatchSchema } from "@/features/imports/contracts";
-import { pickSpreadsheet } from "@/features/imports/google";
 import {
   menuViewOf,
   type JournalLocation,
@@ -48,17 +40,19 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { saveResponseSchema } from "@/lib/contracts";
 import { DriveBackupPanel } from "@/features/settings/drive-backup-panel";
 import { BackupStatus } from "@/features/settings/backup-status";
 import { EntryEditor } from "@/features/entries/entry-editor";
-import {
-  ImportReviewDialog,
-  type ImportBatch,
-  type ImportResolutions,
-} from "@/features/imports/import-review-dialog";
+import { useEntryRemoval } from "@/features/entries/use-entry-removal";
+import { useEntrySaving } from "@/features/entries/use-entry-saving";
+import { ImportReviewDialog } from "@/features/imports/import-review-dialog";
+import { useSheetImport } from "@/features/imports/use-sheet-import";
+import { saveReminder } from "@/features/notebook/save-reminder";
+import { usePriceRefresh } from "@/features/stores/use-price-refresh";
+import { useCurrentMinute } from "@/hooks/use-current-minute";
+import { JournalMessages } from "./journal-messages";
 import { useJournalColumns } from "./journal-columns";
 import {
   JournalCollectionSummary,
@@ -126,6 +120,7 @@ export function JournalApp({
     refreshRecords,
     getRecord,
   } = useJournalData(initialJournal);
+  const closeNotice = useCallback(() => setNotice(""), [setNotice]);
   /** The one question before anything closes the current screen. */
   const canLeave = useCallback(() => {
     const reason = unsavedWork.reasonToStay();
@@ -156,19 +151,20 @@ export function JournalApp({
   // The pinned game's record arrives after the first paint; its color is already known.
   const gameColor = gameTheme?.color ?? (loading ? preferences.game?.color : undefined);
   useJournalPalette(preferences.palette);
-  const [themeDraft, setThemeDraft] = useState<{ memberId: string; entryId: string } | null>(null);
-  const themeTrigger = useRef<HTMLButtonElement | null>(null);
+  const [themeDraft, setThemeDraft] = useState<{
+    memberId: string;
+    entryId: string;
+    trigger: HTMLButtonElement;
+  } | null>(null);
   const themeEntry = themeDraft && themeDraft.memberId === member?.id
     ? getRecord(themeDraft.entryId)
     : undefined;
-  const themeEntryId = themeEntry?.id;
-  const appliedThemeColor = gameTheme && gameTheme.entry.id === themeEntryId
+  const appliedThemeColor = gameTheme && gameTheme.entry.id === themeDraft?.entryId
     ? gameTheme.color
     : undefined;
   function openGameTheme(entry: JournalEntry, trigger: HTMLButtonElement) {
     if (!member?.id || !entry.id) return;
-    themeTrigger.current = trigger;
-    setThemeDraft({ memberId: member.id, entryId: entry.id });
+    setThemeDraft({ memberId: member.id, entryId: entry.id, trigger });
   }
   const inlineEditing = useInlineEditing({
     records,
@@ -186,7 +182,7 @@ export function JournalApp({
     setNotice,
     setError,
   });
-  const [releaseNow, setReleaseNow] = useState(() => new Date());
+  const releaseNow = useCurrentMinute(view === "upcoming" || view === "suggestions");
   const gamePage = useGamePage({
     location: journalLocation,
     getRecord,
@@ -199,57 +195,46 @@ export function JournalApp({
   });
   const { id: detailEntryId, entry: detailEntry } = gamePage;
   const { setDetailEntry } = journalLocation;
-  const [savingEntry, setSavingEntry] = useState(false);
   const detailDraftDirty = useIsUnsaved("game");
+  const [recapOpen, setRecapOpen] = useState(false);
+  const closeRecap = useCallback(() => setRecapOpen(false), []);
+  const [detailEditorRevision, setDetailEditorRevision] = useState(0);
+  const detailBackRequest = useRef<(() => void) | null>(null);
+  const prices = usePriceRefresh(performAction, busy);
+  /** The entry open in the editing dialog. */
+  const [editor, setEditor] = useState<{
+    entry: JournalEntry;
+    /** Changes that began in another editor. */
+    draft?: JournalEntry;
+    /** A store page chosen before the editor opened, such as from the notebook. */
+    storePage?: StoreSearchResult;
+  } | null>(null);
+  const [quickEntry, setQuickEntry] = useState<JournalEntry | null>(null);
+  const removal = useEntryRemoval({ online, performAction, removeRecord, setError });
+  const entrySaving = useEntrySaving({
+    records,
+    offers,
+    performAction,
+    setError,
+    onSaved() {
+      if (detailEntryId) setDetailEditorRevision((revision) => revision + 1);
+      else setEditor(null);
+    },
+  });
   /** Something is being saved, so nothing else can start. */
-  const saving = busy || savingEntry || inlineEditing.saving;
+  const saving = busy || entrySaving.saving || inlineEditing.saving;
   /** The same, or a cell is still being edited. */
   const editing = saving || inlineEditing.dirty;
   useUnsavedWork(
     "gameCell",
     !!detailEntryId &&
-      (inlineEditing.dirty || inlineEditing.saving || savingEntry),
+      (inlineEditing.dirty || inlineEditing.saving || entrySaving.saving),
   );
-  const [recapOpen, setRecapOpen] = useState(false);
-  const closeRecap = useCallback(() => setRecapOpen(false), []);
-  const [detailEditorRevision, setDetailEditorRevision] = useState(0);
-  const detailBackRequest = useRef<(() => void) | null>(null);
-  const [refreshingPrices, setRefreshingPrices] = useState(false);
-  const refreshInFlight = useRef(false);
-  const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
-  // A store page chosen before the editor opened, such as from the notebook.
-  const [editingStorePage, setEditingStorePage] =
-    useState<StoreSearchResult>();
-  const [editingDraft, setEditingDraft] = useState<JournalEntry | undefined>(
-    undefined,
-  );
-  const [quickEntry, setQuickEntry] = useState<JournalEntry | null>(null);
-  const restoreNotebookEditorFocus = useRef(false);
-  const [undoEntry, setUndoEntry] = useState<{
-    id: string;
-    expires: number;
-  } | null>(null);
-  useEffect(() => {
-    if (!undoEntry) return;
-    const timeout = setTimeout(
-      () => setUndoEntry(null),
-      Math.max(0, undoEntry.expires - Date.now()),
-    );
-    return () => clearTimeout(timeout);
-  }, [undoEntry]);
-  useEffect(() => {
-    if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(""), 2500);
-    return () => window.clearTimeout(timeout);
-  }, [notice, setNotice]);
   const openEntry = useCallback(
     (entry: JournalEntry, storePage?: StoreSearchResult) => {
       if (!canLeave()) return;
       setDetailEntry("");
-      restoreNotebookEditorFocus.current = false;
-      setEditingDraft(undefined);
-      setEditingStorePage(storePage);
-      setEditingEntry(entry);
+      setEditor({ entry, storePage });
     },
     [canLeave, setDetailEntry],
   );
@@ -287,8 +272,7 @@ export function JournalApp({
     const current = entryToOpen(entry);
     if (!current || !canLeave()) return false;
     gamePage.open(current.id ?? current.sourceKey);
-    setEditingDraft(undefined);
-    setEditingEntry(null);
+    setEditor(null);
     return true;
   }
   function openNowPlaying() {
@@ -311,135 +295,22 @@ export function JournalApp({
       setError("No se pudo cerrar sesión. Conectate y volvé a intentarlo.");
     }
   }
-  const [duplicate, setDuplicate] = useState<{
-    candidate: JournalEntry;
-    matches: JournalEntry[];
-    offerTargets: OfferTargetUpdate[];
-  } | null>(null);
-  async function saveNotebookReminder(id: string, reminder: string, previous: string) {
-    const entry = getRecord(id);
-    if (!entry?.updated_at || entry.status !== "playing")
-      throw Error("Esta partida ya no está en curso.");
-    if (!navigator.onLine)
-      throw Error("Necesitás conexión para guardar.");
-    if (
-      saving ||
-      (detailDraftDirty && detailEntryId === id) ||
-      (inlineEditing.dirty && inlineEditing.active?.entry.id === id)
-    )
-      throw Error(
-        "Guardá o cancelá la edición actual antes de guardar el recordatorio.",
-      );
-    if ((entry.reminder ?? "") !== previous)
-      throw Error("El recordatorio cambió. Elegí cuál conservar.");
-
-    const candidate = recordSchema.safeParse({ ...entry, reminder });
-    if (!candidate.success) {
-      if (candidate.error.issues.some((issue) => issue.path[0] === "reminder"))
-        throw Error(
-          "El recordatorio admite hasta 5.000 caracteres. Acortá el texto.",
-        );
-      throw Error("No se pudo guardar el recordatorio de esta partida.");
-    }
-    try {
-      const { record } = await apiRequest(
-        "/api/records",
-        "POST",
-        candidate.data,
-        saveResponseSchema,
-      );
-      if (record?.id !== id || !record.updated_at || record.reminder !== reminder)
-        throw new ApiRequestError(
-          "No se pudo confirmar el recordatorio. Volvé a intentarlo.",
-          200,
-          "INVALID_RESPONSE",
-        );
-      acceptRecord(record);
-    } catch (failure) {
-      if (failure instanceof ApiRequestError) {
-        if (["CONFLICT", "NETWORK", "INVALID_RESPONSE"].includes(failure.code)) {
-          await refreshRecords();
-          if (getRecord(id)?.reminder === reminder) return;
-        }
-        if (failure.code === "CONFLICT")
-          throw Error(
-            "La partida cambió. Revisá el recordatorio y volvé a intentarlo.",
-            { cause: failure },
-          );
-      }
-      throw failure;
-    }
-  }
-  const saveInFlight = useRef(false);
-  async function saveEntry(
-    candidate: JournalEntry,
-    allowDuplicate = false,
-    offerTargets: OfferTargetUpdate[] = [],
-  ) {
-    if (saveInFlight.current) return false;
-    if (!navigator.onLine) {
-      setError("Necesitás conexión para guardar.");
-      return false;
-    }
-    const matches = !candidate.gameId
-      ? findDuplicates(candidate, records, offers)
-      : [];
-    if (matches.length && !allowDuplicate) {
-      setDuplicate({ candidate, matches, offerTargets });
-      return false;
-    }
-    saveInFlight.current = true;
-    setSavingEntry(true);
-    try {
-      const saved = await performAction(async () => {
-        try {
-          const recordData = recordSchema.parse(candidate);
-          return await apiRequest(
-            "/api/records",
-            "POST",
-            { ...recordData, allowDuplicate, offerTargets },
-            saveResponseSchema,
-          );
-        } catch (failure) {
-          if (
-            failure instanceof ApiRequestError &&
-            failure.code === "DUPLICATE"
-          ) {
-            const result = recordsResponseSchema.shape.records.safeParse(
-              (failure.details as { matches?: unknown })?.matches,
-            );
-            if (result.success)
-              setDuplicate({ candidate, matches: result.data, offerTargets });
-          }
-          throw failure;
-        }
-      }, "Entrada guardada.");
-      if (saved) {
-        restoreNotebookEditorFocus.current = false;
-        if (!detailEntryId) setEditingEntry(null);
-        else setDetailEditorRevision((revision) => revision + 1);
-        setDuplicate(null);
-      }
-      return saved;
-    } finally {
-      saveInFlight.current = false;
-      setSavingEntry(false);
-    }
+  function saveNotebookReminder(id: string, reminder: string, previous: string) {
+    return saveReminder(
+      { id, reminder, previous },
+      {
+        getRecord,
+        acceptRecord,
+        refreshRecords,
+        isBeingEdited: (id) =>
+          saving ||
+          (detailDraftDirty && detailEntryId === id) ||
+          (inlineEditing.dirty && inlineEditing.active?.entry.id === id),
+      },
+    );
   }
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [batch, setBatch] = useState<ImportBatch | null>(null);
-  const [resolutions, setResolutions] = useState<ImportResolutions>({});
-  useEffect(() => {
-    if (view !== "upcoming" && view !== "suggestions") return;
-    const update = () => setReleaseNow(new Date());
-    update();
-    const timer = window.setInterval(update, 60_000);
-    window.addEventListener("focus", update);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", update);
-    };
-  }, [view]);
+  const sheetImport = useSheetImport({ setBusy, setError });
   const { games, summary, platforms, yearOptions } = useJournalCollection({
     records,
     offers,
@@ -481,7 +352,7 @@ export function JournalApp({
     offers,
     sort,
     releaseNow,
-    refreshing: refreshingPrices,
+    refreshing: prices.refreshing,
     onEdit: openColumnEntry,
   });
   const table = useReactTable({
@@ -507,24 +378,6 @@ export function JournalApp({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
-  async function importSheet() {
-    setBusy(true);
-    try {
-      const selection = await pickSpreadsheet();
-      const result = await apiRequest(
-        "/api/import",
-        "POST",
-        selection,
-        importBatchSchema,
-      );
-      setBatch(result);
-      setResolutions({});
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
   function switchView(v: JournalView) {
     const changed =
       v === "library" ? journalLocation.setLibrarySection("games") : setView(v);
@@ -568,7 +421,7 @@ export function JournalApp({
       table,
       offers,
       releaseNow,
-      refreshing: refreshingPrices,
+      refreshing: prices.refreshing,
       entryRowClass,
       focusedEntry: journalLocation.focusedEntry,
       onQuickEdit: (entry: JournalEntry) => {
@@ -594,10 +447,10 @@ export function JournalApp({
   /** Something is open or saving that a search or a new game would replace. */
   const dialogsBlocked =
     saving ||
-    !!editingEntry ||
+    !!editor ||
     !!quickEntry ||
-    !!batch ||
-    !!duplicate ||
+    !!sheetImport.batch ||
+    !!entrySaving.duplicate ||
     journalLocation.notificationOpen;
   return (
     <div
@@ -722,68 +575,20 @@ export function JournalApp({
           ) : view === "settings" ? (
             <SettingsScreenHeader />
           ) : null}
-          {!online && (
-            <div className="banner" role="status">
-              Sin conexión. Los precios pueden estar desactualizados.
-            </div>
-          )}
-          {online &&
-            warnings.map((warning) => (
-              <div className="banner error" role="alert" key={warning.name}>
-                {
-                  (
-                    {
-                      records: "Juegos",
-                      offers: "Precios",
-                      notifications: "Notificaciones",
-                    } as Record<string, string>
-                  )[warning.name]
-                }
-                : {warning.message}{" "}
-                {warning.stale && "Se conserva la última versión."}
-                <button onClick={() => void refreshJournal()}>Reintentar</button>
-              </div>
-            ))}
-          <div className="floating-messages">
-            {error && (
-              <div className="banner error" role="alert">
-                {error}
-                <button onClick={() => setError("")} aria-label="Cerrar error">
-                  ×
-                </button>
-              </div>
-            )}
-            {notice && (
-              <div className="banner" role="status">
-                {notice}
-                <button onClick={() => setNotice("")} aria-label="Cerrar aviso">
-                  ×
-                </button>
-              </div>
-            )}
-            {undoEntry && (
-              <div className="banner" role="status">
-                Entrada en Papelera.
-                <button
-                  disabled={busy}
-                  onClick={async () => {
-                    if (
-                      await performAction(
-                        () =>
-                          apiRequest("/api/trash", "PATCH", {
-                            id: undoEntry.id,
-                          }),
-                        "Entrada restaurada.",
-                      )
-                    )
-                      setUndoEntry(null);
-                  }}
-                >
-                  Deshacer
-                </button>
-              </div>
-            )}
-          </div>
+          <JournalMessages
+            online={online}
+            warnings={warnings}
+            onRetry={() => void refreshJournal()}
+            error={error}
+            onCloseError={() => setError("")}
+            notice={notice}
+            onCloseNotice={closeNotice}
+            undo={
+              removal.canUndo
+                ? { disabled: busy, onUndo: () => void removal.undo() }
+                : undefined
+            }
+          />
           {online && view !== "settings" && (
             <>
               <BackupStatus details={false} />
@@ -818,7 +623,7 @@ export function JournalApp({
               }}
               onNotificationSettingsChanged={refreshJournal}
               onTrashChanged={async () => {
-                setUndoEntry(null);
+                removal.forgetUndo();
                 await refreshJournal();
               }}
               onInviteError={setError}
@@ -849,7 +654,7 @@ export function JournalApp({
                 // The Sheets import reads the administrator's own spreadsheet layout.
                 canImport: member?.role === "admin",
                 importDisabled: busy || !online,
-                onImport: importSheet,
+                onImport: sheetImport.start,
               }}
               steamHours={{
                 records,
@@ -945,7 +750,7 @@ export function JournalApp({
                       ? {
                           entry: detailEntry,
                           revision: detailEditorRevision,
-                          saving: savingEntry || inlineEditing.saving,
+                          saving: entrySaving.saving || inlineEditing.saving,
                           actionError: error,
                           offers: offers.filter((o) => o.game_id === detailEntry.gameId),
                           busy,
@@ -953,33 +758,15 @@ export function JournalApp({
                           inlineBlocked: inlineEditing.dirty || inlineEditing.saving,
                           backRequestRef: detailBackRequest,
                           onClose: gamePage.close,
-                          onSave: async (entry, targets) => {
-                            await saveEntry(entry, false, targets);
-                          },
+                          onSave: entrySaving.save,
                           onDelete: async () => {
-                            if (!online) {
-                              setError("Eliminar requiere conexión.");
-                              return false;
-                            }
-                            const current = getRecord(detailEntryId) ?? detailEntry;
-                            const removed = await performAction(async () => {
-                              await apiRequest("/api/records", "DELETE", {
-                                id: current.id,
-                                expected: current.updated_at,
-                              });
+                            const removed = await removal.remove(
+                              getRecord(detailEntryId) ?? detailEntry,
                               // Close it first, so it does not look like the game went missing.
-                              flushSync(gamePage.backToList);
-                              removeRecord(current.id!);
-                            });
-                            if (removed) {
-                              // Drops the warning about the open game going missing.
-                              setNotice("");
-                              setUndoEntry({
-                                id: current.id!,
-                                expires: Date.now() + 10000,
-                              });
-                              setEditingEntry(null);
-                            }
+                              () => flushSync(gamePage.backToList),
+                            );
+                            // Drops the warning about the open game going missing.
+                            if (removed) setNotice("");
                             return removed;
                           },
                           runAction: performAction,
@@ -994,21 +781,8 @@ export function JournalApp({
                     platforms={platforms}
                     yearOptions={yearOptions}
                     busy={busy}
-                    refreshing={refreshingPrices}
-                    onRefresh={async () => {
-                      if (busy || refreshInFlight.current) return;
-                      refreshInFlight.current = true;
-                      setRefreshingPrices(true);
-                      try {
-                        await performAction(
-                          () => apiRequest("/api/refresh", "POST", {}),
-                          "Precios consultados.",
-                        );
-                      } finally {
-                        refreshInFlight.current = false;
-                        setRefreshingPrices(false);
-                      }
-                    }}
+                    refreshing={prices.refreshing}
+                    onRefresh={prices.refresh}
                   />
                   {view === "journal" ? (
                     <HistoryScreen collection={collection} />
@@ -1068,36 +842,19 @@ export function JournalApp({
           }
           onFull={(base, draft) => {
             inlineEditing.cancel();
-            setEditingEntry(base);
-            setEditingDraft(draft);
+            setEditor({ entry: base, draft });
             setQuickEntry(null);
-          }}
-          onRestoreFocus={() => {
-            const button = Array.from(
-              document.querySelectorAll<HTMLButtonElement>(
-                "[data-quick-edit-id]",
-              ),
-            ).find(
-              (node) =>
-                node.dataset.quickEditId === quickEntry.id &&
-                node.getClientRects().length > 0,
-            );
-            (
-              button ??
-              document.querySelector<HTMLButtonElement>(
-                ".global-search-trigger",
-              )
-            )?.focus({ preventScroll: true });
           }}
         />
       )}
-      {themeEntry && themeEntryId && (
+      {themeEntry && themeDraft && (
         <GameThemeDialog
-          key={themeEntryId}
+          key={themeDraft.entryId}
           entry={themeEntry}
+          trigger={themeDraft.trigger}
           appliedColor={appliedThemeColor}
           onApply={async (color) => {
-            if (await setGameTheme({ entryId: themeEntryId, color })) setThemeDraft(null);
+            if (await setGameTheme({ entryId: themeDraft.entryId, color })) setThemeDraft(null);
           }}
           onRemove={appliedThemeColor ? async () => {
             if (await setGameTheme(null)) setThemeDraft(null);
@@ -1107,134 +864,69 @@ export function JournalApp({
             setThemeDraft(null);
             switchView("settings");
           }}
-          onReturnFocus={() => {
-            const trigger = themeTrigger.current;
-            // In order of preference: the open game's own button comes before the search.
-            const fallback = [
-              ".now-playing-settings",
-              ".library-use-theme button",
-              ".global-search-toggle",
-              ".global-search-trigger:not(:disabled)",
-            ].flatMap((selector) =>
-              Array.from(document.querySelectorAll<HTMLButtonElement>(selector)),
-            ).find((button) => button.getClientRects().length > 0);
-            (trigger?.getClientRects().length ? trigger : fallback)?.focus();
-          }}
         />
       )}
-      {editingEntry && !detailEntryId && (
+      {editor && !detailEntryId && (
         <EntryEditor
-          key={editingEntry.id ?? "new"}
-          entry={editingEntry}
-          initialDraft={editingDraft}
-          initialStorePage={editingStorePage}
-          saving={savingEntry || inlineEditing.saving}
+          key={editor.entry.id ?? "new"}
+          entry={editor.entry}
+          initialDraft={editor.draft}
+          initialStorePage={editor.storePage}
+          saving={entrySaving.saving || inlineEditing.saving}
           actionError={error}
-          offers={offers.filter((o) => o.game_id === editingEntry.gameId)}
+          offers={offers.filter((o) => o.game_id === editor.entry.gameId)}
           busy={busy}
           online={online}
-          onClose={() => {
-            const restoreId = restoreNotebookEditorFocus.current
-              ? editingEntry.id
-              : undefined;
-            restoreNotebookEditorFocus.current = false;
-            setEditingEntry(null);
-            if (restoreId)
-              requestAnimationFrame(() => {
-                const button = Array.from(
-                  document.querySelectorAll<HTMLButtonElement>(
-                    "[data-notebook-full-edit-id]",
-                  ),
-                ).find(
-                  (node) =>
-                    node.dataset.notebookFullEditId === restoreId &&
-                    node.getClientRects().length > 0,
-                );
-                button?.focus({ preventScroll: true });
-              });
-          }}
-          onSave={async (entry, targets) => {
-            await saveEntry(entry, false, targets);
-          }}
+          onClose={() => setEditor(null)}
+          onSave={entrySaving.save}
           onDelete={async () => {
-            if (!online) {
-              setError("Eliminar requiere conexión.");
-              return false;
-            }
-            const removed = await performAction(async () => {
-              await apiRequest("/api/records", "DELETE", {
-                id: editingEntry.id,
-                expected: editingEntry.updated_at,
-              });
-              removeRecord(editingEntry.id!);
-            });
-            if (removed) {
-              setUndoEntry({
-                id: editingEntry.id!,
-                expires: Date.now() + 10000,
-              });
-              setEditingEntry(null);
-            }
+            const removed = await removal.remove(editor.entry);
+            if (removed) setEditor(null);
             return removed;
           }}
           runAction={performAction}
           view={view}
           onReleaseFound={async (release) => {
-            if (view !== "upcoming" || editingEntry.status !== "upcoming")
-              return null;
+            const { entry } = editor;
+            if (view !== "upcoming" || entry.status !== "upcoming") return null;
             const saved = await inlineEditing.saveDraft(
-              editingEntry,
-              { ...editingEntry, ...release },
+              entry,
+              { ...entry, ...release },
               "Fecha de lanzamiento",
             );
             if (saved)
-              setEditingEntry((current) =>
+              setEditor((current) =>
                 current &&
-                current.id === editingEntry.id &&
-                current.updated_at === editingEntry.updated_at
-                  ? saved
+                current.entry.id === entry.id &&
+                current.entry.updated_at === entry.updated_at
+                  ? { ...current, entry: saved }
                   : current,
               );
             return saved;
           }}
         />
       )}
-      {duplicate && (
+      {entrySaving.duplicate && (
         <DuplicateWarning
-          editing={!!duplicate.candidate.id}
-          matches={duplicate.matches}
+          editing={!!entrySaving.duplicate.candidate.id}
+          matches={entrySaving.duplicate.matches}
           records={records}
           busy={busy}
-          onClose={() => setDuplicate(null)}
-          onOpen={(record) => {
-            setDuplicate(null);
-            setEditingEntry(record);
+          onClose={entrySaving.dismissDuplicate}
+          onOpen={(entry) => {
+            entrySaving.dismissDuplicate();
+            setEditor({ entry });
           }}
-          onReplay={(record) =>
-            void saveEntry(
-              {
-                ...duplicate.candidate,
-                id: undefined,
-                gameId: record.gameId,
-                updated_at: undefined,
-              },
-              true,
-              duplicate.offerTargets,
-            )
-          }
-          onConfirm={() =>
-            void saveEntry(duplicate.candidate, true, duplicate.offerTargets)
-          }
+          onReplay={(record) => void entrySaving.saveAsReplayOf(record)}
+          onConfirm={() => void entrySaving.saveAnyway()}
         />
       )}
-      {batch && (
+      {sheetImport.batch && (
         <ImportReviewDialog
-          batch={batch}
-          resolutions={resolutions}
-          setResolutions={setResolutions}
+          batch={sheetImport.batch}
           busy={busy}
           performAction={performAction}
-          onClose={() => setBatch(null)}
+          onClose={sheetImport.close}
         />
       )}
     </div>
