@@ -477,12 +477,10 @@ export function JournalApp({
       const saved = await performAction(async () => {
         try {
           const recordData = recordSchema.parse(candidate);
-          for (const target of offerTargets)
-            await apiRequest("/api/offers", "PATCH", target);
           return await apiRequest(
             "/api/records",
             "POST",
-            { ...recordData, allowDuplicate },
+            { ...recordData, allowDuplicate, offerTargets },
             saveResponseSchema,
           );
         } catch (failure) {

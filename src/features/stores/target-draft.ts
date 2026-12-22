@@ -1,5 +1,11 @@
+import { z } from "zod";
 import type { Offer } from "@/lib/types";
-export type OfferTargetUpdate = { id: string; target_price: number | null };
+/** A target price typed in the entry form, saved together with the entry. */
+export const offerTargetSchema = z.object({
+  id: z.uuid(),
+  target_price: z.number().nonnegative().nullable(),
+});
+export type OfferTargetUpdate = z.infer<typeof offerTargetSchema>;
 export function offerTargetChanges(
   offers: Pick<Offer, "id" | "target_price">[],
   drafts: Record<string, string>,

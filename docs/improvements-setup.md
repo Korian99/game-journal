@@ -13,7 +13,7 @@ Review both complete migration files in supabase/migrations before requesting ap
 
 The normal records RPC excludes trash. A delete revokes sharing and moves only that playthrough into trash. Restore never recreates shares. A private Cron job purges entries older than 30 days at 03:05 Argentina, preserving game metadata and store history. Hard deletion is no longer granted directly to browser clients.
 
-The server uses save_record_result to save and return the canonical record/revision in the same transaction. Older save_record and save_record_with_pages calls remain available.
+The server uses save_record_result to save and return the canonical record/revision in the same transaction. save_record_with_targets also stores the target prices typed in the entry form, all or nothing. Older save_record and save_record_with_pages calls remain available.
 
 ## Google setup
 

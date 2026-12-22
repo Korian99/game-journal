@@ -30,15 +30,12 @@ for (const mobile of [false, true]) {
         checked_at: "2026-10-23T10:00:00Z",
         error: null,
       };
-      const patches: Route[] = [],
-        saves: Route[] = [];
+      const saves: Route[] = [];
       await page.route("**/api/**", async (route) => {
         const path = new URL(route.request().url()).pathname;
         if (path === "/api/offers") {
-          if (route.request().method() === "PATCH") {
-            patches.push(route);
-            return;
-          }
+          // A price sent on its own could stay when the entry is refused.
+          expect(route.request().method()).toBe("GET");
           return route.fulfill({ json: [offer] });
         }
         if (path === "/api/records") {
@@ -86,48 +83,44 @@ for (const mobile of [false, true]) {
         page.getByRole("dialog", { name: "Descartar cambios" }),
       ).toBeVisible();
       await page.getByRole("button", { name: "Seguir editando" }).click();
-      expect(patches).toHaveLength(0);
+      expect(saves).toHaveLength(0);
       await target.focus();
       await dialog
         .getByRole("button", { name: "Guardar entrada", exact: true })
         .click();
-      await expect.poll(() => patches.length).toBe(1);
+      await expect.poll(() => saves.length).toBe(1);
       await expect(dialog.getByRole("status")).toHaveText("Guardando entrada…");
-      expect(saves).toHaveLength(0);
-      expect(patches[0].request().postDataJSON()).toEqual({
-        id: offer.id,
-        target_price: 8,
+      expect(saves[0].request().postDataJSON()).toMatchObject({
+        id: record.id,
+        offerTargets: [{ id: offer.id, target_price: 8 }],
       });
       if (mobile) {
-        await patches[0].fulfill({
+        await saves[0].fulfill({
           status: 503,
-          json: { error: "No se pudo guardar el Objetivo", code: "TEMPORARY" },
+          json: { error: "No se pudo guardar la entrada", code: "TEMPORARY" },
         });
         await expect(dialog.getByRole("alert")).toContainText(
-          "No se pudo guardar el Objetivo",
+          "No se pudo guardar la entrada",
         );
         await expect(target).toHaveValue("8");
         await expect(target).toBeEnabled();
-        expect(saves).toHaveLength(0);
         await dialog
           .getByRole("button", { name: "Guardar entrada", exact: true })
           .click();
-        await expect.poll(() => patches.length).toBe(2);
+        await expect.poll(() => saves.length).toBe(2);
       }
       offer.target_price = 8;
-      await patches.at(-1)!.fulfill({ json: { ok: true } });
-      await expect.poll(() => saves.length).toBe(1);
-      await saves[0].fulfill({
+      await saves.at(-1)!.fulfill({
         json: {
           id: record.id,
           gameId: record.gameId,
-          record: { ...record, ...saves[0].request().postDataJSON() },
+          record: { ...record, updated_at: "2026-10-23T11:00:00Z" },
         },
       });
       await expect(dialog).toHaveCount(0);
       await open();
       await expect(target).toHaveValue("8");
-      expect(patches).toHaveLength(mobile ? 2 : 1);
+      expect(saves).toHaveLength(mobile ? 2 : 1);
     },
   );
 }

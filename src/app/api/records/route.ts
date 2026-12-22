@@ -3,6 +3,7 @@ import { z } from "zod";
 import { bodyJson, recordSchema } from "@/lib/validation";
 import { findDuplicates, normalizedTitle } from "@/lib/journal/duplicates";
 import { recordsResponseSchema } from "@/lib/contracts";
+import { offerTargetSchema } from "@/features/stores/target-draft";
 import { databaseError, trustedData } from "@/lib/api-errors";
 import { parseStoreUrl } from "@/lib/domain";
 import { periodAfterDateEdits } from "@/lib/journal/entry-period";
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
       .object({
         allowDuplicate: z.boolean().optional(),
         intent: z.enum(["edit", "undo"]).optional(),
+        offerTargets: z.array(offerTargetSchema).max(100).default([]),
       })
       .parse(body);
     const existing = await db.rpc("list_records");
@@ -103,11 +105,17 @@ export async function POST(request: Request) {
         ),
       ];
     }
-    const { data, error } = await db.rpc("save_record_result", {
+    const save = {
       input: toRecordStorage(recordSchema.parse(input)),
       record_id: input.id ?? null,
       expected: input.updated_at ?? null,
-    });
+    };
+    const { data, error } = decision.offerTargets.length
+      ? await db.rpc("save_record_with_targets", {
+          ...save,
+          targets: decision.offerTargets,
+        })
+      : await db.rpc("save_record_result", save);
     if (error) databaseError(error);
     return Response.json(data);
   } catch (e) {
