@@ -82,6 +82,7 @@ const firstPage = [
     cover: coverUrl,
     status: "completed",
     fields: ["hours", "period"],
+    changes: { hours: 31, period: "Diciembre 2026" },
   },
   {
     kind: "review",
@@ -107,7 +108,8 @@ const olderPage = [
     title: "Astro Bot",
     cover: null,
     status: "completed",
-    fields: ["hours", "device", "unknown"],
+    fields: ["hours", "device", "reminder", "unknown"],
+    changes: { hours: 18, device: "PS5", reminder: "Buscar los bots que faltan en el mundo de las nubes" },
   },
   {
     kind: "finished",
@@ -223,7 +225,7 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await expect(review).toContainText("Nanterminó, reseñó y modificó");
     await expect(review.getByLabel("Puntuación: 92/100")).toHaveCount(1);
     await expect(review).toContainText("Switch 2");
-    await expect(review.getByLabel("Datos modificados")).toHaveText("ModificóHs. jugadasPeríodo");
+    await expect(review.getByLabel("Datos modificados")).toHaveText("ModificóHs. jugadas 31 hPeríodo Diciembre 2026");
     await expect(review.getByLabel("Puntuación: 92/100")).toBeVisible();
     await expect(review).toContainText("✓ Terminado");
     await expect(review).toContainText("Quería ver si estaba a la altura del primero.");
@@ -247,7 +249,9 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await expect(page.locator(".friend-post")).toHaveCount(7);
     const edit = page.locator(".friend-post-edit").filter({ hasText: "Astro Bot" });
     await expect(edit).toContainText("Nicomodificó");
-    await expect(edit.getByLabel("Datos modificados")).toHaveText("Hs. jugadasConsola");
+    await expect(edit.getByLabel("Datos modificados")).toHaveText("Hs. jugadas 18 hConsola PS5");
+    // Long text gets its own line under the field's name.
+    await expect(edit.locator(".friend-post-text")).toHaveText("RecordatorioBuscar los bots que faltan en el mundo de las nubes");
     await expect(page.getByText("Primera vez que le gano a Hécate.")).toBeVisible();
     const dropped = page.locator(".friend-post-finished").filter({ hasText: "Metroid Dread" });
     await expect(dropped).toContainText("Nanlo dejó");

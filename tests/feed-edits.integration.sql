@@ -30,6 +30,8 @@ update public.playthroughs set data=data||'{"hours":4,"rating":80,"reason":"Reju
 do $$begin
   if (select fields from public.feed_edits where game_id='98989898-aaaa-4aaa-8aaa-aaaaaaaaaaa1')<>array['hours','hype']
     then raise exception 'Expected hours and hype, got %', (select fields from public.feed_edits); end if;
+  if (select changes from public.feed_edits where game_id='98989898-aaaa-4aaa-8aaa-aaaaaaaaaaa1')<>'{"hours":4,"hype":5}'::jsonb
+    then raise exception 'Expected the new values, got %', (select changes from public.feed_edits); end if;
 end $$;
 commit;
 
@@ -41,6 +43,8 @@ do $$begin
   if (select count(*) from public.feed_edits where game_id='98989898-aaaa-4aaa-8aaa-aaaaaaaaaaa1')<>1 then raise exception 'Second post for the same day'; end if;
   if (select fields from public.feed_edits where game_id='98989898-aaaa-4aaa-8aaa-aaaaaaaaaaa1')<>array['device']
     then raise exception 'Later save did not replace, got %', (select fields from public.feed_edits); end if;
+  if (select changes from public.feed_edits where game_id='98989898-aaaa-4aaa-8aaa-aaaaaaaaaaa1')<>'{"device":"Switch 2"}'::jsonb
+    then raise exception 'Later save kept old values, got %', (select changes from public.feed_edits); end if;
 end $$;
 commit;
 
@@ -66,13 +70,27 @@ do $$begin
 end $$;
 commit;
 
+-- A cleared field posts null; the next day starts a new post.
+begin;
+select set_config('request.jwt.claim.sub','98989898-1111-4111-8111-111111111111',true);
+update public.feed_edits set day=day-1, at=at-interval '1 day' where game_id='98989898-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+update public.playthroughs set data=data-'device' where id='98989898-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
+do $$begin
+  if (select changes from public.feed_edits where game_id='98989898-aaaa-4aaa-8aaa-aaaaaaaaaaa1' order by at desc limit 1)<>'{"device":null}'::jsonb
+    then raise exception 'Cleared field, got %', (select array_agg(changes) from public.feed_edits); end if;
+end $$;
+delete from public.feed_edits where game_id='98989898-aaaa-4aaa-8aaa-aaaaaaaaaaa1' and changes ? 'device';
+update public.feed_edits set day=day+1, at=at+interval '1 day' where game_id='98989898-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+commit;
+
 -- Friends see it in the timeline, behind the Sesiones switch; trashed games drop out.
 begin;
 select set_config('request.jwt.claim.sub','98989898-2222-4222-8222-222222222222',true);
 set local role authenticated;
 do $$declare edits jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.kind == "edit")');begin
   if jsonb_array_length(edits)<>1 or edits->0->>'title'<>'Hades 2' or edits->0->'fields'<>'["status"]'::jsonb
-    or edits->0->>'status'<>'paused' or (edits->0->>'mine')::boolean then raise exception 'Bad edit post %', edits; end if;
+    or edits->0->>'status'<>'paused' or edits->0->'changes'<>'{"status":"paused"}'::jsonb
+    or (edits->0->>'mine')::boolean then raise exception 'Bad edit post %', edits; end if;
 end $$;
 reset role;
 update public.friendships set show_sessions=false where member_id='98989898-1111-4111-8111-111111111111';

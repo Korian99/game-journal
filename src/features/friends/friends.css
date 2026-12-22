@@ -306,3 +306,7 @@
 .friend-post-session + .friend-post-score {
   margin-top: 10px;
 }
+.friend-chip-label {
+  color: var(--muted);
+  font-size: 0.85em;
+}

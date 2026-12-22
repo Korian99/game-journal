@@ -7,7 +7,7 @@ vi.mock("@/lib/auth", async () => ({
 import { DELETE, GET, PATCH, POST } from "../src/app/api/friends/route";
 import { GET as FEED } from "../src/app/api/friends/feed/route";
 import { PATCH as RENAME } from "../src/app/api/account/route";
-import { feedItemSchema } from "../src/features/friends/friends";
+import { editedChanges, feedItemSchema } from "../src/features/friends/friends";
 
 const me = "10000000-0000-4000-8000-000000000001";
 const nico = "10000000-0000-4000-8000-000000000002";
@@ -185,11 +185,35 @@ describe("/api/friends/feed", () => {
 
   it("reads edit posts with the fields that changed", async () => {
     const edit = { kind: "edit", id: entry, at: played.at, friendId: nico, friend: "Nico", title: "Hades II", cover: null, status: "paused", fields: ["hours", "device"] };
-    rpc.mockResolvedValue({ data: [edit, { ...edit, fields: "x" }], error: null });
+    const changes = { hours: 12.5, device: "Switch 2" };
+    rpc.mockResolvedValue({ data: [{ ...edit, changes }, { ...edit, fields: "x", changes: "x" }], error: null });
     const body = await (await FEED(request("GET"))).json();
     expect(body.items).toEqual([
-      { ...edit, mine: false },
-      { ...edit, fields: [], mine: false },
+      { ...edit, changes, mine: false },
+      { ...edit, fields: [], changes: {}, mine: false },
+    ]);
+  });
+
+  it("names what each edited field changed to", () => {
+    const reminder = "Volver a la zona del pantano con el gancho y buscar el cofre que falta";
+    expect(
+      editedChanges(
+        ["device", "hours", "status", "scale", "release", "memorability", "cover", "pages", "period", "reminder", "title", "unknown"],
+        { device: "Switch 2", hours: 12.5, status: "paused", scale: "aaa", release: "2027-03-05", memorability: 8, cover: {}, pages: ["a", "b"], period: "", reminder },
+      ).map(({ label, value, long }) => [label, value, long]),
+    ).toEqual([
+      ["Consola", "Switch 2", false],
+      ["Hs. jugadas", "12,5 h", false],
+      ["Estado", "En pausa", false],
+      ["Escala", "AAA", false],
+      ["Lanzamiento", "05/03/2027", false],
+      ["Memorabilidad", "8/10", false],
+      ["Portada", null, false],
+      ["Páginas", "2 páginas", false],
+      ["Período", "—", false],
+      ["Recordatorio", reminder, true],
+      // Older posts without the new value show only the field.
+      ["Nombre", null, false],
     ]);
   });
 
