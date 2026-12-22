@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { disposableDatabase } from "../tests/support/disposable-db.mjs";
-import { backupFixture, backupOwner, runId } from "../tests/fixtures/backup";
+import { backupFixture, backupOwner, gameId, runId } from "../tests/fixtures/backup";
 import {
   parseBackupSnapshot,
   verifyBackupBundle,
@@ -13,18 +13,38 @@ import { runBackupJob, type BackupJob } from "../src/lib/backups/worker";
 // No connection-string option is supported: these tests always create isolated, owned Docker containers.
 await disposableDatabase(async (sql: (input: string) => string) => {
   for (const name of fs
-    .readdirSync("tests")
+    .readdirSync("tests/database")
     .filter(
       (name) =>
         name.endsWith(".integration.sql") ||
         name === "explicit-grants.verify.sql",
     )
     .sort()) {
-    const result = sql(fs.readFileSync("tests/" + name, "utf8"));
+    const result = sql(fs.readFileSync("tests/database/" + name, "utf8"));
     if (name.endsWith(".verify.sql") && !result.includes("PASS"))
       throw Error(result);
     console.log("PASS SQL " + name);
   }
+  // Old copies must stay restorable. This one is version 4, from before series,
+  // appearance, play sessions and Cuaderno. The files above leave no data behind.
+  const oldOwner = "88888888-8888-4888-8888-888888888888";
+  const old = parseBackupSnapshot(JSON.stringify(backupFixture()));
+  sql(
+    "insert into auth.users(id,email) values('" +
+      oldOwner +
+      "','old-recovery@example.invalid');insert into public.members(id,display_name) values('" +
+      oldOwner +
+      "','Old recovery');",
+  );
+  sql(restoreSql(old, oldOwner).sql);
+  const restored = sql(
+    "select g.data->>'title'||':'||(p.data->>'status')||':'||(p.data->>'notes') from public.playthroughs p join public.games g on g.id=p.game_id and g.owner_id=p.owner_id where p.owner_id='" +
+      oldOwner +
+      "';",
+  );
+  if (restored.trim() !== "Recovery fixture:completed:PRIVATE REVIEW")
+    throw Error("Recovery of an old backup lost data");
+  console.log("PASS restore of a version 4 backup");
 });
 await disposableDatabase(async (sql: (input: string) => string) => {
   const snapshotData: BackupSnapshot = parseBackupSnapshot(
@@ -69,6 +89,32 @@ await disposableDatabase(async (sql: (input: string) => string) => {
       score_threshold: 95,
       meaning: "RECOVERED PERSONAL SCALE",
     },
+  ];
+  const cover = {
+    provider: "steam" as const,
+    providerUrl:
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/header.jpg",
+    overrideUrl: "https://assets.nintendo.com/image/upload/manual.jpg",
+  };
+  Object.assign(snapshotData.sourceTables.games[0].data, { cover });
+  const nextGameId = "23232323-2323-4323-8323-232323232324",
+    seriesId = "56565656-5656-4656-8656-565656565657";
+  snapshotData.sourceTables.games.push({
+    ...snapshotData.sourceTables.games[0],
+    id: nextGameId,
+    data: { title: "RECOVERED SEQUEL" },
+  });
+  snapshotData.sourceTables.game_series = [
+    {
+      id: seriesId,
+      owner_id: backupOwner,
+      name: "RECOVERED SERIES",
+      updated_at: "2026-10-21T06:00:00Z",
+    },
+  ];
+  snapshotData.sourceTables.game_series_members = [
+    { owner_id: backupOwner, series_id: seriesId, game_id: gameId, position: 0 },
+    { owner_id: backupOwner, series_id: seriesId, game_id: nextGameId, position: 2 },
   ];
   const deletedId = "56565656-1111-4111-8111-111111111111",
     deletedAt = "2026-10-21T06:00:00Z";
@@ -182,6 +228,21 @@ await disposableDatabase(async (sql: (input: string) => string) => {
     "select content from public.notebooks where owner_id='" + targetOwner + "';",
   );
   if (notebook !== notes + "\n") throw Error("Recovery lost the notebook");
+  const restoredCover = sql(
+    "select data->'cover' from public.games where data ? 'cover' and owner_id='" +
+      targetOwner +
+      "';",
+  );
+  const { providerUrl, overrideUrl } = JSON.parse(restoredCover);
+  if (providerUrl !== cover.providerUrl || overrideUrl !== cover.overrideUrl)
+    throw Error("Recovery lost the game's covers");
+  const series = sql(
+    "select s.name||':'||string_agg((g.data->>'title')||'@'||m.position,',' order by m.position) from public.game_series s join public.game_series_members m on m.series_id=s.id and m.owner_id=s.owner_id join public.games g on g.id=m.game_id and g.owner_id=m.owner_id where s.owner_id='" +
+      targetOwner +
+      "' group by s.name;",
+  );
+  if (series.trim() !== "RECOVERED SERIES:Recovery fixture@0,RECOVERED SEQUEL@2")
+    throw Error("Recovery lost the series or the order of its games");
   const privacy = sql("select count(*) from public.shared_entries;");
   if (privacy.trim() !== "0")
     throw Error("Recovery unexpectedly restored sharing");

@@ -31,4 +31,4 @@ Games picked from the store search go to Próximos by default when the store mar
 - Closing Cuaderno keeps unsaved text until the page is reloaded. **Guardar** stores it.
 - Saved notes are part of the daily backup (snapshot format 10), the Google Drive copy and the manual JSON export. Copies made before format 10 have no notes.
 
-The flow is covered by `e2e/mocked/notebook.spec.ts`.
+The flow is covered by `e2e/mocked/notebook/notebook.spec.ts`.
