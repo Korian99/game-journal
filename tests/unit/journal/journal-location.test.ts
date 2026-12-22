@@ -379,3 +379,10 @@ it("defaults unknown access to all and removes the wishlist filter from other ta
     ).toBe(false);
   }
 });
+
+it("keeps every view under one menu entry", () => {
+  expect(location.menuViewOf("journal")).toBe("library");
+  expect(location.menuViewOf("upcoming")).toBe("wishlist");
+  for (const view of location.journalViews.filter((view) => !["journal", "upcoming"].includes(view)))
+    expect(location.menuViewOf(view)).toBe(view);
+});

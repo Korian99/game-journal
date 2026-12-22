@@ -8,7 +8,7 @@ import {
 } from "@/features/suggestions/suggestions-panel";
 import { FriendsHeader, FriendsView } from "@/features/friends/friends-view";
 import { QuickEditor } from "./mobile/quick-editor";
-import { GlobalSearch } from "@/features/search/global-search";
+import type { SearchDecision } from "@/features/search/global-search";
 import { entryDestination } from "@/lib/journal/entry-destination";
 import { useInlineEditing } from "./use-inline-editing";
 import { InlineEditBar } from "./inline/inline-edit-bar";
@@ -25,9 +25,10 @@ import { recordsResponseSchema } from "@/lib/contracts";
 import { apiRequest } from "@/lib/api-client";
 import { importBatchSchema } from "@/features/imports/contracts";
 import { pickSpreadsheet } from "@/features/imports/google";
-import type {
-  JournalLocation,
-  JournalView,
+import {
+  menuViewOf,
+  type JournalLocation,
+  type JournalView,
 } from "@/lib/journal/journal-location";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { disablePush } from "@/features/notifications/push-client";
@@ -38,27 +39,16 @@ import { emptyRecord } from "@/lib/types";
 import { useJournalCollection } from "./use-journal-collection";
 import { useJournalData, type InitialJournal } from "./use-journal-data";
 import { useJournalLocation } from "./use-journal-location";
-import { hasActiveDiscount } from "@/features/wishlist/wishlist-display";
+import { JournalNavigation, MenuButton } from "./journal-navigation";
+import { JournalTopbar } from "./journal-topbar";
+import { discountedGameIds } from "@/features/wishlist/wishlist-display";
 import { WishlistScreen, WishlistScreenHeader } from "@/features/wishlist/wishlist-screen";
 import {
   getCoreRowModel,
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import {
-  Compass,
-  ChartNoAxesCombined,
-  Bell,
-  Heart,
-  Library,
-  LogOut,
-  Menu,
-  Settings,
-  SlidersHorizontal,
-  Users,
-  X,
-} from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { saveResponseSchema } from "@/lib/contracts";
 import { DriveBackupPanel } from "@/features/settings/drive-backup-panel";
@@ -77,9 +67,9 @@ import { JournalToolbar } from "./journal-toolbar";
 import { HistoryScreen, HistoryScreenHeader } from "@/features/library/history/history-screen";
 import { LibraryScreen, LibraryScreenHeader } from "@/features/library/library-screen";
 import { LibrarySectionNav, WishSectionNav } from "@/features/library/library-section-nav";
+import { useGamePage } from "@/features/library/use-game-page";
 import { useGameTheme } from "@/features/library/use-game-theme";
 import {
-  GameThemeArtwork,
   GameThemeDialog,
   gameThemeStyle,
 } from "@/features/library/game-theme-dialog";
@@ -98,15 +88,6 @@ import "@/features/library/cover-cards.css";
 import "@/features/library/game-page.css";
 import "@/features/sessions/play-sessions.css";
 
-const nav = [
-  ["library", "Biblioteca", Library],
-  ["wishlist", "Lista de deseos", Heart],
-  ["friends", "Amigos", Users],
-  ["suggestions", "¿Qué juego ahora?", Compass],
-  ["statistics", "Estadísticas", ChartNoAxesCombined],
-  ["settings", "Configuración", Settings],
-] as const;
-const topbarSearchKey = "journal-topbar-search";
 export function JournalApp({
   initialLocation,
   initialAppearance,
@@ -174,18 +155,6 @@ export function JournalApp({
   );
   // The pinned game's record arrives after the first paint; its color is already known.
   const gameColor = gameTheme?.color ?? (loading ? preferences.game?.color : undefined);
-  const [topbarSearch, setTopbarSearch] = useState(false);
-  useLayoutEffect(() => {
-    try {
-      setTopbarSearch(localStorage.getItem(topbarSearchKey) === "1");
-    } catch {}
-  }, []);
-  function toggleTopbarSearch() {
-    setTopbarSearch(!topbarSearch);
-    try {
-      localStorage.setItem(topbarSearchKey, topbarSearch ? "0" : "1");
-    } catch {}
-  }
   useJournalPalette(preferences.palette);
   const [themeDraft, setThemeDraft] = useState<{ memberId: string; entryId: string } | null>(null);
   const themeTrigger = useRef<HTMLButtonElement | null>(null);
@@ -218,25 +187,18 @@ export function JournalApp({
     setError,
   });
   const [releaseNow, setReleaseNow] = useState(() => new Date());
-  const detailEntryId = journalLocation.detailEntry;
-  const detailEntry = view === "library" && detailEntryId ? getRecord(detailEntryId) : undefined;
-  const setDetailEntryId = journalLocation.setDetailEntry;
-  // A game opens from its top, and closing it returns to the same place in the list.
-  const listPosition = useRef<number | null>(null);
-  const returnToList = useRef(false);
-  useLayoutEffect(() => {
-    if (detailEntryId) {
-      document
-        .querySelector(".library-notebook-spread")
-        ?.scrollIntoView({ block: "start", behavior: "instant" });
-      returnToList.current = false;
-      return;
-    }
-    if (returnToList.current && listPosition.current !== null)
-      window.scrollTo({ top: listPosition.current, behavior: "instant" });
-    returnToList.current = false;
-    listPosition.current = null;
-  }, [detailEntryId]);
+  const gamePage = useGamePage({
+    location: journalLocation,
+    getRecord,
+    recordsKnown:
+      !loading && !!resourceStates.records.checkedAt && !resourceStates.records.error,
+    onMissing: useCallback(
+      () => setNotice("La partida ya no está disponible."),
+      [setNotice],
+    ),
+  });
+  const { id: detailEntryId, entry: detailEntry } = gamePage;
+  const { setDetailEntry } = journalLocation;
   const [savingEntry, setSavingEntry] = useState(false);
   const detailDraftDirty = useIsUnsaved("game");
   /** Something is being saved, so nothing else can start. */
@@ -283,13 +245,13 @@ export function JournalApp({
   const openEntry = useCallback(
     (entry: JournalEntry, storePage?: StoreSearchResult) => {
       if (!canLeave()) return;
-      setDetailEntryId("");
+      setDetailEntry("");
       restoreNotebookEditorFocus.current = false;
       setEditingDraft(undefined);
       setEditingStorePage(storePage);
       setEditingEntry(entry);
     },
-    [canLeave, setDetailEntryId],
+    [canLeave, setDetailEntry],
   );
   function addEntry() {
     openEntry({ ...emptyRecord, status: "wishlist" });
@@ -321,49 +283,20 @@ export function JournalApp({
     const { view, entryId } = entryDestination(entry);
     return journalLocation.revealEntry(view, entryId);
   }
-  function openLibraryListEntry(entry: JournalEntry, navigate = false) {
+  function openGamePage(entry: JournalEntry) {
     const current = entryToOpen(entry);
-    if (!current) return false;
-    if (!canLeave()) return false;
-    if (navigate && (view !== "library" || librarySection !== "games"))
-      journalLocation.setLibrarySection("games");
-    const id = current.id ?? current.sourceKey;
-    if (!detailEntryId)
-      listPosition.current =
-        view === "library" && librarySection === "games" ? window.scrollY : null;
-    setDetailEntryId(id);
+    if (!current || !canLeave()) return false;
+    gamePage.open(current.id ?? current.sourceKey);
     setEditingDraft(undefined);
     setEditingEntry(null);
     return true;
   }
   function openNowPlaying() {
     if (!gameTheme || !canLeave()) return;
-    if (gameTheme.entry.id !== detailEntryId && !openLibraryListEntry(gameTheme.entry, true)) return;
+    if (gameTheme.entry.id !== detailEntryId && !openGamePage(gameTheme.entry)) return;
     setSidebarOpen(false);
     requestAnimationFrame(() => {
       document.querySelector<HTMLButtonElement>(".library-notebook-back")?.focus();
-    });
-  }
-  function closeLibraryDetail() {
-    const returnId = detailEntryId;
-    const keepsPosition = listPosition.current !== null;
-    returnToList.current = true;
-    setDetailEntryId("");
-    requestAnimationFrame(() => {
-      const row = Array.from(document.querySelectorAll<HTMLElement>("[data-entry-id]"))
-        .find((node) => node.dataset.entryId === returnId && node.getClientRects().length > 0);
-      const button = row?.querySelector<HTMLButtonElement>(".inline-details, [data-quick-edit-id]");
-      const target = button ?? row;
-      if (target) {
-        target.focus({ preventScroll: true });
-        // An edit can move the game elsewhere in the list.
-        const { top, bottom } = target.getBoundingClientRect();
-        if (!keepsPosition || top < 0 || bottom > window.innerHeight)
-          target.scrollIntoView({ block: "center", behavior: "instant" });
-      } else {
-        const heading = document.querySelector<HTMLElement>(".notebook-library-heading h1");
-        if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
-      }
     });
   }
   async function signOut() {
@@ -383,13 +316,6 @@ export function JournalApp({
     matches: JournalEntry[];
     offerTargets: OfferTargetUpdate[];
   } | null>(null);
-  useEffect(() => {
-    if (detailEntryId && !detailEntry && !loading && resourceStates.records.checkedAt && !resourceStates.records.error) {
-      setDetailEntryId("");
-      returnToList.current = true;
-      setNotice("La partida ya no está disponible.");
-    }
-  }, [detailEntryId, detailEntry, loading, resourceStates.records.checkedAt, resourceStates.records.error, setDetailEntryId, setNotice]);
   async function saveNotebookReminder(id: string, reminder: string, previous: string) {
     const entry = getRecord(id);
     if (!entry?.updated_at || entry.status !== "playing")
@@ -527,24 +453,23 @@ export function JournalApp({
     scale: journalLocation.scale,
     selectedYear,
   });
+  const discountedGames = useMemo(() => discountedGameIds(offers), [offers]);
+  const discountedWishes = records.filter(
+    ({ status, gameId }) => status === "wishlist" && discountedGames.has(gameId ?? ""),
+  ).length;
   function entryRowClass(record: JournalEntry): string | undefined {
     if (view === "library" && record.status === "playing")
       return "library-playing";
     if (view === "upcoming" && releaseHasArrived(record, releaseNow))
       return "upcoming-released";
-    if (
-      view === "wishlist" &&
-      hasActiveDiscount(
-        offers.filter((offer) => offer.game_id === record.gameId),
-      )
-    )
+    if (view === "wishlist" && discountedGames.has(record.gameId ?? ""))
       return "wishlist-discounted";
     return undefined;
   }
   // Preserve table cell component identities while calling the current navigation guards.
   const openColumnEntryRef = useRef<(entry: JournalEntry) => void>(() => {});
   openColumnEntryRef.current = (entry) => {
-    if (view === "library") openLibraryListEntry(entry);
+    if (view === "library") openGamePage(entry);
     else openEntry(entry);
   };
   const openColumnEntry = useCallback(
@@ -607,6 +532,28 @@ export function JournalApp({
     window.scrollTo(0, 0);
     setSidebarOpen(false);
   }
+  const menuView = menuViewOf(view);
+  /** Goes to a game found by the search, after deciding what to do with an edited cell. */
+  async function showSearchResult(entry: JournalEntry, decision?: SearchDecision) {
+    if (!entry.id || !getRecord(entry.id)) {
+      setNotice("La partida ya no está disponible.");
+      return false;
+    }
+    if (inlineEditing.dirty) {
+      if (decision === "save") {
+        if (!(await inlineEditing.save())) return false;
+      } else if (decision === "discard") inlineEditing.cancel();
+      else return false;
+    } else inlineEditing.cancel();
+    const current = getRecord(entry.id);
+    if (!current) {
+      setNotice("La partida ya no está disponible.");
+      return false;
+    }
+    if (!revealInList(current)) return false;
+    setSidebarOpen(false);
+    return true;
+  }
   const seriesActive = view === "library" && librarySection === "series";
   const collection = {
     loading,
@@ -626,7 +573,7 @@ export function JournalApp({
       focusedEntry: journalLocation.focusedEntry,
       onQuickEdit: (entry: JournalEntry) => {
         if (view === "library") {
-          openLibraryListEntry(entry);
+          openGamePage(entry);
           return;
         }
         const current = entryToOpen(entry);
@@ -656,200 +603,51 @@ export function JournalApp({
     <div
       className={
         "app-shell notebook-app" +
-        (["library", "journal"].includes(view) ? " notebook-library" : "") +
+        (menuView === "library" ? " notebook-library" : "") +
         (gameColor ? " has-game-theme" : "")
       }
       style={gameColor ? gameThemeStyle(gameColor) : undefined}
     >
-      <aside
-        id="journal-full-navigation"
-        className={"sidebar " + (sidebarOpen ? "open" : "")}
-      >
-        <a href="/" className="brand">
-          <span className="brand-icon">gj.</span>
-          <span>Game Journal</span>
-        </a>
-        <button
-          type="button"
-          className="notebook-menu-close"
-          aria-label="Cerrar menú"
-          onClick={() => setSidebarOpen(false)}
-        >
-          <X size={20} aria-hidden="true" />
-        </button>
-        <nav aria-label="Navegación principal">
-          {nav.map(([key, label, Icon]) => (
-            <button
-              key={key}
-              onClick={() => switchView(key)}
-              className={
-                (key === "library" && ["library", "journal"].includes(view)) ||
-                (key === "wishlist" && view === "upcoming") ||
-                view === key
-                  ? "active"
-                  : ""
-              }
-              aria-current={
-                (key === "library" && ["library", "journal"].includes(view)) ||
-                (key === "wishlist" && view === "upcoming") ||
-                view === key
-                  ? "page"
-                  : undefined
-              }
-            >
-              <Icon size={18} />
-              {label}
-              {key === "wishlist" && (
-                <span className="nav-count" title="Juegos en descuento">
-                  {
-                    records.filter(
-                      (record) =>
-                        record.status === "wishlist" &&
-                        !!record.gameId &&
-                        hasActiveDiscount(
-                          offers.filter(
-                            (offer) => offer.game_id === record.gameId,
-                          ),
-                        ),
-                    ).length
-                  }
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <p>{member?.display_name ?? "Game Journal"}</p>
-          <button
-            className="text-button"
-            onClick={async () => {
-              await signOut();
-            }}
-          >
-            <LogOut size={15} />
-            Cerrar sesión
-          </button>
-        </div>
-      </aside>
-      {sidebarOpen && (
-        <button
-          type="button"
-          className="notebook-menu-scrim"
-          aria-label="Cerrar menú"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-      <nav className="notebook-bottom-nav" aria-label="Navegación móvil">
-        <button
-          type="button"
-          aria-current={
-            ["library", "journal"].includes(view) ? "page" : undefined
-          }
-          onClick={() => switchView("library")}
-        >
-          <Library size={20} aria-hidden="true" />
-          <span>Biblioteca</span>
-        </button>
-        <button
-          type="button"
-          aria-current={["wishlist", "upcoming"].includes(view) ? "page" : undefined}
-          onClick={() => switchView("wishlist")}
-        >
-          <Heart size={20} aria-hidden="true" />
-          <span>Deseos</span>
-        </button>
-        <button
-          type="button"
-          aria-current={view === "friends" ? "page" : undefined}
-          onClick={() => switchView("friends")}
-        >
-          <Users size={20} aria-hidden="true" />
-          <span>Amigos</span>
-        </button>
-        <button
-          type="button"
-          aria-expanded={sidebarOpen}
-          aria-controls="journal-full-navigation"
-          aria-current={
-            ["library", "journal", "wishlist", "upcoming", "friends"].includes(view)
-              ? undefined
-              : "page"
-          }
-          onClick={() => setSidebarOpen((open) => !open)}
-        >
-          <Menu size={20} aria-hidden="true" />
-          <span>Más</span>
-        </button>
-      </nav>
+      <JournalNavigation
+        view={view}
+        memberName={member?.display_name ?? "Game Journal"}
+        discountedWishes={discountedWishes}
+        open={sidebarOpen}
+        onOpenChange={setSidebarOpen}
+        onNavigate={switchView}
+        onSignOut={() => void signOut()}
+      />
       {(view === "journal" || view === "statistics" || (view === "library" && !seriesActive)) && (
         <CoverGlow cover={glowCover} className="page-glow" />
       )}
       <main className="main">
-        <header className="topbar">
-          <button
-            className="icon-button mobile-only"
-            aria-label="Abrir menú"
-            aria-expanded={sidebarOpen}
-            aria-controls="journal-full-navigation"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-          >
-            <Menu size={21} />
-          </button>
-          {gameTheme && !topbarSearch && (
-            <div className="now-playing">
-              <button type="button" className="now-playing-open" onClick={openNowPlaying}>
-                <span aria-hidden="true"><GameThemeArtwork entry={gameTheme.entry} /></span>
-                <span className="now-playing-copy">
-                  <span>Jugando ahora</span>
-                  <strong>{gameTheme.entry.title}</strong>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="now-playing-settings"
-                aria-label="Personalizar Jugando ahora"
-                aria-haspopup="dialog"
-                title="Personalizar Jugando ahora"
-                onClick={(event) => openGameTheme(gameTheme.entry, event.currentTarget)}
-              >
-                <SlidersHorizontal size={17} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-          <GlobalSearch
-            records={records}
-            offers={offers}
-            state={resourceStates.records}
-            online={online}
-            blocked={dialogsBlocked}
-            dirty={inlineEditing.dirty}
-            saveError={inlineEditing.error}
-            canOpen={canLeave}
-            currentGame={gameColor ? { showing: !topbarSearch, onToggle: toggleTopbarSearch } : undefined}
-            onRetry={() => void refreshRecords()}
-            onAdd={addEntryTitled}
-            onChoose={async (entry, decision) => {
-              if (!entry.id || !getRecord(entry.id)) {
-                setNotice("La partida ya no está disponible.");
-                return false;
-              }
-              if (inlineEditing.dirty) {
-                if (decision === "save") {
-                  if (!(await inlineEditing.save())) return false;
-                } else if (decision === "discard") inlineEditing.cancel();
-                else return false;
-              } else inlineEditing.cancel();
-              const current = getRecord(entry.id);
-              if (!current) {
-                setNotice("La partida ya no está disponible.");
-                return false;
-              }
-              if (!revealInList(current)) return false;
-              setSidebarOpen(false);
-              return true;
-            }}
-          />
-          <span className="topbar-right">
+        <JournalTopbar
+          menuButton={
+            <MenuButton
+              open={sidebarOpen}
+              onToggle={() => setSidebarOpen(!sidebarOpen)}
+            />
+          }
+          currentGame={gameTheme?.entry}
+          hasCurrentGame={!!gameColor}
+          onOpenCurrentGame={openNowPlaying}
+          onPersonalizeCurrentGame={(trigger) => {
+            if (gameTheme) openGameTheme(gameTheme.entry, trigger);
+          }}
+          search={{
+            records,
+            offers,
+            state: resourceStates.records,
+            online,
+            blocked: dialogsBlocked,
+            dirty: inlineEditing.dirty,
+            saveError: inlineEditing.error,
+            canOpen: canLeave,
+            onRetry: () => void refreshRecords(),
+            onAdd: addEntryTitled,
+            onChoose: showSearchResult,
+          }}
+          notebook={
             <Notebook
               records={records}
               searchDisabled={!online || dialogsBlocked}
@@ -857,29 +655,21 @@ export function JournalApp({
               onAddFromStore={addEntryFromStore}
               onSaveReminder={saveNotebookReminder}
             />
-            <button
-              className="notification-count"
-              aria-label="Ver notificaciones"
-              onClick={() => journalLocation.setNotificationOpen(true)}
-            >
-              <Bell size={16} />
-              {unreadCount ?? "?"}
-            </button>
-            <span className="avatar">
-              {(member?.display_name ?? "G").slice(0, 1).toUpperCase()}
-            </span>
-          </span>
-        </header>
+          }
+          unreadCount={unreadCount}
+          onOpenNotifications={() => journalLocation.setNotificationOpen(true)}
+          memberName={member?.display_name}
+        />
         <div
           className={
             "content" +
-            (["library", "journal", "wishlist", "upcoming"].includes(view)
+            (menuView === "library" || menuView === "wishlist"
               ? " collection-content"
               : "") +
             (detailEntry ? " has-game-page" : "")
           }
         >
-          {["library", "journal"].includes(view) && (
+          {menuView === "library" && (
             <LibrarySectionNav
               current={view === "journal" ? "history" : librarySection}
               onNavigate={(section) => {
@@ -888,7 +678,7 @@ export function JournalApp({
               }}
             />
           )}
-          {["wishlist", "upcoming"].includes(view) && (
+          {menuView === "wishlist" && (
             <WishSectionNav
               current={view === "upcoming" ? "upcoming" : "wishlist"}
               onNavigate={switchView}
@@ -1162,7 +952,7 @@ export function JournalApp({
                           online,
                           inlineBlocked: inlineEditing.dirty || inlineEditing.saving,
                           backRequestRef: detailBackRequest,
-                          onClose: closeLibraryDetail,
+                          onClose: gamePage.close,
                           onSave: async (entry, targets) => {
                             await saveEntry(entry, false, targets);
                           },
@@ -1178,8 +968,7 @@ export function JournalApp({
                                 expected: current.updated_at,
                               });
                               // Close it first, so it does not look like the game went missing.
-                              returnToList.current = true;
-                              flushSync(() => setDetailEntryId(""));
+                              flushSync(gamePage.backToList);
                               removeRecord(current.id!);
                             });
                             if (removed) {
@@ -1190,7 +979,6 @@ export function JournalApp({
                                 expires: Date.now() + 10000,
                               });
                               setEditingEntry(null);
-                              setDetailEntryId("");
                             }
                             return removed;
                           },
@@ -1231,7 +1019,7 @@ export function JournalApp({
                   )}
                 </>
               )}
-              {["library", "journal"].includes(view) && (
+              {menuView === "library" && (
                 <JournalCollectionSummary
                   summary={summary}
                   view={view}

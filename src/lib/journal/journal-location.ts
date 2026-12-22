@@ -18,6 +18,12 @@ export const journalViews = [
   "suggestions",
 ] as const;
 export type JournalView = (typeof journalViews)[number];
+/** The menu entry of a view: Histórico is in Biblioteca, Próximos in Lista de deseos. */
+export function menuViewOf(view: JournalView): JournalView {
+  if (view === "journal") return "library";
+  if (view === "upcoming") return "wishlist";
+  return view;
+}
 export type DiscountFilter = "" | "discounted" | "not-discounted";
 export type ReviewFilter = "" | "with" | "without";
 export type WishlistAccessFilter = "" | "owned" | "not-owned" | "family";

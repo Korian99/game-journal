@@ -84,3 +84,16 @@ it("does not highlight missing prices, stale failed quotes, or unavailable offer
   }
   expect(display.hasActiveDiscount([])).toBe(false);
 });
+it("lists each discounted game once, whatever its other stores charge", () => {
+  const offer = (game_id: string, discount: number) =>
+    ({ game_id, price: 10, discount, status: "available", error: null }) as Offer;
+  expect([
+    ...display.discountedGameIds([
+      offer("both-stores", 50),
+      offer("both-stores", 20),
+      offer("one-store", 0),
+      offer("one-store", 30),
+      offer("full-price", 0),
+    ]),
+  ]).toEqual(["both-stores", "one-store"]);
+});
