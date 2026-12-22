@@ -110,8 +110,23 @@ test("keeps only the failed games after a partial save", async ({ page }) => {
   expect(saves).toEqual([{ title: "Hollow Knight", hours: 48.2 }]);
 });
 
-test("hides the Steam panel from other members", async ({ page }) => {
+test("hides the administrator's panels from other members", async ({ page }) => {
   await setup(page, { role: "member" });
   await expect(page.getByRole("heading", { name: "Datos", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Horas de Steam" })).toHaveCount(0);
+  // The Drive copy and the Sheets import run on the administrator's Google app.
+  await expect(page.getByRole("button", { name: "Importar desde Google Sheets" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Exportar Excel" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Copia en Google Drive" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Respaldos automáticos" })).toBeVisible();
+  await page.goto("./");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("#settings-backup-title")).toHaveCount(0);
+  await expect(page.getByText("copia externa")).toHaveCount(0);
+});
+
+test("shows the Drive copy and the Sheets import to the administrator", async ({ page }) => {
+  await setup(page);
+  await expect(page.getByRole("button", { name: "Importar desde Google Sheets" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Copia en Google Drive" })).toBeVisible();
 });

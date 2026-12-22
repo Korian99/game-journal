@@ -1004,7 +1004,8 @@ export function JournalApp({
           {online && view !== "settings" && (
             <>
               <BackupStatus details={false} />
-              <DriveBackupPanel details={false} />
+              {/* The Drive copy runs through the administrator's Google app. */}
+              {member?.role === "admin" && <DriveBackupPanel details={false} />}
             </>
           )}
           <div className="series-page-panel" hidden={!seriesActive}>
@@ -1094,6 +1095,8 @@ export function JournalApp({
                 },
               }}
               importExport={{
+                // The Sheets import reads the administrator's own spreadsheet layout.
+                canImport: member?.role === "admin",
                 importDisabled: busy || !online,
                 onImport: importSheet,
               }}

@@ -33,7 +33,7 @@ test("a successful backup retry clears the previous action error", async ({
     return route.fulfill({
       json:
         url.pathname === "/api/records"
-          ? { records: [], member: { display_name: "Fixture", role: "member" } }
+          ? { records: [], member: { display_name: "Fixture", role: "admin" } }
           : url.pathname === "/api/sharing"
             ? { shared: [], members: [], grants: [] }
             : url.pathname === "/api/notifications"

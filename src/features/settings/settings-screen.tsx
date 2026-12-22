@@ -81,7 +81,7 @@ export function SettingsScreen({
           </div>
           <div className="settings-grid">
             <BackupStatus details />
-            <DriveBackupPanel details />
+            {isAdmin && <DriveBackupPanel details />}
           </div>
         </section>
       )}

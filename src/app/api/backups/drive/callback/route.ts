@@ -1,4 +1,4 @@
-import { authorized } from "@/lib/auth";
+import { adminAuthorized } from "@/lib/auth";
 import { driveAdmin, okSchema } from "@/lib/backups/server";
 import {
   googleOAuthClient,
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin,
   );
   try {
-    const { db, user } = await authorized(),
+    const { db, user } = await adminAuthorized(),
       params = new URL(request.url).searchParams;
     const input = z
       .object({
