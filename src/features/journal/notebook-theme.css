@@ -23,7 +23,7 @@ body:has(.notebook-app) .modal-content {
   --line: var(--journal-palette-light-line, #cfbb97);
   --row-line: color-mix(in srgb, var(--line) 65%, var(--muted));
   --text: var(--journal-palette-light-text, #35281c);
-  --muted: var(--journal-palette-light-muted, #6e5b46);
+  --muted: var(--journal-palette-light-muted, #6a5742);
   --accent: var(--journal-palette-light-accent, #9a5518);
   --ink: var(--journal-palette-light-ink, #faf3e5);
   --error: #a42e24;
