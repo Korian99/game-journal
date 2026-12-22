@@ -137,77 +137,137 @@ function actionLabel(item: FeedItem) {
   return item.kind === "finished" && item.status === "abandoned" ? "lo dejó" : actions[item.kind];
 }
 
-function FeedPost({ item, now }: { item: FeedItem; now: Date }) {
-  const status = statusLabel(item.status);
+/** One person's activity on one game in one day, shown as a single card. */
+export type FeedGroup = {
+  key: string;
+  friendId: string;
+  friend: string;
+  mine: boolean;
+  title: string;
+  cover: string | null;
+  at: string;
+  items: FeedItem[];
+};
+
+function dayKey(at: string) {
+  const date = new Date(at);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+/** Groups posts (newest first) by person, game and local day. The feed has no
+ * game id, so the game is its title, which is unique within one journal. */
+export function groupFeed(items: FeedItem[]): FeedGroup[] {
+  const groups = new Map<string, FeedGroup>();
+  for (const item of items) {
+    const key = [item.friendId, item.title, dayKey(item.at)].join("|");
+    const group = groups.get(key);
+    if (group) group.items.push(item);
+    else
+      groups.set(key, {
+        key,
+        friendId: item.friendId,
+        friend: item.friend,
+        mine: item.mine,
+        title: item.title,
+        cover: item.cover,
+        at: item.at,
+        items: [item],
+      });
+  }
+  return [...groups.values()];
+}
+
+const kindOrder: FeedItem["kind"][] = ["started", "finished", "review", "session", "edit"];
+
+function joinActions(labels: string[]) {
+  return labels.length < 2 ? (labels[0] ?? "") : labels.slice(0, -1).join(", ") + " y " + labels.at(-1);
+}
+
+function Score({ rating }: { rating: number }) {
   return (
-    <li className={"friend-post friend-post-" + item.kind + (item.mine ? " friend-post-mine" : "")}>
-      <Cover url={item.cover} title={item.title} />
+    <span aria-label={`Puntuación: ${rating}/100`}>
+      <b>{rating}</b>
+      <small>/100</small>
+    </span>
+  );
+}
+
+function FeedPost({ group, now }: { group: FeedGroup; now: Date }) {
+  const items = [...group.items].sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind));
+  const of = <K extends FeedItem["kind"]>(kind: K) =>
+    items.filter((item): item is Extract<FeedItem, { kind: K }> => item.kind === kind);
+  const [started] = of("started");
+  const [finished] = of("finished");
+  const [review] = of("review");
+  const sessions = of("session");
+  const edited = [...new Set(of("edit").flatMap((item) => editedFields(item.fields)))];
+  const status = statusLabel(items[0].status);
+  const rating = review?.rating ?? (finished?.kind === "finished" ? finished.rating : null);
+  const device = finished?.device ?? started?.device ?? null;
+  const labels = [...new Set(items.map(actionLabel))];
+  const kinds = [...new Set(items.map((item) => item.kind))];
+  return (
+    <li
+      className={
+        "friend-post " + kinds.map((kind) => "friend-post-" + kind).join(" ") + (group.mine ? " friend-post-mine" : "")
+      }
+    >
+      <Cover url={group.cover} title={group.title} />
       <div className="friend-post-body">
         <p className="friend-post-meta">
-          <Avatar id={item.friendId} name={item.friend} />
-          <b>{item.friend}</b>
-          {item.mine && <span className="friend-post-you">(vos)</span>}
-          <span>{actionLabel(item)}</span>
+          <Avatar id={group.friendId} name={group.friend} />
+          <b>{group.friend}</b>
+          {group.mine && <span className="friend-post-you">(vos)</span>}
+          <span>{joinActions(labels)}</span>
           <span aria-hidden="true">·</span>
-          <time dateTime={item.at}>{feedTimeLabel(item.at, now)}</time>
+          <time dateTime={group.at}>{feedTimeLabel(group.at, now)}</time>
         </p>
-        <h3>{item.title}</h3>
-        {item.kind === "review" ? (
-          <>
+        <h3>{group.title}</h3>
+        {(rating != null || started || finished || review) && (
+          <p className="friend-post-score">
+            {rating != null && <Score rating={rating} />}
+            {finished ? (
+              <span className="friend-chip">
+                {finished.status === "abandoned" ? "✕" : "✓"} {status ?? "Terminado"}
+              </span>
+            ) : started ? (
+              <span className="friend-chip">▶ {status ?? "Jugando"}</span>
+            ) : (
+              status && <span className="friend-chip">{status}</span>
+            )}
+            {device && <span className="friend-chip">{device}</span>}
+          </p>
+        )}
+        {review?.reason && (
+          <section className="friend-post-text">
+            <h4>Por qué</h4>
+            <p>{review.reason}</p>
+          </section>
+        )}
+        {review?.comments && (
+          <section className="friend-post-text">
+            <h4>Comentarios adicionales</h4>
+            <p>{review.comments}</p>
+          </section>
+        )}
+        {sessions.map((session) => (
+          <div key={session.id} className="friend-post-session">
             <p className="friend-post-score">
-              {item.rating != null && (
-                <span aria-label={`Puntuación: ${item.rating}/100`}>
-                  <b>{item.rating}</b>
-                  <small>/100</small>
-                </span>
-              )}
-              {status && <span className="friend-chip">{status}</span>}
+              <span className="friend-chip">{sessionDay(session.playedOn)}</span>
+              {session.hours != null && <span className="friend-chip">{hoursLabel(session.hours)}</span>}
             </p>
-            {item.reason && (
-              <section className="friend-post-text">
-                <h4>Por qué</h4>
-                <p>{item.reason}</p>
-              </section>
-            )}
-            {item.comments && (
-              <section className="friend-post-text">
-                <h4>Comentarios adicionales</h4>
-                <p>{item.comments}</p>
-              </section>
-            )}
-          </>
-        ) : item.kind === "edit" ? (
+            <p className="friend-post-note">{session.note}</p>
+          </div>
+        ))}
+        {edited.length > 0 && (
           <p className="friend-post-score" aria-label="Datos modificados">
-            {editedFields(item.fields).map((label) => (
+            {(started || finished || review || sessions.length > 0) && <small className="friend-post-edited">Modificó</small>}
+            {edited.map((label) => (
               <span key={label} className="friend-chip">
                 {label}
               </span>
             ))}
           </p>
-        ) : item.kind === "finished" ? (
-          <p className="friend-post-score">
-            {item.rating != null && (
-              <span aria-label={`Puntuación: ${item.rating}/100`}>
-                <b>{item.rating}</b>
-                <small>/100</small>
-              </span>
-            )}
-            <span className="friend-chip">{item.status === "abandoned" ? "✕" : "✓"} {status ?? "Terminado"}</span>
-            {item.device && <span className="friend-chip">{item.device}</span>}
-          </p>
-        ) : item.kind === "started" ? (
-          <p className="friend-post-score">
-            <span className="friend-chip">▶ {status ?? "Jugando"}</span>
-            {item.device && <span className="friend-chip">{item.device}</span>}
-          </p>
-        ) : (
-          <>
-            <p className="friend-post-score">
-              <span className="friend-chip">{sessionDay(item.playedOn)}</span>
-              {item.hours != null && <span className="friend-chip">{hoursLabel(item.hours)}</span>}
-            </p>
-            <p className="friend-post-note">{item.note}</p>
-          </>
         )}
       </div>
     </li>
@@ -291,14 +351,14 @@ export function FriendsView({
     [filter, items],
   );
   const days = useMemo(() => {
-    const groups: { label: string; items: FeedItem[] }[] = [];
-    for (const item of shown) {
-      const label = feedDayLabel(item.at, now);
-      const group = groups.at(-1);
-      if (group?.label === label) group.items.push(item);
-      else groups.push({ label, items: [item] });
+    const days: { label: string; groups: FeedGroup[] }[] = [];
+    for (const group of groupFeed(shown)) {
+      const label = feedDayLabel(group.at, now);
+      const day = days.at(-1);
+      if (day?.label === label) day.groups.push(group);
+      else days.push({ label, groups: [group] });
     }
-    return groups;
+    return days;
   }, [now, shown]);
 
   return (
@@ -338,8 +398,8 @@ export function FriendsView({
           <section key={day.label} aria-label={day.label}>
             <h2 className="friends-day">{day.label}</h2>
             <ul className="friend-posts">
-              {day.items.map((item) => (
-                <FeedPost key={item.kind + item.id} item={item} now={now} />
+              {day.groups.map((group) => (
+                <FeedPost key={group.key} group={group} now={now} />
               ))}
             </ul>
           </section>
