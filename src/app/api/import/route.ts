@@ -1,11 +1,11 @@
 import { databaseError } from "@/lib/api-errors";
-import { authorized, apiError } from "@/lib/auth";
+import { adminAuthorized, apiError } from "@/lib/auth";
 import { parseWorkbook, makeImportPlan } from "@/lib/domain";
 import { bodyJson } from "@/lib/validation";
 import { z } from "zod";
 export async function POST(request: Request) {
   try {
-    const { db, user } = await authorized();
+    const { db, user } = await adminAuthorized();
     const body = await bodyJson(request);
     if (body.action === "apply") {
       const input = z

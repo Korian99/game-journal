@@ -29,4 +29,11 @@ export async function authorized() {
   if (!member) throw Error("FORBIDDEN");
   return { db, user, member: memberSchema.parse(member) };
 }
+
+/** Like authorized(), but only for the administrator: features tied to their own accounts. */
+export async function adminAuthorized() {
+  const session = await authorized();
+  if (session.member.role !== "admin") throw new Error("FORBIDDEN");
+  return session;
+}
 export { errorResponse as apiError } from "./api-errors";

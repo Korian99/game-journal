@@ -1,20 +1,27 @@
 import { Download } from "lucide-react";
 
 export function ImportExportPanel({
+  canImport,
   importDisabled,
   onImport,
 }: {
+  /** Only the administrator imports from Google Sheets. */
+  canImport: boolean;
   importDisabled: boolean;
   onImport: () => void;
 }) {
   return (
     <article className="panel">
       <h2>Datos</h2>
-      <p>Revisá los cambios antes de importar.</p>
-      <button className="primary" disabled={importDisabled} onClick={onImport}>
-        <Download size={16} />
-        Importar desde Google Sheets
-      </button>
+      {canImport && (
+        <>
+          <p>Revisá los cambios antes de importar.</p>
+          <button className="primary" disabled={importDisabled} onClick={onImport}>
+            <Download size={16} />
+            Importar desde Google Sheets
+          </button>
+        </>
+      )}
       <div className="button-row">
         <a className="secondary" href="/api/export?format=xlsx">
           Exportar Excel

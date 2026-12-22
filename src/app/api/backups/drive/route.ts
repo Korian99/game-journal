@@ -1,4 +1,4 @@
-import { authorized, apiError } from "@/lib/auth";
+import { adminAuthorized, apiError } from "@/lib/auth";
 import { bodyJson } from "@/lib/validation";
 import { HttpError, databaseError } from "@/lib/api-errors";
 import { z } from "zod";
@@ -19,7 +19,7 @@ export const maxDuration = 60;
 const headers = { "Cache-Control": "private, no-store" };
 export async function GET(request: Request) {
   try {
-    const { db, user } = await authorized();
+    const { db, user } = await adminAuthorized();
     if (!driveBackupConfigured())
       return Response.json(
         {
@@ -100,7 +100,7 @@ export async function GET(request: Request) {
 }
 export async function POST(request: Request) {
   try {
-    const { user } = await authorized();
+    const { user } = await adminAuthorized();
     if (!driveBackupConfigured())
       throw new HttpError(
         "CONFIGURATION",
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
 }
 export async function DELETE() {
   try {
-    const { user } = await authorized();
+    const { user } = await adminAuthorized();
     const credentials = await driveAdmin(
       "credentials",
       user.id,
