@@ -136,8 +136,11 @@ const olderPage = [
   },
 ];
 
+const cursor = "2026-12-02T15:00:00.123456+00:00|review|20000000-0000-4000-8000-000000000002";
+
 async function mockApp(page: Page) {
   const state = {
+    firstPage: firstPage as object[],
     friends: [
       { id: nan, name: "Nan", show_reviews: true, show_sessions: true, show_details: true },
       { id: nico, name: "Nico", show_reviews: true, show_sessions: true, show_details: true },
@@ -156,10 +159,11 @@ async function mockApp(page: Page) {
     const body = request.postData() ? request.postDataJSON() : null;
     if (url.pathname === "/api/friends/feed") {
       const before = url.searchParams.get("before");
+      if (before) expect(before).toBe(cursor);
       return route.fulfill({
         json: before
           ? { items: olderPage, nextBefore: null }
-          : { items: firstPage, nextBefore: firstPage.at(-1)!.at },
+          : { items: state.firstPage, nextBefore: cursor },
       });
     }
     if (url.pathname === "/api/friends") {
@@ -256,6 +260,28 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await expect(page.getByRole("button", { name: "Ver más" })).toHaveCount(0);
   });
 }
+
+test("an empty filter says where to look for older posts", async ({ page }) => {
+  const state = await mockApp(page);
+  state.firstPage = firstPage.filter((item) => item.kind !== "finished" && item.kind !== "session");
+  await page.goto("./?tab=friends");
+  const finished = page.getByRole("button", { name: "Terminados", exact: true });
+  await expect(page.locator(".friend-post").first()).toBeVisible();
+  await finished.click();
+  await expect(page.getByRole("heading", { name: "No hay juegos terminados" })).toBeVisible();
+  await expect(page.getByText("Tocá Ver más para buscar en las anteriores.")).toBeVisible();
+  await expect(page.getByText("Todavía no hay novedades")).toHaveCount(0);
+  await page.screenshot({ path: join(tmpdir(), "amigos-empty-filter.png"), animations: "disabled" });
+  await page.getByRole("button", { name: "Ver más" }).click();
+  await expect(page.locator(".friend-post")).toHaveCount(1);
+
+  // With nothing at all, every filter says so.
+  state.firstPage = [];
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Todavía no hay novedades" })).toBeVisible();
+  await finished.click();
+  await expect(page.getByRole("heading", { name: "Todavía no hay novedades" })).toBeVisible();
+});
 
 test("Amigos fits a phone screen with many friends and long names", async ({ page }) => {
   const state = await mockApp(page);

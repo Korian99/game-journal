@@ -127,7 +127,30 @@ describe("/api/friends/feed", () => {
       { ...review, cover: null, mine: false },
       { ...played, mine: false },
     ]);
-    expect(body.nextBefore).toBe(played.at);
+    expect(body.nextBefore).toBe(`${played.at}|session|${session}`);
+  });
+
+  it("continues after the exact post, also one this version does not know", async () => {
+    const unknown = { ...played, kind: "future", id: entry };
+    rpc.mockResolvedValue({ data: [review, unknown], error: null });
+    const { items, nextBefore } = await (await FEED(request("GET", undefined, "?limit=2"))).json();
+    expect(items).toHaveLength(1);
+    expect(nextBefore).toBe(`${unknown.at}|future|${entry}`);
+
+    const response = await FEED(request("GET", undefined, "?limit=2&before=" + encodeURIComponent(nextBefore)));
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenLastCalledWith("read_friend_feed", {
+      before: unknown.at,
+      max_items: 2,
+      before_kind: "future",
+      before_id: entry,
+    });
+  });
+
+  it("rejects a broken cursor before reading", async () => {
+    for (const before of ["yesterday", played.at + "|session", played.at + "|session|x", played.at + "||" + session, "|session|" + session])
+      expect((await FEED(request("GET", undefined, "?before=" + encodeURIComponent(before)))).status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("reads started-playing posts and marks your own", async () => {

@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { authorized, apiError } from "@/lib/auth";
 import { databaseError } from "@/lib/api-errors";
-import { feedItemSchema, feedQuerySchema } from "@/features/friends/friends";
+import { feedCursor, feedItemSchema, feedQuerySchema } from "@/features/friends/friends";
 
 export const dynamic = "force-dynamic";
 
-/** Friends' reviews and play sessions, newest first. Pass `before` to page back. */
+/** Friends' reviews and play sessions, newest first. Pass `nextBefore` as `before` to page back. */
 export async function GET(request: Request) {
   try {
     const { db } = await authorized();
@@ -15,8 +15,12 @@ export async function GET(request: Request) {
       limit: params.get("limit") ?? undefined,
     });
     const { data, error } = await db.rpc("read_friend_feed", {
-      before: query.before ?? null,
+      before: query.before?.at ?? null,
       max_items: query.limit,
+      ...(query.before?.kind && {
+        before_kind: query.before.kind,
+        before_id: query.before.id,
+      }),
     });
     if (error) databaseError(error);
     const rows = z.array(z.unknown()).catch([]).parse(data);
@@ -27,7 +31,7 @@ export async function GET(request: Request) {
     return Response.json(
       {
         items,
-        nextBefore: rows.length >= query.limit ? (items.at(-1)?.at ?? null) : null,
+        nextBefore: rows.length >= query.limit ? feedCursor(rows) : null,
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );
