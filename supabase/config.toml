@@ -1,3 +1,7 @@
+# Merging to main deploys the functions declared here and applies pending
+# migrations. The [auth] settings below are only for local use. Do not add a
+# [remotes.*] block with the production project ID: it would sync them to
+# production and could replace the settings made in the dashboard.
 project_id = "game-journal"
 [auth]
 enable_signup = false
