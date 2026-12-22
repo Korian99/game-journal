@@ -16,6 +16,8 @@ La integración de GitHub de Supabase (Project Settings → Integrations, opció
 
 Se conserva la versión del nombre del archivo, así que no hace falta renombrarlo después. En cada merge también se publican las Edge Functions declaradas en `supabase/config.toml`. El resto de ese archivo, incluida la sección `[auth]`, no se aplica a producción; SMTP, plantillas de correo y URLs se siguen configurando en el panel. No agregar un bloque `[remotes.*]` con el ID de este proyecto: activa la sincronización de esa configuración y puede reemplazar los ajustes del panel.
 
+Vercel publica la app en el mismo merge. Para que no salga antes que su migración, configurar en Vercel → Settings → Build and Deployment → Deployment Checks el check de GitHub que informa Supabase sobre `main`. Si la migración falla, queda publicada la versión anterior. Si el check no llega nunca, revisar el estado en Supabase y recién entonces usar **Force Promote** en Vercel. El check aparece para elegir después del primer merge con la integración activa.
+
 Reglas para cada migración:
 
 - No aplicarla por otra vía (editor SQL, conector o API de Supabase). Quedaría registrada con otra versión y bloquearía las siguientes con "Remote migration versions not found in local migrations directory".
