@@ -1,5 +1,6 @@
 
-export type Delivery = {event_id:string;subscription_id:string;lease_token:string;subscription:any;title:string;body:string;url:string};
+export type PushSubscription = {endpoint:string;keys:{p256dh:string;auth:string}};
+export type Delivery = {event_id:string;subscription_id:string;lease_token:string;subscription:PushSubscription;title:string;body:string;url:string};
 export function allowedPushEndpoint(value:string):boolean {
  try {
   const url=new URL(value);
@@ -8,7 +9,7 @@ export function allowedPushEndpoint(value:string):boolean {
  } catch {return false;}
 }
 export async function deliverPush(delivery:Delivery, io:{
- send:(subscription:any,payload:string)=>Promise<unknown>;
+ send:(subscription:PushSubscription,payload:string)=>Promise<unknown>;
  finish:(delivery:Delivery,result:"sent"|"retry"|"expired")=>Promise<void>
 }):Promise<"sent"|"retry"|"expired"> {
  let result:"sent"|"retry"|"expired"="expired";

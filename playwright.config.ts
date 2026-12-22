@@ -10,6 +10,8 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:3000",
     headless: true,
+    // GitHub's machines come with Chrome, so nothing has to be installed there.
+    channel: process.env.CI ? "chrome" : undefined,
     launchOptions: proxy
       ? {
           proxy: {
@@ -26,9 +28,10 @@ export default defineConfig({
       : {},
   },
   webServer: {
-    command: "npm run dev",
+    // GitHub has just built the app, so it tests that build.
+    command: process.env.CI ? "npm run start" : "npm run dev",
     url: "http://127.0.0.1:3000/login",
-    reuseExistingServer: true,
+    reuseExistingServer: !process.env.CI,
     timeout: 90000,
   },
 });

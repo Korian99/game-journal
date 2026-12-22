@@ -47,12 +47,22 @@ jobs:
       - name: Typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
+      # Vercel's build doesn't include supabase/functions, so nothing else checks them.
+      - name: Typecheck Supabase functions
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check:functions
       - name: Unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
       - name: Build
+        id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
+      # Opens the app that was just built: login, invitations, password, and
+      # that nothing private answers without an account.
+      - name: Login tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run test:e2e
 
   changes:
     name: Pick checks

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 import {
   storePreviewSchema,
@@ -143,9 +143,6 @@ export function StoreSearch({
 
   const searchRef = useRef(search);
   searchRef.current = search;
-  const selectRef = useRef<(result: StoreSearchResult) => Promise<void>>(
-    async () => {},
-  );
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -200,10 +197,12 @@ export function StoreSearch({
     }
   }
 
-  selectRef.current = select;
+  const loadInitialResult = useEffectEvent(() => {
+    if (initialResult && online) void select(initialResult);
+  });
   useEffect(() => {
-    if (initialResult && online) void selectRef.current(initialResult);
     // Only once, for the page chosen before the form opened.
+    loadInitialResult();
   }, []);
 
   return (

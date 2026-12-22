@@ -286,7 +286,7 @@ export function JournalApp({
       setEditingStorePage(storePage);
       setEditingEntry(entry);
     },
-    [],
+    [setDetailDraftDirty, setDetailEntryId],
   );
   function addEntry() {
     openEntry({ ...emptyRecord, status: "wishlist" });
@@ -385,7 +385,7 @@ export function JournalApp({
       returnToList.current = true;
       setNotice("La partida ya no está disponible.");
     }
-  }, [detailEntryId, detailEntry, loading, resourceStates.records.checkedAt, resourceStates.records.error, setDetailEntryId, setNotice]);
+  }, [detailEntryId, detailEntry, loading, resourceStates.records.checkedAt, resourceStates.records.error, setDetailDraftDirty, setDetailEntryId, setNotice]);
   detailNavigationGuard.current = () => {
     if (detailEntryId && (detailDraftDirtyNow.current || inlineEditing.dirty || inlineEditing.saving || savingEntry)) {
       setNotice("Guardá o cancelá la edición antes de salir de la ficha.");

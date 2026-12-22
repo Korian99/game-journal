@@ -1,7 +1,33 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
-const image = "public.ecr.aws/supabase/postgres:17.11.0.004";
+// The same image in two registries. Both limit how much each address can
+// download without an account, and GitHub's machines share their addresses, so
+// one registry can refuse while the other still answers.
+const images = [
+  "public.ecr.aws/supabase/postgres:17.11.0.004",
+  "docker.io/supabase/postgres:17.11.0.004",
+];
+function availableImage(docker) {
+  const downloaded = images.find((image) => {
+    try {
+      docker("image", "inspect", image);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  if (downloaded) return downloaded;
+  const failures = [];
+  for (const image of images)
+    try {
+      docker("pull", "--quiet", image);
+      return image;
+    } catch (error) {
+      failures.push(error.stderr?.trim() || error.message);
+    }
+  throw Error("The Postgres image could not be downloaded:\n" + failures.join("\n"));
+}
 export async function disposableDatabase(run) {
   const identity = "gj-qa-" + randomUUID().slice(0, 12),
     container = identity + "-db",
@@ -13,6 +39,7 @@ export async function disposableDatabase(run) {
       stdio: ["pipe", "pipe", "pipe"],
       timeout: 120000,
     });
+  const image = availableImage(docker);
   let networkCreated = false,
     containerCreated = false;
   try {

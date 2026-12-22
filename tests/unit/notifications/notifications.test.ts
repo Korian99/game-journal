@@ -51,7 +51,7 @@ it("expires invalid subscriptions and retries temporary failures without claimin
   expect(finish).toHaveBeenLastCalledWith(item, "retry");
   const invalid = {
     ...item,
-    subscription: { endpoint: "https://127.0.0.1/private" },
+    subscription: { ...item.subscription, endpoint: "https://127.0.0.1/private" },
   };
   send.mockClear();
   expect(await deliverPush(invalid, { send, finish })).toBe("expired");

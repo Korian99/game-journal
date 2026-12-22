@@ -3,6 +3,7 @@ import {createClient} from "npm:@supabase/supabase-js@2.118.0";
 import webpush from "npm:web-push@3.6.7";
 import {deliverPush,type Delivery} from "./delivery.ts";
 import {releaseNotificationDue} from "./notification-release.ts";
+type Candidate=Parameters<typeof releaseNotificationDue>[0]&{id:string};
 const base=Deno.env.get("SUPABASE_URL")!;
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return Response.json({error:"Método no permitido"},{status:405});
@@ -24,7 +25,7 @@ Deno.serve(async(req:Request)=>{
   }
   const {data:candidates,error:releaseError}=await db.rpc("notification_release_candidates",{member_id:owner});
   if(releaseError)throw releaseError;
-  const due=(candidates??[]).filter((record:any)=>releaseNotificationDue(record)).map((record:any)=>record.id);
+  const due=(candidates??[]).filter((record:Candidate)=>releaseNotificationDue(record)).map((record:Candidate)=>record.id);
   let releases=0;
   for(let offset=0;offset<due.length;offset+=500){
    const {data,error}=await db.rpc("enqueue_due_releases",{game_ids:due.slice(offset,offset+500)});

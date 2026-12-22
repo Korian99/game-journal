@@ -61,22 +61,19 @@ export function RecapBuilder({
     return () => observer.disconnect();
   }, []);
 
-  const selectedPeriod: RecapPeriod =
-    periodType === "month"
-      ? {
-          type: "month",
-          year: period.year,
-          month:
-            "month" in period ? period.month : currentArgentinaPeriod().month,
-        }
-      : { type: "year", year: period.year };
+  const { year } = period;
+  const month = "month" in period ? period.month : currentArgentinaPeriod().month;
+  const selectedPeriod = useMemo<RecapPeriod>(
+    () => (periodType === "month" ? { type: "month", year, month } : { type: "year", year }),
+    [periodType, year, month],
+  );
   const summary = calculateRecap(records, { period: selectedPeriod });
   const yearRecap = useMemo(
     () =>
       selectedPeriod.type === "year"
         ? calculateYearRecap(records, selectedPeriod.year)
         : undefined,
-    [records, selectedPeriod.type, selectedPeriod.year],
+    [records, selectedPeriod],
   );
   const highlights = useMemo(() => {
     const unique = new Map<string, JournalEntry>();
@@ -94,12 +91,7 @@ export function RecapBuilder({
       if (!unique.has(key)) unique.set(key, record);
     });
     return [...unique.values()];
-  }, [
-    records,
-    selectedPeriod.type,
-    selectedPeriod.year,
-    selectedPeriod.type === "month" ? selectedPeriod.month : 0,
-  ]);
+  }, [records, selectedPeriod]);
   const highlight = highlights.find(
     (record) => (record.gameId || record.id) === highlightId,
   );
@@ -163,9 +155,7 @@ export function RecapBuilder({
     };
   }, [
     recordsReady,
-    selectedPeriod.year,
-    selectedPeriod.type,
-    selectedPeriod.type === "month" ? selectedPeriod.month : 0,
+    selectedPeriod,
     theme,
     summary.finishedPlaythroughs,
     summary.uniqueGamesFinished,

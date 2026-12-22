@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 import {
   localToday,
@@ -83,9 +83,10 @@ export function usePlaySessions(entryId: string | undefined, open: boolean) {
     }
   }
 
+  const loadOnOpen = useEffectEvent(load);
   useEffect(() => {
     if (!visited) return;
-    void load();
+    void loadOnOpen();
     return () => {
       loadRun.current += 1;
     };
