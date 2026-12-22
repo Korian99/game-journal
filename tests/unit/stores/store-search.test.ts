@@ -5,6 +5,7 @@ vi.mock("@/lib/auth", async () => {
   return { authorized: auth, apiError: errorResponse };
 });
 import { GET } from "@/app/api/store-search/route";
+import { namedError } from "@/lib/api-errors";
 
 const fetchStore = vi.fn<typeof fetch>();
 beforeEach(() => {
@@ -115,7 +116,7 @@ it.each(["", "a", "x".repeat(101)])(
 );
 
 it("requires an active account before making a store request", async () => {
-  auth.mockRejectedValue(new Error("UNAUTHORIZED"));
+  auth.mockRejectedValue(namedError("UNAUTHORIZED"));
   expect((await search("portal")).status).toBe(401);
   expect(fetchStore).not.toHaveBeenCalled();
 });

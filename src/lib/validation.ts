@@ -4,6 +4,7 @@ import { normalizeConsoleLabels } from "./journal/console-labels";
 import { statusSchema } from "./journal/status-schema";
 import { parseRelease } from "./releases";
 import { coverSchema } from "./covers";
+import { HttpError } from "./api-errors";
 export const releaseSchema = z
   .string()
   .trim()
@@ -109,10 +110,15 @@ export const recordSchema = z
   });
 export async function bodyJson(request: Request) {
   const length = Number(request.headers.get("content-length") ?? 0);
-  if (length > 5_000_000) throw Error("Carga demasiado grande");
+  const tooLarge = () => new HttpError("VALIDATION", "Carga demasiado grande");
+  if (length > 5_000_000) throw tooLarge();
   const text = await request.text();
-  if (text.length > 5_000_000) throw Error("Carga demasiado grande");
-  return JSON.parse(text);
+  if (text.length > 5_000_000) throw tooLarge();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new HttpError("VALIDATION", "No se pudieron leer los datos enviados.");
+  }
 }
 
 export { recordsResponseSchema, offersSchema } from "./contracts";

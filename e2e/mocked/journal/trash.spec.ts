@@ -134,3 +134,75 @@ for (const failRefresh of [false, true]) {
     },
   );
 }
+test("undo brings the game back while an older refresh is still running", async ({
+  page,
+}) => {
+  const entry = {
+    ...emptyRecord,
+    id: "20000000-0000-4000-8000-000000000001",
+    gameId: "30000000-0000-4000-8000-000000000001",
+    title: "Slow refresh fixture",
+    status: "playing",
+    started: "2026-10-01",
+    updated_at: "2026-10-21T10:00:00Z",
+  };
+  let records = [entry];
+  let hold = false;
+  const held: (() => Promise<void>)[] = [];
+  await page.route("**/api/**", async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const method = route.request().method();
+    if (pathname === "/api/records" && method === "DELETE") {
+      records = [];
+      return route.fulfill({ json: { ok: true } });
+    }
+    if (pathname === "/api/trash" && method === "PATCH") {
+      records = [entry];
+      return route.fulfill({ json: { ok: true } });
+    }
+    if (pathname === "/api/records") {
+      // The answer is what the server had when the request arrived.
+      const json = {
+        records,
+        member: { display_name: "Fixture", role: "member" },
+      };
+      if (hold) {
+        hold = false;
+        held.push(() => route.fulfill({ json }));
+        return;
+      }
+      return route.fulfill({ json });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("./?year=2026");
+  await page
+    .getByRole("button", { name: "Ver detalles de " + entry.title, exact: true })
+    .click();
+  await page.getByRole("button", { name: "Opciones del juego" }).click();
+  await page
+    .getByRole("button", { name: "Eliminar entrada", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Confirmar eliminación", exact: true })
+    .click();
+  const undo = page.getByRole("button", { name: "Deshacer", exact: true });
+  await expect(undo).toBeEnabled();
+  // Coming back to the tab refreshes the list, which still lacks the game.
+  hold = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect.poll(() => held.length).toBe(1);
+  const restored = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/trash",
+  );
+  await undo.click();
+  await restored;
+  await held[0]();
+  await expect(page.getByText("Entrada restaurada.")).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Ver detalles de " + entry.title,
+      exact: true,
+    }),
+  ).toBeVisible();
+});

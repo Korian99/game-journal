@@ -67,6 +67,11 @@ it("updates shared game fields across replays without copying playthrough data",
     { title: "Renamed", hours: 30, rating: 80 },
   ]);
 });
+it("adds a new entry to the list once", () => {
+  const added = { ...entry, id: "new", gameId: "another", title: "New" };
+  expect(mergeSavedEntry([entry], added)).toEqual([entry, added]);
+  expect(mergeSavedEntry([entry, added], added)).toEqual([entry, added]);
+});
 
 it("undo restores a legacy release year instead of retaining the newly explicit release", () => {
   const legacy = { ...entry, year: 2024, release: undefined };

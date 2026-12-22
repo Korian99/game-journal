@@ -3,9 +3,10 @@ vi.mock("server-only", () => ({}));
 const auth = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth", async () => {
   const { errorResponse } = await import("@/lib/api-errors");
-  return { authorized: auth, apiError: errorResponse };
+  return { adminAuthorized: auth, apiError: errorResponse };
 });
 import { GET } from "@/app/api/steam-hours/route";
+import { namedError } from "@/lib/api-errors";
 
 const fetchSteam = vi.fn<typeof fetch>();
 const read = () => GET(new Request("http://fixture/api/steam-hours"));
@@ -14,7 +15,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchSteam);
   vi.stubEnv("STEAM_API_KEY", "fixture-key");
   vi.stubEnv("STEAM_PROFILE_ID", "70000000000000001");
-  auth.mockResolvedValue({ member: { role: "admin" } });
+  auth.mockResolvedValue({});
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -49,7 +50,7 @@ it("returns played games in hours and keeps the key out of the address", async (
 });
 
 it("only answers the administrator", async () => {
-  auth.mockResolvedValue({ member: { role: "member" } });
+  auth.mockRejectedValue(namedError("FORBIDDEN"));
   expect((await read()).status).toBe(403);
   expect(fetchSteam).not.toHaveBeenCalled();
 });

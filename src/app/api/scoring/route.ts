@@ -1,5 +1,5 @@
 import { authorized, apiError } from "@/lib/auth";
-import { databaseError } from "@/lib/api-errors";
+import { databaseError, trustedData } from "@/lib/api-errors";
 import { bodyJson } from "@/lib/validation";
 import { defaultScoringGuide, scoringGuideSchema } from "@/features/settings/scoring-guide";
 
@@ -14,7 +14,7 @@ export async function GET() {
       .eq("owner_id", user.id)
       .order("score_threshold", { ascending: false });
     if (error) databaseError(error);
-    const guide = scoringGuideSchema.parse({
+    const guide = trustedData(scoringGuideSchema, {
       entries: data?.length ? data : defaultScoringGuide,
     });
     return Response.json(guide, { headers });
@@ -30,7 +30,7 @@ export async function PUT(request: Request) {
       entries: input.entries,
     });
     if (error) databaseError(error);
-    return Response.json(scoringGuideSchema.parse({ entries: data }), {
+    return Response.json(trustedData(scoringGuideSchema, { entries: data }), {
       headers,
     });
   } catch (error) {

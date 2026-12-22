@@ -1,5 +1,5 @@
 import { defaultScoringGuide, scoringGuideSchema } from "@/features/settings/scoring-guide";
-import { databaseError } from "@/lib/api-errors";
+import { databaseError, trustedData } from "@/lib/api-errors";
 import { authorized, apiError } from "@/lib/auth";
 import { csvExport, excelExport, type ExportData } from "@/lib/export";
 import { formatDateTime } from "@/lib/journal/view-config";
@@ -61,7 +61,7 @@ export async function GET(request: Request) {
     if (scoring.error) databaseError(scoring.error);
     if (seriesResult.error) databaseError(seriesResult.error);
     if (notebook.error) databaseError(notebook.error);
-    const scoringGuide = scoringGuideSchema.parse({
+    const scoringGuide = trustedData(scoringGuideSchema, {
       entries: scoring.data?.length ? scoring.data : defaultScoringGuide,
     }).entries;
     const exportedAt = new Date().toISOString();
@@ -97,7 +97,7 @@ export async function GET(request: Request) {
       return new Response(csvExport(data), {
         headers: { ...headers, "Content-Type": "text/csv; charset=utf-8" },
       });
-    const series = seriesListSchema.parse(seriesResult.data);
+    const series = trustedData(seriesListSchema, seriesResult.data);
     return Response.json(
       { version: 3, ...data, series, notebook: notebook.data?.content ?? "" },
       { headers },

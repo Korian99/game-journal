@@ -1,4 +1,4 @@
-import { databaseError } from "@/lib/api-errors";
+import { databaseError, HttpError, trustedData } from "@/lib/api-errors";
 import { adminAuthorized, apiError } from "@/lib/auth";
 import { parseWorkbook, makeImportPlan } from "@/lib/domain";
 import { bodyJson } from "@/lib/validation";
@@ -40,7 +40,10 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(30000),
     });
     if (!response.ok)
-      throw Error("Google no permitió leer la planilla. Volvé a conectar.");
+      throw new HttpError(
+        "VALIDATION",
+        "Google no permitió leer la planilla. Volvé a conectar.",
+      );
     const cell = z.object({
       effectiveValue: z
         .object({
@@ -50,8 +53,8 @@ export async function POST(request: Request) {
         })
         .optional(),
     });
-    const workbook = z
-      .object({
+    const workbook = trustedData(
+      z.object({
         sheets: z.array(
           z.object({
             properties: z.object({ title: z.string() }),
@@ -66,8 +69,10 @@ export async function POST(request: Request) {
               .optional(),
           }),
         ),
-      })
-      .parse(await response.json());
+      }),
+      await response.json(),
+      "La planilla no se pudo leer. Volvé a intentarlo.",
+    );
     const tabs = workbook.sheets
       .filter((s) =>
         ["Tablas", "2025", "2026", "<2025"].includes(s.properties.title),
@@ -87,7 +92,8 @@ export async function POST(request: Request) {
           ),
       }));
     const incoming = parseWorkbook(tabs);
-    if (incoming.length > 5000) throw Error("Importación demasiado grande");
+    if (incoming.length > 5000)
+      throw new HttpError("VALIDATION", "Importación demasiado grande");
     const { data: existing, error } = await db.rpc("list_records_with_trash");
     if (error) databaseError(error);
     const plan = makeImportPlan(incoming, existing ?? []);

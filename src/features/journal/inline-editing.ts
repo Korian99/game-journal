@@ -145,11 +145,12 @@ export function undoCandidate(
     );
   return { ...current, ...change.before };
 }
+/** Puts a saved entry in the list, with its game's details on the other playthroughs. */
 export function mergeSavedEntry(
   records: JournalEntry[],
   saved: JournalEntry,
 ): JournalEntry[] {
-  return records.map((record) =>
+  const merged = records.map((record) =>
     record.id === saved.id
       ? saved
       : record.gameId && record.gameId === saved.gameId
@@ -163,4 +164,5 @@ export function mergeSavedEntry(
           }
         : record,
   );
+  return merged.includes(saved) ? merged : [...merged, saved];
 }

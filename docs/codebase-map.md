@@ -70,7 +70,7 @@ Put feature-specific UI and domain modules together under `src/features`; use `s
 2. Saving validates the release and pages and applies the existing date/status rule.
 3. JournalApp sends the entry to /api/records through apiRequest.
 4. The server checks membership, validates the request, compares the saved status, and fills a missing start/finish date for a transition to playing/completed before calling the database save function.
-5. performAction reloads the journal after success. The collection hook recalculates the filtered rows and summary.
+5. performAction refreshes the journal after success. The collection hook recalculates the filtered rows and summary.
 
 The components handle presentation, hooks handle state and effects, and small helpers hold reusable calculations. A custom hook is a React function named useSomething; it lets a component reuse stateful logic without putting it inline in the page.
 
@@ -101,10 +101,10 @@ On a pull request, scripts/pick-checks.mjs decides from the changed files if Git
 
 JournalApp still composes the page. The additional feature modules keep new behavior out of the main screen:
 
-- components/games/editor/{main,playthrough,review,more}-tab.tsx render the four editor panels. EntryEditor owns one draft, validates it once, warns on every unsaved close path, and retains it after failed saves. A saving state keeps a spinner/status visible in the sticky dialog header, disables draft fields, and blocks repeated submissions through one shared save guard. Failed saves unlock the preserved draft. Offer price targets share that draft and are validated/saved by Guardar entrada; leaving the target field no longer starts a competing automatic save. Play-date edits derive Período as YYYY or YYYY-YYYY in both the shared draft and save API, including dates filled by status transitions. Manual approximate periods remain available when dates are unchanged. There is no persistent offline queue.
+- components/games/editor/{main,playthrough,review,more}-tab.tsx render the four editor panels. EntryEditor owns one draft, validates it once, warns on every unsaved close path, and retains it after failed saves. A saving state keeps a spinner/status visible in the sticky dialog header, disables draft fields, and blocks repeated submissions through one shared save guard. Failed saves unlock the preserved draft. Offer price targets share that draft and are validated by Guardar entrada, which sends them with the entry: save_record_with_targets saves both or neither; leaving the target field no longer starts a competing automatic save. Play-date edits derive Período as YYYY or YYYY-YYYY in both the shared draft and save API, including dates filled by status transitions. Manual approximate periods remain available when dates are unchanged. There is no persistent offline queue.
 - lib/contracts.ts and lib/imports/contracts.ts define Zod response schemas. TypeScript describes expected values at build time; Zod checks the JSON actually received at runtime.
-- lib/resource.ts models independent loading, freshness and errors while retaining successful data. useJournalData coalesces Realtime bursts and refreshes only affected resources. A failed notifications request cannot erase the library.
-- lib/api-errors.ts adds stable codes and HTTP status while retaining the existing error text. apiRequest throws ApiRequestError, including structured field errors/details.
+- lib/resource.ts models independent loading, freshness and errors while retaining successful data. Use load() when nothing changed (first load, returning to the tab): it joins a read that is already running. Use refresh() after any change: a read that began before the change is dropped and made again. useJournalData coalesces Realtime bursts and refreshes only affected resources. A failed notifications request cannot erase the library.
+- lib/api-errors.ts is the one place that turns a failure into a response. Throw HttpError (or namedError) with the text the person should read, let Zod errors from the request pass, check stored or external data with trustedData, and pass database errors to databaseError. Anything else is a server fault: it is logged with "[api]" and answered with 500 and a general text. apiRequest throws ApiRequestError, including structured field errors/details.
 - lib/journal/duplicates.ts compares normalized titles and canonical store identities, including separately stored offers. Warnings require an explicit choice; existing games are never merged automatically.
 - EntryEditor edits status, priority and access through the validated save endpoint and server revision. List quick actions and their trailing column were removed at the owner's request. The shared save endpoint still fills a missing start date on a transition to Jugando, or a missing finish date on a transition to Terminado, using Argentina's calendar date. Nonblank dates and unchanged statuses are preserved.
 - lib/journal/statistics.ts calculates Biblioteca year cohorts, unique games, recorded hours, ratings and interpretable estimates. statistics-panel.tsx displays the comparison. Missing/ambiguous values never become zero samples.
@@ -120,7 +120,7 @@ lib/backups/ contains snapshot validation, deterministic JSON/Excel bundles, Dri
 
 The protected Next Node worker is invoked by Supabase Cron. It exports a saved internal snapshot rather than re-reading changing live tables. A successful copy requires verified JSON, Excel and manifest files.
 
-Follow a save now: editor → Zod request validation → membership/duplicate checks → save_record_result → canonical record plus revision in the same transaction → adopt that entry → refresh affected data. A later refresh failure is reported separately from the successful save.
+Follow a save now: editor → Zod request validation → membership/duplicate checks → save_record_result (or save_record_with_targets) → canonical record plus revision in the same transaction → adopt that entry → refresh affected data. A later refresh failure is reported separately from the successful save.
 
 ## Repeatable verification
 

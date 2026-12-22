@@ -33,7 +33,7 @@ export function DriveBackupPanel({
     error = actionError || state.error;
   async function reload() {
     setError("");
-    await resource.load();
+    await resource.refresh();
   }
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("backup") === "error")

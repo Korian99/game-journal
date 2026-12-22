@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { adminClient } from "../supabase/admin";
-import { HttpError } from "../api-errors";
+import { HttpError, trustedData } from "../api-errors";
 import { GoogleDriveBackupClient, googleOAuthClient } from "./drive";
 import {
   backupJobSchema,
@@ -33,8 +33,9 @@ export async function driveAdmin<T>(
       "TEMPORARY",
       "No se pudo completar la operación del respaldo.",
       503,
+      { cause: { code: error.code, message: error.message } },
     );
-  return schema.parse(data);
+  return trustedData(schema, data);
 }
 export const okSchema = z.object({ ok: z.boolean() });
 export function driveClient(refreshToken: string) {

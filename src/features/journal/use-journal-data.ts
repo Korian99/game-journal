@@ -127,20 +127,24 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
         finish();
         setNotificationReadsPending(notificationReadGate.pending());
         if (!notificationReadGate.pending())
-          resources.notifications.invalidate();
+          void resources.notifications.refresh();
         historyUpdates.forEach((update) => update.refresh());
       }
     },
     [notificationReadGate, resources],
   );
-  const reloadJournal = useCallback(async () => {
+  /** For every change: what the screen shows next was read after it. */
+  const refreshJournal = useCallback(async () => {
     await Promise.all(
-      Object.values(resources).map((resource) => resource.load()),
+      Object.values(resources).map((resource) => resource.refresh()),
     );
   }, [resources]);
   useEffect(() => {
+    // Nothing changed here, so a read that is already running is enough.
+    const loadJournal = () =>
+      Object.values(resources).forEach((resource) => void resource.load());
     setOnline(navigator.onLine);
-    void reloadJournal();
+    loadJournal();
     const db = browserClient();
     const queued = new Set<keyof typeof resources>();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -148,7 +152,7 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
       names.forEach((name) => queued.add(name));
       clearTimeout(timer);
       timer = setTimeout(() => {
-        queued.forEach((name) => resources[name].invalidate());
+        queued.forEach((name) => void resources[name].refresh());
         queued.clear();
       }, 150);
     };
@@ -177,10 +181,10 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
       .subscribe();
     const connected = () => {
       setOnline(navigator.onLine);
-      if (navigator.onLine) void reloadJournal();
+      if (navigator.onLine) loadJournal();
     };
     const focused = () => {
-      if (navigator.onLine) void reloadJournal();
+      if (navigator.onLine) loadJournal();
     };
     window.addEventListener("online", connected);
     window.addEventListener("offline", connected);
@@ -192,7 +196,17 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
       window.removeEventListener("offline", connected);
       window.removeEventListener("focus", focused);
     };
-  }, [reloadJournal, resources]);
+  }, [resources]);
+  const showSaved = useCallback(
+    (entry: JournalEntry) => {
+      const current = resources.records.getSnapshot().data;
+      resources.records.setData({
+        ...current,
+        records: mergeSavedEntry(current.records, entry),
+      });
+    },
+    [resources],
+  );
   async function performAction(
     operation: () => Promise<unknown>,
     successMessage?: string,
@@ -202,23 +216,12 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
     try {
       const result = await operation();
       const saved = saveResponseSchema.safeParse(result);
-      if (saved.success && saved.data.record) {
-        const entry = saved.data.record;
-        const current = resources.records.getSnapshot().data;
-        resources.records.setData({
-          ...current,
-          records: [
-            ...current.records.filter((record) => record.id !== entry.id),
-            entry,
-          ],
-        });
-      }
+      const entry = saved.success ? saved.data.record : undefined;
+      if (entry) showSaved(entry);
       if (successMessage) setNotice(successMessage);
+      const refreshed = refreshJournal();
       // A saved record is already on screen, so the rest refreshes behind it.
-      // A load that began before the save is outdated, so it runs again.
-      if (saved.success && saved.data.record)
-        Object.values(resources).forEach((resource) => resource.invalidate());
-      else await reloadJournal();
+      if (!entry) await refreshed;
       return true;
     } catch (failure) {
       setError(
@@ -233,14 +236,10 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
   }
   const acceptRecord = useCallback(
     (entry: JournalEntry) => {
-      const current = resources.records.getSnapshot().data;
-      resources.records.setData({
-        ...current,
-        records: mergeSavedEntry(current.records, entry),
-      });
-      resources.records.invalidate();
+      showSaved(entry);
+      void resources.records.refresh();
     },
-    [resources],
+    [resources, showSaved],
   );
   const resourceStates = {
     records: recordsState,
@@ -281,7 +280,7 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
     setBusy,
     setError,
     setNotice,
-    reloadJournal,
+    refreshJournal,
     performAction,
     removeRecord: (id: string) => {
       const current = resources.records.getSnapshot().data;
@@ -291,7 +290,7 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
       });
     },
     acceptRecord,
-    reloadRecords: resources.records.load,
+    refreshRecords: resources.records.refresh,
     getRecord: (id: string) =>
       resources.records
         .getSnapshot()

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { bodyJson, recordSchema } from "@/lib/validation";
 import { findDuplicates, normalizedTitle } from "@/lib/journal/duplicates";
 import { recordsResponseSchema } from "@/lib/contracts";
-import { databaseError } from "@/lib/api-errors";
+import { offerTargetSchema } from "@/features/stores/target-draft";
+import { databaseError, trustedData } from "@/lib/api-errors";
 import { parseStoreUrl } from "@/lib/domain";
 import { periodAfterDateEdits } from "@/lib/journal/entry-period";
 import { datesAfterStatusChange } from "@/lib/journal/entry-status";
@@ -45,11 +46,13 @@ export async function POST(request: Request) {
       .object({
         allowDuplicate: z.boolean().optional(),
         intent: z.enum(["edit", "undo"]).optional(),
+        offerTargets: z.array(offerTargetSchema).max(100).default([]),
       })
       .parse(body);
     const existing = await db.rpc("list_records");
     if (existing.error) databaseError(existing.error);
-    const existingRecords = recordsResponseSchema.shape.records.parse(
+    const existingRecords = trustedData(
+      recordsResponseSchema.shape.records,
       existing.data ?? [],
     );
     const previous = existingRecords.find((record) => record.id === input.id);
@@ -72,9 +75,10 @@ export async function POST(request: Request) {
     if (sensitive && !decision.allowDuplicate) {
       const result = await db.from("offers").select("game_id,url");
       if (result.error) databaseError(result.error);
-      pages = z
-        .array(z.object({ game_id: z.string(), url: z.string() }))
-        .parse(result.data ?? []);
+      pages = trustedData(
+        z.array(z.object({ game_id: z.string(), url: z.string() })),
+        result.data ?? [],
+      );
     }
     const matches = sensitive
       ? findDuplicates(input, existingRecords, pages)
@@ -101,11 +105,17 @@ export async function POST(request: Request) {
         ),
       ];
     }
-    const { data, error } = await db.rpc("save_record_result", {
+    const save = {
       input: toRecordStorage(recordSchema.parse(input)),
       record_id: input.id ?? null,
       expected: input.updated_at ?? null,
-    });
+    };
+    const { data, error } = decision.offerTargets.length
+      ? await db.rpc("save_record_with_targets", {
+          ...save,
+          targets: decision.offerTargets,
+        })
+      : await db.rpc("save_record_result", save);
     if (error) databaseError(error);
     return Response.json(data);
   } catch (e) {

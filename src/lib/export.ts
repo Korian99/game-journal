@@ -5,6 +5,7 @@ import { emptyRecord, statuses, type JournalRecord, type Offer } from "./types";
 import { statusSchema } from "./journal/status-schema";
 import { formatDate, formatDateTime } from "./journal/view-config";
 import { releaseLabel } from "./releases";
+import { HttpError } from "./api-errors";
 
 export type ExportRecord = JournalRecord & { gameId?: string };
 export type ExportHistory = {
@@ -312,7 +313,8 @@ export async function excelExport(
   ]) {
     const table = fitExcel(original);
     if (table.rows.length > 1048575 || table.headers.length > 16384)
-      throw Error(
+      throw new HttpError(
+        "VALIDATION",
         "La colección supera el límite de Excel. Descargá el respaldo JSON.",
       );
     const sheet = book.addWorksheet(table.name, {
