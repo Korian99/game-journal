@@ -1,17 +1,20 @@
 import { Modal } from "@/components/ui/dialog";
 
 type DiscardEntryChangesDialogProps = {
+  /** What would be lost, such as "cambios". */
+  unsaved: string;
   onKeepEditing: () => void;
   onDiscard: () => void;
 };
 
 function DiscardEntryChangesDialogContent({
+  unsaved,
   onKeepEditing,
   onDiscard,
 }: DiscardEntryChangesDialogProps) {
   return (
     <div className="modal-body">
-      <p>Tenés cambios sin guardar.</p>
+      <p>Tenés {unsaved} sin guardar.</p>
       <div className="button-row">
         <button className="secondary" autoFocus onClick={onKeepEditing}>
           Seguir editando

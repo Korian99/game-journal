@@ -36,6 +36,8 @@ async function mockApp(page: Page, records: JournalEntry[] = [game]) {
     ] as Session[],
     writes: [] as { method: string; body: unknown; url: string }[],
     recordWrites: 0,
+    saveRecords: false,
+    sessionFailures: 0,
   };
   let next = 10;
   await page.route("**/api/**", (route) => {
@@ -49,6 +51,10 @@ async function mockApp(page: Page, records: JournalEntry[] = [game]) {
       }
       const body = request.postData() ? request.postDataJSON() : null;
       state.writes.push({ method, body, url: url.search });
+      if (state.sessionFailures > 0) {
+        state.sessionFailures -= 1;
+        return route.fulfill({ status: 503, json: { error: "Sesiones no disponibles.", code: "TEMPORARY" } });
+      }
       if (method === "POST") {
         const input = body as Omit<Session, "id" | "created_at" | "entry_id"> & { entryId: string };
         const session: Session = {
@@ -74,6 +80,12 @@ async function mockApp(page: Page, records: JournalEntry[] = [game]) {
     }
     if (url.pathname === "/api/records" && request.method() === "POST") {
       state.recordWrites += 1;
+      if (state.saveRecords) {
+        const input = request.postDataJSON() as JournalEntry;
+        const record = { ...input, updated_at: new Date().toISOString() };
+        records = records.map((item) => (item.id === record.id ? record : item));
+        return route.fulfill({ json: { id: record.id, gameId: record.gameId, record } });
+      }
       return route.fulfill({ status: 500, json: { error: "unexpected" } });
     }
     const responses: Record<string, unknown> = {
@@ -187,3 +199,130 @@ test("the game page tabs fit on a phone", async ({ page }) => {
   const last = await tabs.getByRole("tab", { name: "Más", exact: true }).boundingBox();
   expect(last!.x + last!.width).toBeLessThanOrEqual(list!.x + list!.width + 0.5);
 });
+
+test("leaving a game asks before losing a typed session", async ({ page }) => {
+  const state = await mockApp(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("./?tab=library&year=all");
+  const menu = page.getByRole("navigation", { name: "Navegación principal" });
+  await menu.getByRole("button", { name: "Estadísticas" }).click();
+  await menu.getByRole("button", { name: "Biblioteca" }).click();
+  await page.getByRole("button", { name: "Ver detalles de " + game.title, exact: true }).click();
+  const back = page.getByRole("button", { name: "← Biblioteca" });
+  const discard = page.getByRole("dialog", { name: "Descartar cambios" });
+  const refused = page.getByText("Guardá o borrá la sesión que escribiste antes de salir de la ficha.");
+  const note = page.getByRole("textbox", { name: "¿Qué pasó hoy?" });
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true });
+
+  // Changing only the date, which is filled in from the start, is not a session.
+  await tab("Sesiones").click();
+  await page.getByRole("form", { name: "Nueva sesión" }).getByLabel("Fecha").fill("2026-12-15");
+  await back.click();
+  await expect(page.locator(".game-page")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Ver detalles de " + game.title, exact: true }).click();
+  await tab("Sesiones").click();
+  await note.fill("Llegué a la Ciudadela");
+  // The rest of the game page stays usable, and the text stays typed.
+  await tab("Resumen").click();
+  await expect(page.locator(".inline-value").first()).toBeEnabled();
+  await back.click();
+  await expect(discard).toContainText("Tenés una sesión sin guardar.");
+  await page.screenshot({ path: join(tmpdir(), "play-sessions-discard.png"), animations: "disabled" });
+  await discard.getByRole("button", { name: "Seguir editando" }).click();
+  await tab("Sesiones").click();
+  await expect(note).toHaveValue("Llegué a la Ciudadela");
+
+  // Other ways out are refused while it is there.
+  await menu.getByRole("button", { name: "Estadísticas" }).click();
+  await expect(refused).toBeVisible();
+  await expect(refused).toHaveCount(0);
+  await page.goBack();
+  await expect(refused).toBeVisible();
+  await expect(note).toHaveValue("Llegué a la Ciudadela");
+
+  await back.click();
+  await discard.getByRole("button", { name: "Descartar cambios" }).click();
+  await expect(page.locator(".game-page")).toHaveCount(0);
+  await page.getByRole("button", { name: "Ver detalles de " + game.title, exact: true }).click();
+  await tab("Sesiones").click();
+  await expect(note).toHaveValue("");
+  expect(state.writes).toHaveLength(0);
+});
+
+test("a session being edited is not lost either", async ({ page }) => {
+  const state = await mockApp(page);
+  await page.goto("./?tab=library&year=all&detail=" + entryId);
+  await page.getByRole("tab", { name: "Sesiones", exact: true }).click();
+  const panel = page.getByRole("tabpanel", { name: "Sesiones" });
+  const edit = panel.getByRole("form", { name: "Editar sesión" });
+  const back = page.getByRole("button", { name: "← Biblioteca" });
+  await panel.getByRole("button", { name: "Editar sesión del 14 dic" }).click();
+  await edit.getByLabel("¿Qué pasó?").fill("Encontré el doble salto y el mapa.");
+
+  // Another session does not take its place.
+  await panel.getByRole("button", { name: "Editar sesión del 2 dic" }).click();
+  await expect(panel.getByRole("alert")).toHaveText("Guardá o cancelá la sesión que estás editando.");
+  await back.click();
+  const discard = page.getByRole("dialog", { name: "Descartar cambios" });
+  await discard.getByRole("button", { name: "Seguir editando" }).click();
+  await expect(edit.getByLabel("¿Qué pasó?")).toHaveValue("Encontré el doble salto y el mapa.");
+  await edit.getByRole("button", { name: "Guardar sesión" }).click();
+  await expect(panel).toContainText("Encontré el doble salto y el mapa.");
+  expect(state.writes).toHaveLength(1);
+
+  // An edit that changed nothing does not hold anyone back.
+  await panel.getByRole("button", { name: "Editar sesión del 2 dic" }).click();
+  await back.click();
+  await expect(page.locator(".game-page")).toHaveCount(0);
+});
+
+for (const [name, embedded] of [["game page", true], ["full form", false]] as const) {
+  test(`saving the entry from the ${name} also saves a typed session`, async ({ page }) => {
+    const state = await mockApp(page, [embedded ? game : { ...game, status: "wishlist", started: "", hours: null }]);
+    state.saveRecords = true;
+    await page.setViewportSize({ width: 1280, height: 900 });
+    if (embedded) await page.goto("./?tab=library&year=all&detail=" + entryId);
+    else {
+      await page.goto("./?tab=wishlist");
+      await openFullGame(page, game.title);
+    }
+    const tab = (label: string) => page.getByRole("tab", { name: label, exact: true });
+    const note = page.getByRole("textbox", { name: "¿Qué pasó hoy?" });
+    const hours = page.getByRole("form", { name: "Nueva sesión" }).getByLabel("Horas");
+    const platforms = page.getByRole("textbox", { name: "Editar plataformas" });
+    const save = page.getByRole("button", { name: "Guardar entrada" });
+    const alert = page.getByRole("tabpanel", { name: "Sesiones" }).getByRole("alert");
+
+    // A session that cannot be saved is shown, and the entry waits for it.
+    await tab("Sesiones").click();
+    await hours.fill("1,5");
+    await tab("Principal").click();
+    await platforms.fill("Switch 2; PC");
+    await save.click();
+    await expect(alert).toHaveText("Escribí qué pasó en la sesión.");
+    await note.fill("Llegué a la Ciudadela");
+    state.sessionFailures = 1;
+    await tab("Principal").click();
+    await save.click();
+    await expect(alert).toHaveText("Sesiones no disponibles.");
+    expect(state.recordWrites).toBe(0);
+    state.writes.length = 0;
+
+    await tab("Principal").click();
+    await expect(platforms).toHaveValue("Switch 2; PC");
+    await save.click();
+    await expect(page.getByText("Entrada guardada.")).toBeVisible();
+    expect(state.recordWrites).toBe(1);
+    expect(state.writes).toMatchObject([
+      { method: "POST", body: { entryId, note: "Llegué a la Ciudadela", hours: 1.5 } },
+    ]);
+    if (!embedded) {
+      await expect(save).toHaveCount(0);
+      return;
+    }
+    await tab("Sesiones").click();
+    await expect(page.getByRole("list", { name: "Sesiones anotadas" })).toContainText("Llegué a la Ciudadela");
+    await expect(note).toHaveValue("");
+  });
+}

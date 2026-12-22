@@ -1,46 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
-import { apiRequest } from "@/lib/api-client";
 import {
   formatSessionHours,
-  localToday,
   sessionDayLabel,
-  sessionInputSchema,
-  sessionListSchema,
-  sessionResponseSchema,
   sessionTotals,
-  sortSessions,
-  type PlaySession,
 } from "./play-sessions";
-
-type Draft = { played_on: string; note: string; hours: string };
-
-const emptyDraft = (): Draft => ({ played_on: localToday(), note: "", hours: "" });
-
-function draftOf(session: PlaySession): Draft {
-  return {
-    played_on: session.played_on,
-    note: session.note,
-    hours:
-      session.hours == null
-        ? ""
-        : session.hours.toLocaleString("es-AR", { maximumFractionDigits: 2 }),
-  };
-}
-
-function failure(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
-/** Validates a draft; returns the first problem in Spanish, or the values. */
-function check(draft: Draft) {
-  const parsed = sessionInputSchema.safeParse(draft);
-  return parsed.success
-    ? { values: parsed.data }
-    : { error: parsed.error.issues[0].message };
-}
+import type { PlaySessions } from "./use-play-sessions";
 
 /**
  * Dated notes about a game, kept apart from its entry. Each change is saved
@@ -48,134 +15,19 @@ function check(draft: Draft) {
  */
 export function PlaySessionsPanel({
   entryId,
+  play,
   online,
   disabled,
 }: {
   entryId: string;
+  play: PlaySessions;
   online: boolean;
   disabled: boolean;
 }) {
-  const [sessions, setSessions] = useState<PlaySession[]>([]);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [editing, setEditing] = useState<{ id: string; draft: Draft } | null>(null);
+  const { sessions, state, draft, editing, busy, error, status } = play;
   const [confirmDelete, setConfirmDelete] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [status, setStatus] = useState("");
   const noteInput = useRef<HTMLInputElement>(null);
-  const loadRun = useRef(0);
-
-  async function load() {
-    const run = ++loadRun.current;
-    setState("loading");
-    setError("");
-    try {
-      const result = await apiRequest(
-        `/api/sessions?entry=${encodeURIComponent(entryId)}`,
-        "GET",
-        undefined,
-        sessionListSchema,
-      );
-      if (run !== loadRun.current) return;
-      setSessions(sortSessions(result.sessions));
-      setState("ready");
-    } catch (failed) {
-      if (run !== loadRun.current) return;
-      setState("failed");
-      setError(failure(failed, "No se pudieron cargar las sesiones."));
-    }
-  }
-
-  useEffect(() => {
-    void load();
-    return () => {
-      loadRun.current += 1;
-    };
-    // Each game page loads its own sessions once.
-  }, [entryId]);
-
   const locked = disabled || busy || !online || state !== "ready";
-
-  async function add(event: FormEvent) {
-    event.preventDefault();
-    if (locked) return;
-    const checked = check(draft);
-    if (checked.error) {
-      setError(checked.error);
-      setStatus("");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setStatus("");
-    try {
-      const { session } = await apiRequest(
-        "/api/sessions",
-        "POST",
-        { entryId, ...checked.values },
-        sessionResponseSchema,
-      );
-      setSessions((current) => sortSessions([...current, session]));
-      // The date stays, so several sessions of one day go in quickly.
-      setDraft((current) => ({ ...current, note: "", hours: "" }));
-      setStatus("Sesión agregada.");
-      requestAnimationFrame(() => noteInput.current?.focus());
-    } catch (failed) {
-      setError(failure(failed, "No se pudo guardar la sesión."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveEdit(event: FormEvent) {
-    event.preventDefault();
-    if (!editing || locked) return;
-    const checked = check(editing.draft);
-    if (checked.error) {
-      setError(checked.error);
-      setStatus("");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setStatus("");
-    try {
-      const { session } = await apiRequest(
-        "/api/sessions",
-        "PATCH",
-        { id: editing.id, ...checked.values },
-        sessionResponseSchema,
-      );
-      setSessions((current) =>
-        sortSessions(current.map((item) => (item.id === session.id ? session : item))),
-      );
-      setEditing(null);
-      setStatus("Sesión guardada.");
-    } catch (failed) {
-      setError(failure(failed, "No se pudo guardar la sesión."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function remove(id: string) {
-    if (locked) return;
-    setBusy(true);
-    setError("");
-    setStatus("");
-    try {
-      await apiRequest(`/api/sessions?id=${encodeURIComponent(id)}`, "DELETE");
-      setSessions((current) => current.filter((item) => item.id !== id));
-      setConfirmDelete("");
-      setStatus("Sesión borrada.");
-    } catch (failed) {
-      setError(failure(failed, "No se pudo borrar la sesión."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const totals = sessionTotals(sessions);
 
   return (
@@ -189,7 +41,15 @@ export function PlaySessionsPanel({
               (totals.hours ? ` · ${formatSessionHours(totals.hours)} anotadas` : "")}
         </p>
       )}
-      <form className="play-sessions-form" onSubmit={add} aria-label="Nueva sesión">
+      <form
+        className="play-sessions-form"
+        aria-label="Nueva sesión"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!locked && (await play.add()))
+            requestAnimationFrame(() => noteInput.current?.focus());
+        }}
+      >
         <label>
           <span>Fecha</span>
           <input
@@ -197,9 +57,7 @@ export function PlaySessionsPanel({
             required
             value={draft.played_on}
             disabled={locked}
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, played_on: event.target.value }))
-            }
+            onChange={(event) => play.setDraft({ played_on: event.target.value })}
           />
         </label>
         <label className="play-sessions-note">
@@ -211,9 +69,7 @@ export function PlaySessionsPanel({
             placeholder="Una línea sobre la sesión"
             value={draft.note}
             disabled={locked}
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, note: event.target.value }))
-            }
+            onChange={(event) => play.setDraft({ note: event.target.value })}
           />
         </label>
         <label className="play-sessions-hours">
@@ -224,9 +80,7 @@ export function PlaySessionsPanel({
             placeholder="—"
             value={draft.hours}
             disabled={locked}
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, hours: event.target.value }))
-            }
+            onChange={(event) => play.setDraft({ hours: event.target.value })}
           />
         </label>
         <button type="submit" className="primary" disabled={locked}>
@@ -240,7 +94,7 @@ export function PlaySessionsPanel({
           {state === "failed" && (
             <>
               {" "}
-              <button type="button" className="text-button" onClick={() => void load()}>
+              <button type="button" className="text-button" onClick={() => void play.load()}>
                 Reintentar
               </button>
             </>
@@ -258,7 +112,10 @@ export function PlaySessionsPanel({
               <li key={session.id} className="editing">
                 <form
                   className="play-sessions-form"
-                  onSubmit={saveEdit}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!locked) void play.saveEdit();
+                  }}
                   aria-label="Editar sesión"
                 >
                   <label>
@@ -268,12 +125,7 @@ export function PlaySessionsPanel({
                       required
                       value={editing.draft.played_on}
                       disabled={locked}
-                      onChange={(event) =>
-                        setEditing({
-                          ...editing,
-                          draft: { ...editing.draft, played_on: event.target.value },
-                        })
-                      }
+                      onChange={(event) => play.setEdit({ played_on: event.target.value })}
                     />
                   </label>
                   <label className="play-sessions-note">
@@ -284,12 +136,7 @@ export function PlaySessionsPanel({
                       autoFocus
                       value={editing.draft.note}
                       disabled={locked}
-                      onChange={(event) =>
-                        setEditing({
-                          ...editing,
-                          draft: { ...editing.draft, note: event.target.value },
-                        })
-                      }
+                      onChange={(event) => play.setEdit({ note: event.target.value })}
                     />
                   </label>
                   <label className="play-sessions-hours">
@@ -300,12 +147,7 @@ export function PlaySessionsPanel({
                       placeholder="—"
                       value={editing.draft.hours}
                       disabled={locked}
-                      onChange={(event) =>
-                        setEditing({
-                          ...editing,
-                          draft: { ...editing.draft, hours: event.target.value },
-                        })
-                      }
+                      onChange={(event) => play.setEdit({ hours: event.target.value })}
                     />
                   </label>
                   <span className="play-sessions-edit-actions">
@@ -324,10 +166,7 @@ export function PlaySessionsPanel({
                       aria-label="Cancelar edición"
                       title="Cancelar edición"
                       disabled={busy}
-                      onClick={() => {
-                        setEditing(null);
-                        setError("");
-                      }}
+                      onClick={play.cancelEdit}
                     >
                       <X size={16} aria-hidden="true" />
                     </button>
@@ -355,7 +194,9 @@ export function PlaySessionsPanel({
                         type="button"
                         className="text-button danger"
                         disabled={locked}
-                        onClick={() => void remove(session.id)}
+                        onClick={async () => {
+                          if (await play.remove(session.id)) setConfirmDelete("");
+                        }}
                       >
                         Borrar
                       </button>
@@ -378,8 +219,7 @@ export function PlaySessionsPanel({
                         disabled={locked}
                         onClick={() => {
                           setConfirmDelete("");
-                          setError("");
-                          setEditing({ id: session.id, draft: draftOf(session) });
+                          play.startEdit(session);
                         }}
                       >
                         <Pencil size={15} aria-hidden="true" />
@@ -390,10 +230,7 @@ export function PlaySessionsPanel({
                         aria-label={`Borrar sesión del ${sessionDayLabel(session.played_on)}`}
                         title="Borrar sesión"
                         disabled={locked}
-                        onClick={() => {
-                          setEditing(null);
-                          setConfirmDelete(session.id);
-                        }}
+                        onClick={() => setConfirmDelete(session.id)}
                       >
                         <Trash2 size={15} aria-hidden="true" />
                       </button>
