@@ -1,6 +1,6 @@
 # Explicit permissions for older tables
 
-Status: prepared locally; not applied to Supabase. Remote SQL awaits owner review and approval.
+Status: applied to production on 2026-10-22 as version 20261022104409.
 
 Supabase's October 30, 2026 change removes automatic API grants for future public tables. Existing tables keep their grants. Explicit permissions are also needed when replaying our migrations on a fresh project.
 
@@ -25,6 +25,8 @@ The migration only adds the worker permissions required by current account-admin
 notification_preferences and notification_deliveries already explicitly grant their worker access. backup_runs explicitly grants user SELECT; scheduled backups run directly as postgres. No sequences are needed because table IDs use UUIDs.
 
 ## Apply after approval
+
+Historical: this migration was applied on 2026-10-22. New migrations are applied by Supabase's GitHub integration when their PR is merged, without timestamp renames. See [setup.md](setup.md#migraciones-en-producción).
 
 1. Apply the exact reviewed SQL through Supabase's migration API, atomically.
 2. Match the local migration timestamp to the version returned by Supabase.

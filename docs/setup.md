@@ -2,13 +2,29 @@
 
 ## Supabase
 
-El proyecto conectado es `pgosoyxbuxfrkfjvmflm`. Las migraciones en `supabase/migrations` reflejan las versiones aplicadas en el proyecto. No volver a ejecutarlas manualmente sobre el esquema existente.
+El proyecto conectado es `pgosoyxbuxfrkfjvmflm`. Las migraciones en `supabase/migrations` reflejan las versiones aplicadas en el proyecto. No ejecutarlas a mano: las aplica la integración de GitHub (ver [Migraciones en producción](#migraciones-en-producción)).
 
 Para una instalación nueva, usar Supabase CLI autenticado, enlazar el proyecto y aplicar las migraciones. El cron contiene la URL de este proyecto: adaptarla al proyecto de destino antes de instalar.
 
 Las funciones `account-admin` y `price-worker` verifican sus propias credenciales. Se despliegan con `verify_jwt=false`; esto es necesario para el cron y las publishable keys modernas. El worker admite una sesión activa de un miembro para actualizaciones manuales, o el secreto interno de cron. La función de cuentas exige un administrador activo o el token de configuración inicial.
 
 Verificar en Authentication que el registro público esté deshabilitado y la contraseña mínima sea de 8 caracteres. El formulario requiere además una mayúscula y un número. `supabase/config.toml` configura este comportamiento para el entorno local; no confirma la configuración remota. La protección de contraseñas filtradas depende del plan de Supabase; no se contrató ningún servicio pago.
+
+## Migraciones en producción
+
+La integración de GitHub de Supabase (Project Settings → Integrations, opción **Deploy to production**, rama `main`) aplica las migraciones pendientes cuando un PR llega a `main`. **Mergear el PR es la aprobación para modificar la base de producción**: revisar el SQL antes.
+
+Se conserva la versión del nombre del archivo, así que no hace falta renombrarlo después. En cada merge también se publican las Edge Functions declaradas en `supabase/config.toml`. El resto de ese archivo, incluida la sección `[auth]`, no se aplica a producción; SMTP, plantillas de correo y URLs se siguen configurando en el panel. No agregar un bloque `[remotes.*]` con el ID de este proyecto: activa la sincronización de esa configuración y puede reemplazar los ajustes del panel.
+
+Reglas para cada migración:
+
+- No aplicarla por otra vía (editor SQL, conector o API de Supabase). Quedaría registrada con otra versión y bloquearía las siguientes con "Remote migration versions not found in local migrations directory".
+- Su fecha debe ser posterior a la última aplicada. Si otro PR con una fecha más nueva se mergeó antes, actualizar la fecha del archivo antes de mergear; si no, se rechaza.
+- No editar un archivo ya aplicado: el cambio no se ejecuta. Crear una migración nueva.
+- Debe funcionar con la versión de la app que ya está publicada, porque Vercel y Supabase no terminan al mismo tiempo. Agregar primero; borrar o renombrar columnas y funciones recién en un PR posterior, cuando la app ya no las use.
+- No puede requerir permisos de superusuario: en producción falla. Los tests de base usan `supabase_admin`, que tiene más permisos, y no detectan esa diferencia.
+
+Si una migración falla, el error figura en el check de Supabase del commit y en los logs del panel (Branches). Ese archivo se revierte completo y no queda registrado, pero los anteriores del mismo merge sí quedan aplicados. Corregir el mismo archivo en un PR nuevo y mergearlo.
 
 ## Primera cuenta e invitaciones
 
