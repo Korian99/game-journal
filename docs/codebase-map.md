@@ -18,6 +18,7 @@ src/
     notebook/          Shared notebook interface and data (see docs/notebook.md)
     notifications/     Notification drawer, navigation, and read state
     search/            Global search
+    sessions/          Play sessions of a game; the entry editor holds the unsaved text
     settings/          Data checks, backups, and account settings
     shared/            Cross-view shared-games UI
     statistics/        Statistics panels, recaps, and export

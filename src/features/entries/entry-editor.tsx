@@ -29,6 +29,7 @@ import {
   type StorePreview,
 } from "@/features/stores/store-preview-contract";
 import { apiRequest } from "@/lib/api-client";
+import { usePlaySessions } from "@/features/sessions/use-play-sessions";
 import {
   restoreStoreCover,
   storeCoverSourcePages,
@@ -64,7 +65,7 @@ export function EntryEditor({
   initialStorePage,
   offers,
   busy,
-  saving = false,
+  saving: savingEntry = false,
   onClose,
   onSave,
   onDelete,
@@ -76,6 +77,7 @@ export function EntryEditor({
   embedded = false,
   summaryContent,
   onDirtyChange,
+  onSessionDraftChange,
   inlineBlocked = false,
   backRequestRef,
 }: {
@@ -90,6 +92,8 @@ export function EntryEditor({
   embedded?: boolean;
   summaryContent?: ReactNode;
   onDirtyChange?: (dirty: boolean) => void;
+  /** Reports a typed play session that is not saved; it never blocks the entry. */
+  onSessionDraftChange?: (pending: boolean) => void;
   inlineBlocked?: boolean;
   backRequestRef?: MutableRefObject<(() => void) | null>;
   offers: Offer[];
@@ -100,6 +104,10 @@ export function EntryEditor({
   onDelete: () => Promise<boolean>;
   runAction: PerformJournalAction;
 }) {
+  const [activeTab, setActiveTab] = useState(embedded ? "summary" : "main");
+  const sessions = usePlaySessions(entry.id, activeTab === "sessions");
+  const [savingSessions, setSavingSessions] = useState(false);
+  const saving = savingEntry || savingSessions;
   const statusExplicitlyChosen = useRef(initialDraft?.status !== undefined);
   const [draft, setDraft] = useState(() => {
     const initial = { ...entry, ...initialDraft };
@@ -137,7 +145,7 @@ export function EntryEditor({
     setTargetError("");
   };
   async function saveDraft(candidate: JournalEntry) {
-    if (busy || saving || coverRestoreBusy) return;
+    if (busy || saving || coverRestoreBusy || sessions.busy) return;
     if (targetChanges.invalidOfferId) {
       setTargetError(invalidOfferTargetMessage);
       setActiveTab("main");
@@ -149,6 +157,15 @@ export function EntryEditor({
       return;
     }
     setTargetError("");
+    if (sessions.pending) {
+      setSavingSessions(true);
+      const saved = await sessions.savePending();
+      setSavingSessions(false);
+      if (!saved) {
+        setActiveTab("sessions");
+        return;
+      }
+    }
     await onSave(candidate, targetChanges.updates);
   }
   const [step, setStep] = useState<"choose" | "page" | "search" | "quick" | "editor">(
@@ -334,7 +351,6 @@ export function EntryEditor({
   }
   const [pageUrl, setPageUrl] = useState("");
   const [priceHistory, setPriceHistory] = useState<PriceHistory | null>(null);
-  const [activeTab, setActiveTab] = useState(embedded ? "summary" : "main");
   const tabSwipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const suppressSwipeClick = useRef(false);
   const [pageError, setPageError] = useState("");
@@ -347,9 +363,14 @@ export function EntryEditor({
     targetChanges.updates.length > 0 ||
     !!targetChanges.invalidOfferId;
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  const unsaved = dirty || sessions.pending;
+  useEffect(() => {
+    onSessionDraftChange?.(sessions.pending);
+    return () => onSessionDraftChange?.(false);
+  }, [sessions.pending, onSessionDraftChange]);
   function requestClose() {
     if (busy || saving || inlineBlocked) return;
-    if (dirty) setConfirmDiscard(true);
+    if (unsaved) setConfirmDiscard(true);
     else onClose();
   }
   useEffect(() => {
@@ -360,14 +381,14 @@ export function EntryEditor({
     };
   });
   useEffect(() => {
-    if (!dirty) return;
+    if (!unsaved) return;
     const prevent = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", prevent);
     return () => window.removeEventListener("beforeunload", prevent);
-  }, [dirty]);
+  }, [unsaved]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const editorId = useId();
@@ -475,13 +496,18 @@ export function EntryEditor({
   // Keep the same Modal instance across dialog steps and confirmations.
   if (confirmDiscard)
     return renderDiscardEntryChangesDialog({
+      unsaved: !sessions.pending
+        ? "cambios"
+        : dirty
+          ? "cambios y una sesión"
+          : "una sesión",
       onKeepEditing: () => setConfirmDiscard(false),
       onDiscard: onClose,
     });
   if (confirmDelete && entry.id)
     return renderDeleteEntryDialog({
       entry,
-      dirty,
+      dirty: unsaved,
       busy,
       error: deleteError,
       cancelButtonRef: cancelDelete,
@@ -609,6 +635,7 @@ export function EntryEditor({
         onLookupPage: () => setStep("page"),
         onLookupSearch: () => setStep("search"),
       }}
+      sessions={sessions}
       onSelectTab={selectTab}
       onValidationTab={setActiveTab}
     />

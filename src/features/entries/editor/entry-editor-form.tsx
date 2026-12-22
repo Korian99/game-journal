@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import { coverSchema } from "@/lib/covers";
 import type { JournalEntry } from "@/lib/journal/journal-types";
@@ -10,6 +10,7 @@ import { PlaythroughTab } from "./playthrough-tab";
 import { PrincipalPage } from "./principal-page";
 import { ReviewTab } from "./review-tab";
 import { PlaySessionsPanel } from "@/features/sessions/play-sessions-panel";
+import type { PlaySessions } from "@/features/sessions/use-play-sessions";
 
 export const invalidOfferTargetMessage =
   "Revisá el Objetivo: usá un precio igual o mayor que cero.";
@@ -99,6 +100,7 @@ export function EntryEditorForm({
   fields,
   cover,
   lookup,
+  sessions,
   onSelectTab,
   onValidationTab,
 }: {
@@ -117,6 +119,7 @@ export function EntryEditorForm({
     "restoreError" | "restoreStatus" | "onRestore"
   > & { restoring: boolean };
   lookup: Omit<PrincipalProps, "main" | "cover">;
+  sessions: PlaySessions;
   onSelectTab: (id: string) => void;
   onValidationTab: (id: string) => void;
 }) {
@@ -188,10 +191,6 @@ export function EntryEditorForm({
     formId,
     activeTab,
   };
-
-  // The sessions load the first time their tab opens and then stay.
-  const [sessionsVisited, setSessionsVisited] = useState(false);
-  if (activeTab === "sessions" && !sessionsVisited) setSessionsVisited(true);
 
   return (
     <div className="modal-body entry-editor">
@@ -348,7 +347,7 @@ export function EntryEditorForm({
             hideMovedFields={embedded}
           />
         </section>
-        {entry.id && sessionsVisited && (
+        {entry.id && sessions.visited && (
           <section
             className="editor-panel"
             role="tabpanel"
@@ -358,6 +357,7 @@ export function EntryEditorForm({
           >
             <PlaySessionsPanel
               entryId={entry.id}
+              play={sessions}
               online={online}
               disabled={inlineBlocked || busy || saving}
             />

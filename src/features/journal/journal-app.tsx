@@ -239,6 +239,11 @@ export function JournalApp({
     detailDraftDirtyNow.current = dirty;
     setDetailDraftDirtyState(dirty);
   }, []);
+  // A play session typed in the open game and not saved yet.
+  const detailSessionDraft = useRef(false);
+  const setDetailSessionDraft = useCallback((pending: boolean) => {
+    detailSessionDraft.current = pending;
+  }, []);
   const [recapOpen, setRecapOpen] = useState(false);
   const closeRecap = useCallback(() => setRecapOpen(false), []);
   const [detailEditorRevision, setDetailEditorRevision] = useState(0);
@@ -354,6 +359,10 @@ export function JournalApp({
       setNotice("Guardá o cancelá la edición antes de cerrar sesión.");
       return;
     }
+    if (detailSessionDraft.current) {
+      setNotice("Guardá o borrá la sesión de juego que escribiste antes de salir de tu cuenta.");
+      return;
+    }
     try {
       await disablePush().catch(() => {});
       const result = await browserClient().auth.signOut({ scope: "local" });
@@ -380,6 +389,10 @@ export function JournalApp({
   detailNavigationGuard.current = () => {
     if (detailEntryId && (detailDraftDirtyNow.current || inlineEditing.dirty || inlineEditing.saving || savingEntry)) {
       setNotice("Guardá o cancelá la edición antes de salir de la ficha.");
+      return false;
+    }
+    if (detailEntryId && detailSessionDraft.current) {
+      setNotice("Guardá o borrá la sesión que escribiste antes de salir de la ficha.");
       return false;
     }
     return true;
@@ -1233,6 +1246,7 @@ export function JournalApp({
                           online,
                           inlineBlocked: inlineEditing.dirty || inlineEditing.saving,
                           onDirtyChange: setDetailDraftDirty,
+                          onSessionDraftChange: setDetailSessionDraft,
                           backRequestRef: detailBackRequest,
                           onClose: closeLibraryDetail,
                           onSave: async (entry, targets) => {
