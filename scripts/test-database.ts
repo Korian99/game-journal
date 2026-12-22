@@ -30,7 +30,9 @@ await disposableDatabase(async (sql: (input: string) => string) => {
   const snapshotData: BackupSnapshot = parseBackupSnapshot(
     JSON.stringify(backupFixture()),
   );
-  snapshotData.version = 9;
+  snapshotData.version = 10;
+  const notes = "Hades II\nIt's out; \\ 'quoted'";
+  snapshotData.sourceTables.notebook = { owner_id: backupOwner, content: notes };
   snapshotData.sourceTables.play_sessions = [
     {
       id: "57575757-5757-4757-8757-575757575757",
@@ -176,6 +178,10 @@ await disposableDatabase(async (sql: (input: string) => string) => {
   );
   if (session.trim() !== "RECOVERED SESSION:2.50:2026-12-16")
     throw Error("Recovery lost owner-mapped play sessions");
+  const notebook = sql(
+    "select content from public.notebooks where owner_id='" + targetOwner + "';",
+  );
+  if (notebook !== notes + "\n") throw Error("Recovery lost the notebook");
   const privacy = sql("select count(*) from public.shared_entries;");
   if (privacy.trim() !== "0")
     throw Error("Recovery unexpectedly restored sharing");

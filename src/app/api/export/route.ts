@@ -38,12 +38,20 @@ export async function GET(request: Request) {
     const format = new URL(request.url).searchParams.get("format");
     const { data: records, error } = await db.rpc("list_records");
     if (error) databaseError(error);
-    const [offers, priceHistory, seriesResult, scoring] = await Promise.all([
+    const json = format !== "csv" && format !== "xlsx";
+    const [offers, priceHistory, seriesResult, notebook, scoring] = await Promise.all([
       readAll(db, "offers", user.id),
       readAll(db, "price_history", user.id),
-      format !== "csv" && format !== "xlsx"
+      json
         ? db.rpc("get_game_series")
         : Promise.resolve({ data: [], error: null }),
+      json
+        ? db
+            .from("notebooks")
+            .select("content")
+            .eq("owner_id", user.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
       db
         .from("scoring_guide")
         .select("score_threshold, meaning")
@@ -52,6 +60,7 @@ export async function GET(request: Request) {
     ]);
     if (scoring.error) databaseError(scoring.error);
     if (seriesResult.error) databaseError(seriesResult.error);
+    if (notebook.error) databaseError(notebook.error);
     const scoringGuide = scoringGuideSchema.parse({
       entries: scoring.data?.length ? scoring.data : defaultScoringGuide,
     }).entries;
@@ -89,7 +98,10 @@ export async function GET(request: Request) {
         headers: { ...headers, "Content-Type": "text/csv; charset=utf-8" },
       });
     const series = seriesListSchema.parse(seriesResult.data);
-    return Response.json({ version: 3, ...data, series }, { headers });
+    return Response.json(
+      { version: 3, ...data, series, notebook: notebook.data?.content ?? "" },
+      { headers },
+    );
   } catch (e) {
     return apiError(e);
   }

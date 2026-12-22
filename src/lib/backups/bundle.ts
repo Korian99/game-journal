@@ -9,6 +9,7 @@ import { z } from "zod";
 import { excelExport, type ExportData } from "../export";
 import { journalEntrySchema, offerSchema } from "../contracts";
 import { appearancePaletteSchema } from "../../features/settings/appearance-contracts";
+import { notebookSchema } from "../../features/notebook/notebook";
 const id = z.uuid(),
   text = z.string(),
   row = z.object({ id, owner_id: id }).passthrough();
@@ -54,6 +55,7 @@ export const backupSnapshotSchema = z
       z.literal(7),
       z.literal(8),
       z.literal(9),
+      z.literal(10),
     ]),
     kind: z.literal("game-journal-daily"),
     ownerId: id,
@@ -77,6 +79,7 @@ export const backupSnapshotSchema = z
       game_series: z.array(gameSeriesSchema).optional(),
       game_series_members: z.array(gameSeriesMemberSchema).optional(),
       play_sessions: z.array(playSessionSchema).optional(),
+      notebook: notebookSchema.extend({ owner_id: id }).nullable().optional(),
       member_appearance: z.strictObject({
         member_id: id,
         mode: z.enum(["dark", "light"]),
@@ -126,6 +129,8 @@ export const backupSnapshotSchema = z
       ctx.addIssue({ code: "custom", message: "Missing version 8 appearance state" });
     if (snapshot.version >= 9 && !snapshot.sourceTables.play_sessions)
       ctx.addIssue({ code: "custom", message: "Missing version 9 play sessions" });
+    if (snapshot.version >= 10 && snapshot.sourceTables.notebook === undefined)
+      ctx.addIssue({ code: "custom", message: "Missing version 10 notebook" });
     if (
       snapshot.version >= 6 &&
       (!snapshot.sourceTables.data_check_preferences ||
@@ -143,6 +148,7 @@ export const backupSnapshotSchema = z
       game_series: snapshot.sourceTables.game_series ?? [],
       game_series_members: snapshot.sourceTables.game_series_members ?? [],
       play_sessions: snapshot.sourceTables.play_sessions ?? [],
+      notebook: snapshot.sourceTables.notebook ?? null,
       member_appearance: snapshot.sourceTables.member_appearance ?? null,
       data_check_preferences:
         snapshot.sourceTables.data_check_preferences ?? [],
@@ -157,6 +163,7 @@ export function parseBackupSnapshot(source: string): BackupSnapshot {
   const snapshot = backupSnapshotSchema.parse(JSON.parse(source) as unknown);
   const owner = snapshot.ownerId;
   const appearance = snapshot.sourceTables.member_appearance;
+  const notebook = snapshot.sourceTables.notebook;
   const owned = [
     ...snapshot.sourceTables.games,
     ...snapshot.sourceTables.playthroughs,
@@ -176,6 +183,7 @@ export function parseBackupSnapshot(source: string): BackupSnapshot {
     owned.some((row) => row.owner_id !== owner) ||
     snapshot.sourceTables.member.id !== owner ||
     (appearance && appearance.member_id !== owner) ||
+    (notebook && notebook.owner_id !== owner) ||
     (snapshot.sourceTables.notification_preferences &&
       snapshot.sourceTables.notification_preferences.owner_id !== owner)
   )

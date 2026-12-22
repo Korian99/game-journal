@@ -229,3 +229,40 @@ it("keeps version 9 play sessions through the bundle and the recovery script", a
   // Older snapshots still read, with no sessions.
   expect(parseBackupSnapshot(JSON.stringify(snapshot)).sourceTables.play_sessions).toEqual([]);
 });
+
+it("keeps version 10 notes through the bundle and the recovery script", async () => {
+  const snapshot = backupFixture();
+  const target = "78787878-7878-4878-8878-787878787878";
+  const content = "Hades II\nIt's out; \\ drop";
+  const v10 = {
+    ...snapshot,
+    version: 10,
+    sourceTables: {
+      ...snapshot.sourceTables,
+      data_check_preferences: [],
+      data_check_dismissals: [],
+      game_series: [],
+      game_series_members: [],
+      member_appearance: null,
+      play_sessions: [],
+      notebook: { owner_id: snapshot.ownerId, content },
+    },
+  };
+  const withNotebook = (notebook: unknown) =>
+    JSON.stringify({ ...v10, sourceTables: { ...v10.sourceTables, notebook } });
+  const bundle = await buildBackupBundle(JSON.stringify(v10), runId);
+  const restored = verifyBackupBundle(bundle.json.bytes, bundle.excel.bytes, bundle.manifest.bytes);
+  expect(restored.sourceTables.notebook?.content).toBe(content);
+  const recovery = restoreSql(restored, target);
+  expect(recovery.sql).toContain("insert into public.notebooks(owner_id,content)");
+  expect(recovery.sql).toContain("It''s out");
+  expect(recovery.summary.notebookCharacters).toBe(content.length);
+
+  // Someone who never wrote a note has none to restore, but the key must be there.
+  const empty = parseBackupSnapshot(withNotebook(null));
+  expect(restoreSql(empty, target).sql).not.toContain("insert into public.notebooks");
+  expect(() => parseBackupSnapshot(withNotebook(undefined))).toThrow(/version 10/);
+  expect(() => parseBackupSnapshot(withNotebook({ owner_id: target, content }))).toThrow(/otro propietario/);
+  // Older snapshots still read, with no notes.
+  expect(parseBackupSnapshot(JSON.stringify(snapshot)).sourceTables.notebook).toBeNull();
+});

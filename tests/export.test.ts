@@ -30,6 +30,11 @@ function builder(table: string) {
     },
     order: () => b,
     limit: () => b,
+    maybeSingle: async () => ({
+      data:
+        (tables[table] ?? []).find((r) => r.owner_id === query.owner) ?? null,
+      error: errors[table] ? { message: errors[table] } : null,
+    }),
     gt: (_: string, value: string) => {
       query.after = value;
       return b;
@@ -327,4 +332,22 @@ it("exports ordered series in JSON while CSV avoids a series query", async () =>
   expect(
     rpc.mock.calls.slice(priorCalls).map((call: unknown[]) => call[0]),
   ).not.toContain("get_game_series");
+});
+
+it("exports the notebook of the signed-in account in JSON only", async () => {
+  tables.notebooks = [
+    { owner_id: "someone-else", content: "Not mine" },
+    { owner_id: owner, content: "Hades II\nIt's out" },
+  ];
+  expect((await (await GET(request("json"))).json()).notebook).toBe(
+    "Hades II\nIt's out",
+  );
+  tables.notebooks = [];
+  expect((await (await GET(request("json"))).json()).notebook).toBe("");
+  queries = [];
+  await GET(request("xlsx"));
+  await GET(request("csv"));
+  expect(queries.map((query) => query.table)).not.toContain("notebooks");
+  errors.notebooks = "Notebook unavailable";
+  expect((await GET(request("json"))).ok).toBe(false);
 });
