@@ -19,6 +19,8 @@ const yesterdayNoon = () => {
 };
 
 const firstPage = [
+  // A post type this page doesn't know yet is skipped, not fatal.
+  { kind: "future-kind", id: "70000000-0000-4000-8000-000000000001", at: minutesAgo(0.2), friendId: nico, friend: "Nico", title: "Desconocido", cover: null },
   {
     kind: "started",
     id: "20000000-0000-4000-8000-000000000009",
