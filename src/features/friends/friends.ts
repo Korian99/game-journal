@@ -97,8 +97,35 @@ export const feedItemSchema = z.discriminatedUnion("kind", [
 ]);
 export type FeedItem = z.infer<typeof feedItemSchema>;
 
+const feedCursorSchema = z.object({
+  at: z.iso.datetime({ offset: true }),
+  kind: z.string().min(1),
+  id,
+});
+
+/**
+ * Where the next page starts, taken from the last post of this one. The time
+ * alone would skip posts that share it, so it carries the exact post.
+ */
+export function feedCursor(rows: unknown[]) {
+  const last = rows.flatMap((row) => feedCursorSchema.safeParse(row).data ?? []).at(-1);
+  return last ? [last.at, last.kind, last.id].join("|") : null;
+}
+
 export const feedQuerySchema = z.object({
-  before: z.iso.datetime({ offset: true }).optional(),
+  before: z
+    .union([
+      z
+        .string()
+        .transform((value) => {
+          const [at, kind, id] = value.split("|");
+          return { at, kind, id };
+        })
+        .pipe(feedCursorSchema),
+      // Pages opened before the cursor named the post send only its time.
+      feedCursorSchema.shape.at.transform((at) => ({ at, kind: null, id: null })),
+    ])
+    .optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
 

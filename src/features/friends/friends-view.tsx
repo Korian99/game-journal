@@ -22,6 +22,7 @@ const feedPageSchema = z.object({
       return item.success ? [item.data] : [];
     }),
   ),
+  // Sent back as it came; only the API knows what is in it.
   nextBefore: z.string().nullable(),
 });
 export const friendsListSchema = z.object({
@@ -37,6 +38,13 @@ const filters: [Filter, string][] = [
   ["started", "Empezados"],
   ["finished", "Terminados"],
 ];
+
+const emptyFilterTitles: Record<Exclude<Filter, "all">, string> = {
+  review: "No hay reseñas",
+  session: "No hay sesiones",
+  started: "No hay juegos empezados",
+  finished: "No hay juegos terminados",
+};
 
 const avatarColors = ["#3b82f6", "#16a34a", "#c026d3", "#ea580c", "#0891b2", "#dc2626", "#7c3aed", "#ca8a04"];
 /** A steady colour per friend, so the same person always looks the same. */
@@ -388,9 +396,17 @@ export function FriendsView({
         {state === "loading" && <p className="muted">Cargando…</p>}
         {state === "ready" && !shown.length && (
           <section className="panel friends-empty">
-            <h2>Todavía no hay novedades</h2>
+            <h2>
+              {filter === "all" || !items.length
+                ? "Todavía no hay novedades"
+                : emptyFilterTitles[filter]}
+            </h2>
             <p className="muted">
-              Cuando tus amigos reseñen un juego o anoten una sesión, va a aparecer acá.
+              {!items.length
+                ? "Cuando tus amigos reseñen un juego o anoten una sesión, va a aparecer acá."
+                : nextBefore
+                  ? "No aparecen entre las novedades más recientes. Tocá Ver más para buscar en las anteriores."
+                  : "Cuando haya, van a aparecer acá."}
             </p>
           </section>
         )}
