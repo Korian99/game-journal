@@ -26,13 +26,29 @@ export function GameThemeArtwork({ entry }: { entry: JournalEntry }) {
   );
 }
 
+/** Focuses the trigger, or the nearest thing to it when it is gone. */
+function focusAfter(trigger: HTMLButtonElement) {
+  // In order of preference: the open game's own button comes before the search.
+  const fallbacks = [
+    ".now-playing-settings",
+    ".library-use-theme button",
+    ".global-search-toggle",
+    ".global-search-trigger:not(:disabled)",
+  ].flatMap((selector) =>
+    Array.from(document.querySelectorAll<HTMLButtonElement>(selector)),
+  );
+  [trigger, ...fallbacks]
+    .find((button) => button.getClientRects().length > 0)
+    ?.focus();
+}
+
 export function GameThemeDialog({
   entry,
   appliedColor,
   onApply,
   onRemove,
   onClose,
-  onReturnFocus,
+  trigger,
   onCustomizePalette,
 }: {
   entry: JournalEntry;
@@ -40,7 +56,8 @@ export function GameThemeDialog({
   onApply: (color: string) => void;
   onRemove?: () => void;
   onClose: () => void;
-  onReturnFocus: () => void;
+  /** The button that opened the dialog. */
+  trigger: HTMLButtonElement;
   onCustomizePalette?: () => void;
 }) {
   const [color, setColor] = useState(appliedColor ?? defaultGameThemeColor);
@@ -78,7 +95,7 @@ export function GameThemeDialog({
       onClose={onClose}
       onCloseAutoFocus={(event) => {
         event.preventDefault();
-        onReturnFocus();
+        focusAfter(trigger);
       }}
     >
       <div className="modal-body game-theme-dialog" style={gameThemeStyle(color)}>
