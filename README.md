@@ -31,7 +31,7 @@ npm run test:database
 npm run test:e2e
 ```
 
-La prueba autenticada requiere una cuenta **descartable e invitada**, con biblioteca vacía, mediante `E2E_EMAIL` y `E2E_PASSWORD`. Crea datos de prueba; nunca ejecutarla con una cuenta personal. Los SQL de integración en `tests/*.integration.sql` se ejecutan en transacciones con rollback. Para entornos con proxy, `PLAYWRIGHT_PROXY_FROM_ENV=1` habilita el proxy HTTP del entorno en Chromium.
+La prueba autenticada requiere una cuenta **descartable e invitada**, con biblioteca vacía, mediante `E2E_EMAIL` y `E2E_PASSWORD`. Crea datos de prueba; nunca ejecutarla con una cuenta personal. Los SQL de integración en `tests/database` se ejecutan en transacciones con rollback. Para entornos con proxy, `PLAYWRIGHT_PROXY_FROM_ENV=1` habilita el proxy HTTP del entorno en Chromium.
 
 ## Configuración
 

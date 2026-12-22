@@ -84,7 +84,17 @@ The earlier folder refactor preserved behavior. The additional reliability and a
 
 ## Checks
 
-Run npm test for the unit tests, npm run build for the production build, and npm run typecheck for TypeScript. Browser tests live under e2e; authenticated tests require a disposable fixture account as described in the README. SQL integration checks live under tests and use rollback transactions.
+Run npm test for the unit tests, npm run build for the production build, and npm run typecheck for TypeScript. Authenticated browser tests (e2e/authenticated.spec.ts) require a disposable fixture account as described in the README.
+
+Tests live in folders named after the src/features folder they cover:
+
+| Folder              | What it holds                                                                                              | Command               |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------- |
+| `tests/unit/area`   | Rules, API routes and data handling. The areas `backups`, `shared` and `repository` aren't features.        | npm test              |
+| `e2e/mocked/area`   | Real screens in a browser with made-up API answers. Shared helpers are in `support`.                       | npm run test:browser  |
+| `tests/database`    | SQL checks against a disposable database, inside transactions that roll back.                              | npm run test:database |
+
+On a pull request, scripts/pick-checks.mjs decides from the changed files if GitHub runs the browser and database tests; the summary of the "Pick checks" job says why. Lint, types, unit tests and the build always run, and everything runs on main. When you add a folder, add its rule to that file: a unit test fails until it has one, and also if a suite uses a file whose rule skips that suite.
 
 ## Reliability and daily-use improvements
 
@@ -113,7 +123,7 @@ Follow a save now: editor → Zod request validation → membership/duplicate ch
 
 ## Repeatable verification
 
-npm run lint, npm test, npm run build, npm run typecheck and npm run test:browser are required by CI. Mocked browser tests use real components with synthetic API data; they require no private account.
+npm run lint, npm test, npm run build and npm run typecheck run on every pull request; npm run test:browser and npm run test:database run when the changed files need them (see [Checks](#checks)). Mocked browser tests use real components with synthetic API data; they require no private account.
 
 npm run test:database creates isolated Docker PostgreSQL databases, applies every migration as `postgres` (the role production uses, not a superuser), runs rollback integration tests and restores a simulated external bundle into a second empty database with a new owner. It has no production connection-string option.
 
