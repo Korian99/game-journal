@@ -35,7 +35,8 @@ export function ImportExportPanel({
       </div>
       <p className="fine-print">
         Excel y JSON incluyen todos tus juegos, páginas e historial de precios.
-        CSV incluye los juegos. Guardá una copia fuera de la app.
+        JSON incluye también tu Cuaderno. CSV incluye los juegos. Guardá una
+        copia fuera de la app.
       </p>
     </article>
   );

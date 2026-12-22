@@ -42,19 +42,27 @@ export function restoreSql(
     "set local game_journal.quiet_reviews='on';",
     "select pg_advisory_xact_lock(hashtextextended('game-journal-restore',0));",
     "do $$ begin",
-    " if exists(select 1 from public.games) or exists(select 1 from public.playthroughs) or exists(select 1 from public.offers) or exists(select 1 from public.imports) or exists(select 1 from public.notifications) or exists(select 1 from public.scoring_guide) or exists(select 1 from public.data_check_preferences) or exists(select 1 from public.data_check_dismissals) or exists(select 1 from public.game_series) or exists(select 1 from public.game_series_members) or exists(select 1 from public.play_sessions) then raise exception 'El proyecto de destino no está vacío';end if;",
+    " if exists(select 1 from public.games) or exists(select 1 from public.playthroughs) or exists(select 1 from public.offers) or exists(select 1 from public.imports) or exists(select 1 from public.notifications) or exists(select 1 from public.scoring_guide) or exists(select 1 from public.data_check_preferences) or exists(select 1 from public.data_check_dismissals) or exists(select 1 from public.game_series) or exists(select 1 from public.game_series_members) or exists(select 1 from public.play_sessions) or exists(select 1 from public.notebooks where content<>'') then raise exception 'El proyecto de destino no está vacío';end if;",
     " if not exists(select 1 from public.members where id='" +
       targetOwner +
       "'::uuid and active) then raise exception 'Creá primero la cuenta invitada de destino';end if;",
     "end $$;",
   ];
-  function insert(table: string, rows: Record<string, unknown>[], suffix = "") {
+  function insert(
+    table: string,
+    rows: Record<string, unknown>[],
+    suffix = "",
+    columns = "",
+  ) {
     if (!rows.length) return;
     const json = JSON.stringify(rows).replaceAll("'", "''");
     sections.push(
       "insert into public." +
         table +
-        " select * from jsonb_populate_recordset(null::public." +
+        (columns && "(" + columns + ")") +
+        " select " +
+        (columns || "*") +
+        " from jsonb_populate_recordset(null::public." +
         table +
         ",'" +
         json +
@@ -70,6 +78,10 @@ export function restoreSql(
   if (tables.member_appearance)
     insert("member_appearance", [{ ...tables.member_appearance, member_id: targetOwner }],
       " on conflict (member_id) do update set mode=excluded.mode,palette=excluded.palette,playthrough_id=excluded.playthrough_id,accent=excluded.accent");
+  // Named columns, so the table can gain others that older copies do not have.
+  if (tables.notebook)
+    insert("notebooks", [{ ...tables.notebook, owner_id: targetOwner }],
+      " on conflict (owner_id) do update set content=excluded.content", "owner_id,content");
   insert("offers", offers);
   insert("price_history", owned(snapshot.priceHistory));
   insert("imports", owned(tables.imports));
@@ -93,6 +105,7 @@ export function restoreSql(
       playthroughs: plays.length,
       trash: plays.filter((row) => row.deleted_at != null).length,
       playSessions: tables.play_sessions.length,
+      notebookCharacters: tables.notebook?.content.length ?? 0,
       offers: offers.length,
       priceHistory: snapshot.priceHistory.length,
       imports: tables.imports.length,

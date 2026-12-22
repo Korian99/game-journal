@@ -8,7 +8,7 @@ insert into public.members(id,display_name) values
  ('77777777-7777-4777-8777-777777777771','Backup one'),
  ('77777777-7777-4777-8777-777777777772','Backup two');
 do $fixtures$
-declare gid uuid; play_id uuid; oid uuid; run uuid; saved jsonb;
+declare gid uuid; play_id uuid; oid uuid; run uuid; saved jsonb; missing text;
 begin
  insert into public.games(owner_id,data) values
  ('77777777-7777-4777-8777-777777777771','{"title":"Snapshot fixture","platforms":"PC"}') returning id into gid;
@@ -18,6 +18,8 @@ begin
  ('77777777-7777-4777-8777-777777777771','light',play_id,'#aabbcc');
  insert into public.play_sessions(owner_id,entry_id,played_on,note,hours) values
  ('77777777-7777-4777-8777-777777777771',play_id,'2026-12-16','PRIVATE_SESSION',2.5);
+ insert into public.notebooks(owner_id,content) values
+ ('77777777-7777-4777-8777-777777777771',E'PRIVATE_NOTE\nsecond line');
  insert into public.offers(owner_id,game_id,url,store,product,region) values
  ('77777777-7777-4777-8777-777777777771',gid,'https://store.steampowered.com/app/620/','steam','620','AR') returning id into oid;
  insert into public.price_history(owner_id,offer_id,price,currency,discount) values
@@ -28,7 +30,22 @@ begin
  if saved#>>'{sourceTables,play_sessions,0,note}' is distinct from 'PRIVATE_SESSION'
     or saved#>>'{sourceTables,play_sessions,0,hours}' is distinct from '2.50'
     or jsonb_array_length(saved#>'{sourceTables,play_sessions}')<>1 then raise exception 'Incomplete play session snapshot'; end if;
- if saved->>'version' is distinct from '9' or
+ if saved#>'{sourceTables,notebook}' is distinct from jsonb_build_object(
+      'owner_id','77777777-7777-4777-8777-777777777771','content',E'PRIVATE_NOTE\nsecond line'
+    ) then raise exception 'Incomplete notebook snapshot'; end if;
+ -- A new table has to be saved in the snapshot or listed here with the reason it is not.
+ select string_agg(c.relname,', ' order by c.relname) into missing
+   from pg_class c join pg_namespace n on n.oid=c.relnamespace
+   where n.nspname='public' and c.relkind in ('r','p')
+     and not saved->'sourceTables' ? c.relname::text
+     and c.relname not in (
+       'members','notebooks','offers','price_history', -- saved under another key
+       'backup_runs','external_backup_runs','refresh_runs','notification_deliveries', -- history of automatic jobs
+       'push_subscriptions', -- belongs to a device, which has to subscribe again
+       'friendships','feed_edits' -- friends and their feed are not restored, like sharing
+     );
+ if missing is not null then raise exception 'Tables missing from the backup: %', missing; end if;
+ if saved->>'version' is distinct from '10' or
     saved#>'{sourceTables,member_appearance}' is distinct from jsonb_build_object(
       'member_id','77777777-7777-4777-8777-777777777771','mode','light','palette',null,
       'playthrough_id',play_id,'accent','#aabbcc'
@@ -49,7 +66,9 @@ begin
  insert into public.price_history select * from jsonb_populate_recordset(null::public.price_history,saved->'priceHistory');
  if not exists(select 1 from public.playthroughs where game_id=gid and data->>'notes'='PRIVATE_BACKUP'
    and source_snapshot->>'original'='source') then raise exception 'Restore lost original data';end if;
- perform private.capture_daily_backup('77777777-7777-4777-8777-777777777772');
+ run:=private.capture_daily_backup('77777777-7777-4777-8777-777777777772');
+ if (select payload->'sourceTables'->'notebook' from private.backup_snapshots where run_id=run) is distinct from 'null'::jsonb
+   then raise exception 'Missing notebook is not recorded as empty'; end if;
 end $fixtures$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','77777777-7777-4777-8777-777777777772',true);
