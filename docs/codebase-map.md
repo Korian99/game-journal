@@ -40,7 +40,10 @@ Put feature-specific UI and domain modules together under `src/features`; use `s
 
 | File                                            | Responsibility                                                                                                                              |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| src/features/journal/journal-app.tsx            | Page composition, navigation, choosing an entry to edit, and wiring user actions.                                                           |
+| src/features/journal/journal-app.tsx            | Page composition, choosing an entry to edit, and wiring user actions.                                                                       |
+| src/features/journal/journal-navigation.tsx     | The side menu and the phone bar, from one list of entries.                                                                                  |
+| src/features/journal/journal-topbar.tsx         | The top bar: the current game or the search, Cuaderno, and notifications.                                                                   |
+| src/features/library/use-game-page.ts           | Opens and closes the page of a game in Biblioteca, and keeps the place in the list.                                                         |
 | src/features/journal/use-journal-data.ts         | Loads games, offers, sharing, and notifications; subscribes to Realtime; manages loading, success, and error state.                         |
 | src/features/journal/use-journal-location.ts    | Stores the active tab, filters, and sorting in the URL, remembers them for each tab, and refuses to change screen over unsaved work.        |
 | src/lib/unsaved-work.ts                         | Lists every kind of unsaved work, with the message each one shows. Every way out of a screen, and signing out, asks here.                   |

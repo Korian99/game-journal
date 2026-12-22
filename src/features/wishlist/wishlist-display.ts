@@ -36,6 +36,12 @@ export function wishlistPlatforms(
     (platform) => platforms.has(platform),
   );
 }
+/** The games that some store sells below its usual price now. */
+export function discountedGameIds(offers: Offer[]): Set<string> {
+  return new Set(
+    offers.filter((offer) => hasActiveDiscount([offer])).map((offer) => offer.game_id),
+  );
+}
 export function hasActiveDiscount(
   offers: Pick<Offer, "price" | "discount" | "status" | "error">[],
 ): boolean {
