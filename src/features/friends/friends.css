@@ -292,3 +292,17 @@
 .friend-post-you {
   color: var(--muted);
 }
+.friend-post-session + .friend-post-session {
+  margin-top: 10px;
+}
+.friend-post-session .friend-post-score {
+  margin-top: 8px;
+}
+.friend-post-edited {
+  color: var(--muted);
+  font-size: 12px;
+}
+.friend-post-text + .friend-post-score,
+.friend-post-session + .friend-post-score {
+  margin-top: 10px;
+}

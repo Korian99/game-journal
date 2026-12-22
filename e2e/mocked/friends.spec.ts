@@ -59,6 +59,30 @@ const firstPage = [
     reason: "Quería ver si estaba a la altura del primero.",
     comments: "Difícil pero justo, la música es una locura.",
   },
+  // Same person, game and day as the review above: they join it in one card.
+  {
+    kind: "finished",
+    id: "20000000-0000-4000-8000-000000000001",
+    at: minutesAgo(2.1),
+    friendId: nan,
+    friend: "Nan",
+    title: "Hollow Knight: Silksong",
+    cover: coverUrl,
+    status: "completed",
+    device: "Switch 2",
+    rating: 92,
+  },
+  {
+    kind: "edit",
+    id: "60000000-0000-4000-8000-000000000002",
+    at: minutesAgo(2.2),
+    friendId: nan,
+    friend: "Nan",
+    title: "Hollow Knight: Silksong",
+    cover: coverUrl,
+    status: "completed",
+    fields: ["hours", "period"],
+  },
   {
     kind: "review",
     id: "20000000-0000-4000-8000-000000000002",
@@ -191,9 +215,13 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await expect(today.getByRole("listitem").nth(1)).toContainText("anotó una sesión");
     await expect(today.getByRole("listitem").nth(1)).toContainText("2,5 h");
     const review = today.getByRole("listitem").nth(2);
-    await expect(review).toContainText("reseñó");
+    // One card for Nan's finish, review and edit of the same game today.
+    await expect(review).toContainText("Nanterminó, reseñó y modificó");
+    await expect(review.getByLabel("Puntuación: 92/100")).toHaveCount(1);
+    await expect(review).toContainText("Switch 2");
+    await expect(review.getByLabel("Datos modificados")).toHaveText("ModificóHs. jugadasPeríodo");
     await expect(review.getByLabel("Puntuación: 92/100")).toBeVisible();
-    await expect(review).toContainText("Terminado");
+    await expect(review).toContainText("✓ Terminado");
     await expect(review).toContainText("Quería ver si estaba a la altura del primero.");
     await expect(review).toContainText("Difícil pero justo");
     await expect(review).not.toContainText("Memorabilidad");
@@ -213,15 +241,17 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await page.getByRole("button", { name: "Todo", exact: true }).click();
     await page.getByRole("button", { name: "Ver más" }).click();
     await expect(page.locator(".friend-post")).toHaveCount(7);
-    const edit = page.locator(".friend-post-edit");
+    const edit = page.locator(".friend-post-edit").filter({ hasText: "Astro Bot" });
     await expect(edit).toContainText("Nicomodificó");
     await expect(edit.getByLabel("Datos modificados")).toHaveText("Hs. jugadasConsola");
     await expect(page.getByText("Primera vez que le gano a Hécate.")).toBeVisible();
-    const dropped = page.locator(".friend-post-finished");
+    const dropped = page.locator(".friend-post-finished").filter({ hasText: "Metroid Dread" });
     await expect(dropped).toContainText("Nanlo dejó");
     await expect(dropped.getByLabel("Puntuación: 60/100")).toBeVisible();
     await page.getByRole("button", { name: "Terminados", exact: true }).click();
-    await expect(page.locator(".friend-post")).toHaveCount(1);
+    // Under a filter, a card keeps only the matching parts.
+    await expect(page.locator(".friend-post")).toHaveCount(2);
+    await expect(page.locator(".friend-post").first()).not.toContainText("modificó");
     await page.getByRole("button", { name: "Todo", exact: true }).click();
     await expect(page.getByRole("button", { name: "Ver más" })).toHaveCount(0);
   });
