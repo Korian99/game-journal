@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { effectiveCoverUrl, parseCoverImageUrl } from "@/lib/covers";
+import { releaseLabel } from "@/lib/releases";
+import { statuses, type Status } from "@/lib/types";
 
 const id = z.uuid();
 const optionalText = z
@@ -86,6 +88,8 @@ export const feedItemSchema = z.discriminatedUnion("kind", [
     ...feedBase,
     kind: z.literal("edit"),
     fields: z.array(z.string()).catch([]),
+    // What each field changed to. Older pages and posts may not have it.
+    changes: z.record(z.string(), z.unknown()).catch({}).default({}),
   }),
   z.object({
     ...feedBase,
@@ -152,3 +156,39 @@ export const editedFieldLabels: Record<string, string> = {
   pages: "Páginas",
   reminder: "Recordatorio",
 };
+
+const scaleLabels: Record<string, string> = { indie: "Indie", aa: "AA", aaa: "AAA" };
+
+/** Text longer than this goes on its own line instead of a chip. */
+const longValue = 40;
+
+export type EditedChange = { field: string; label: string; value: string | null; long: boolean };
+
+function changeValue(field: string, value: unknown): string | null {
+  if (field === "cover") return null;
+  if (value === null || value === undefined || value === "") return "—";
+  if (field === "pages" && Array.isArray(value))
+    return value.length ? `${value.length} ${value.length === 1 ? "página" : "páginas"}` : "—";
+  if (typeof value === "number") {
+    if (field === "hours") return value.toLocaleString("es-AR", { maximumFractionDigits: 2 }) + " h";
+    if (field === "memorability") return `${value}/10`;
+    return value.toLocaleString("es-AR", { useGrouping: false });
+  }
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text) return "—";
+  if (field === "status") return statuses[text as Status] ?? text;
+  if (field === "scale") return scaleLabels[text] ?? text;
+  if (field === "release") return releaseLabel({ release: text, year: null });
+  return text;
+}
+
+/** The fields an edit post lists, with what each changed to when the post has it. */
+export function editedChanges(fields: string[], changes: Record<string, unknown>): EditedChange[] {
+  return fields.flatMap((field) => {
+    const label = editedFieldLabels[field];
+    if (!label) return [];
+    const value = field in changes ? changeValue(field, changes[field]) : null;
+    return [{ field, label, value, long: (value?.length ?? 0) > longValue }];
+  });
+}

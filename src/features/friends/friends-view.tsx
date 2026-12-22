@@ -4,7 +4,7 @@ import { z } from "zod";
 import { apiRequest } from "@/lib/api-client";
 import { statuses, type Status } from "@/lib/types";
 import {
-  editedFieldLabels,
+  editedChanges,
   feedItemSchema,
   friendSchema,
   personSchema,
@@ -136,10 +136,6 @@ const actions: Record<FeedItem["kind"], string> = {
   edit: "modificó",
 };
 
-function editedFields(fields: string[]) {
-  const labels = fields.flatMap((field) => (editedFieldLabels[field] ? [editedFieldLabels[field]] : []));
-  return labels.length ? labels : ["Datos"];
-}
 
 function actionLabel(item: FeedItem) {
   return item.kind === "finished" && item.status === "abandoned" ? "lo dejó" : actions[item.kind];
@@ -208,7 +204,13 @@ function FeedPost({ group, now }: { group: FeedGroup; now: Date }) {
   const [finished] = of("finished");
   const [review] = of("review");
   const sessions = of("session");
-  const edited = [...new Set(of("edit").flatMap((item) => editedFields(item.fields)))];
+  // Newest first, so a field changed twice shows its latest value.
+  const edited = of("edit")
+    .flatMap((item) => editedChanges(item.fields, item.changes))
+    .filter((change, index, all) => all.findIndex((other) => other.field === change.field) === index);
+  const editedTexts = edited.filter((change) => change.long);
+  const editedChips = edited.filter((change) => !change.long);
+  const anyEdit = of("edit").length > 0;
   const status = statusLabel(items[0].status);
   const rating = review?.rating ?? (finished?.kind === "finished" ? finished.rating : null);
   const device = finished?.device ?? started?.device ?? null;
@@ -267,16 +269,29 @@ function FeedPost({ group, now }: { group: FeedGroup; now: Date }) {
             <p className="friend-post-note">{session.note}</p>
           </div>
         ))}
-        {edited.length > 0 && (
+        {anyEdit && (editedChips.length > 0 || editedTexts.length === 0) && (
           <p className="friend-post-score" aria-label="Datos modificados">
             {(started || finished || review || sessions.length > 0) && <small className="friend-post-edited">Modificó</small>}
-            {edited.map((label) => (
-              <span key={label} className="friend-chip">
-                {label}
+            {editedChips.length === 0 && <span className="friend-chip">Datos</span>}
+            {editedChips.map((change) => (
+              <span key={change.field} className="friend-chip">
+                {change.value == null ? (
+                  change.label
+                ) : (
+                  <>
+                    <small className="friend-chip-label">{change.label}</small> {change.value}
+                  </>
+                )}
               </span>
             ))}
           </p>
         )}
+        {editedTexts.map((change) => (
+          <section key={change.field} className="friend-post-text">
+            <h4>{change.label}</h4>
+            <p>{change.value}</p>
+          </section>
+        ))}
       </div>
     </li>
   );
