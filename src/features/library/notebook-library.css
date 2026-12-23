@@ -205,12 +205,6 @@
   font-weight: 700;
 }
 
-.notebook-filter-year {
-  color: var(--muted);
-  font-size: 13px;
-  white-space: nowrap;
-}
-
 .notebook-library-filters[open] summary > svg:last-child {
   transform: rotate(180deg);
 }

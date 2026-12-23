@@ -42,36 +42,18 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const { db } = await authorized();
-    const { id, ...input } = z
-      .object({
-        id: z.uuid(),
-        watched: z.boolean().optional(),
-        target_price: z.number().nonnegative().nullable().optional(),
-      })
+    // The target price is saved with its entry, in /api/records.
+    const { id, watched } = z
+      .object({ id: z.uuid(), watched: z.boolean() })
       .parse(await bodyJson(request));
-
-    const { data: current, error: readError } = await db
+    const { data, error } = await db
       .from("offers")
-      .select("currency")
+      .update({ watched })
       .eq("id", id)
+      .select("id")
       .maybeSingle();
-    if (readError) databaseError(readError);
-    if (!current)
-      throw new HttpError("NOT_FOUND", "Página no encontrada.", 404);
-    const { error } = await db
-      .from("offers")
-      .update({
-        ...input,
-        ...(input.target_price === undefined
-          ? {}
-          : {
-              target_currency:
-                input.target_price === null ? null : current.currency,
-            }),
-      })
-      .eq("id", id);
-
     if (error) databaseError(error);
+    if (!data) throw new HttpError("NOT_FOUND", "Página no encontrada.", 404);
     return Response.json({ ok: true });
   } catch (e) {
     return apiError(e);

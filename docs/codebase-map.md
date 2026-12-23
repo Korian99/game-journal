@@ -13,6 +13,7 @@ src/
     auth/              Login and access UI
     backups/           Copies, recovery, Google Drive, and the manual export
     entries/           Game entry editor and shared badges
+    friends/           Amigos: the feed, and what each friend can see
     imports/           Spreadsheet and Google import flows
     journal/           Shared application shell, its address (URL state), and collection UI
     library/           Biblioteca modules: games/, history/, series/, and shared collection UI
@@ -21,13 +22,12 @@ src/
     search/            Global search
     sessions/          Play sessions of a game; the entry editor holds the unsaved text
     settings/          Data checks, backups, and account settings
-    shared/            Cross-view shared-games UI
     statistics/        Statistics panels, recaps, and export
+    steam-hours/       Compares recorded hours with Steam (see docs/steam-hours.md)
     stores/            Store editor and shared offer helpers
     suggestions/       Game suggestions
-    upcoming/          Upcoming-release mobile details
-    wishlist/          Wishlist pricing and display
-    ui/                Shared interface primitives, such as dialogs
+    upcoming/          Próximos
+    wishlist/          Lista de deseos: prices and display
   hooks/               Reusable stateful hooks
   lib/
     journal/           View rules, summaries, status, and journal types
@@ -50,7 +50,7 @@ ESLint keeps the folders in one direction, so a change in one screen can't break
 | src/features/journal/journal-messages.tsx       | Connection and loading warnings, errors, short notices, and the option to undo a deletion.                                                  |
 | src/features/entries/use-entry-saving.ts        | Saves an entry, and asks first when it looks like another game.                                                                             |
 | src/features/entries/use-entry-removal.ts       | Moves an entry to Papelera, and undoes the last one for ten seconds.                                                                        |
-| src/features/journal/use-journal-data.ts         | Loads games, offers, sharing, and notifications; subscribes to Realtime; manages loading, success, and error state.                         |
+| src/features/journal/use-journal-data.ts         | Loads games, offers, and notifications; subscribes to Realtime; manages loading, success, and error state.                         |
 | src/features/journal/use-journal-location.ts    | Stores the active tab, filters, and sorting in the URL, remembers them for each tab, and refuses to change screen over unsaved work.        |
 | src/lib/unsaved-work.ts                         | Lists every kind of unsaved work, with the message each one shows. Every way out of a screen, and signing out, asks here.                   |
 | src/features/journal/use-journal-collection.ts  | Applies search, date, status, discount, and platform filters; calculates summaries and filter choices.                                       |
@@ -91,8 +91,6 @@ The components handle presentation, hooks handle state and effects, and small he
 - supabase/functions/: Deno workers for prices, notifications, and invitations.
 - supabase/migrations/: versioned database changes and database functions.
 
-The earlier folder refactor preserved behavior. The additional reliability and app changes are described below.
-
 ## Checks
 
 Run npm test for the unit tests, npm run build for the production build, and npm run typecheck for TypeScript. Authenticated browser tests (e2e/authenticated.spec.ts) require a disposable fixture account as described in the README.
@@ -101,37 +99,37 @@ Tests live in folders named after the src/features folder they cover:
 
 | Folder              | What it holds                                                                                              | Command               |
 | ------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------- |
-| `tests/unit/area`   | Rules, API routes and data handling. The areas `shared` and `repository` aren't features.                   | npm test              |
-| `e2e/mocked/area`   | Real screens in a browser with made-up API answers. Shared helpers are in `support`.                       | npm run test:browser  |
+| `tests/unit/<area>` | Rules, API routes and data handling. The areas `shared` and `repository` aren't features.                   | npm test              |
+| `e2e/mocked/<area>` | Real screens in a browser with made-up API answers. Shared helpers are in `support`.                       | npm run test:browser  |
 | `e2e/app.spec.ts`   | Login, invitation and password pages of the built app, and that private pages and APIs reject visitors.     | npm run test:e2e      |
 | `tests/database`    | SQL checks against a disposable database, inside transactions that roll back.                              | npm run test:database |
 
 On a pull request, scripts/pick-checks.mjs decides from the changed files if GitHub runs the browser and database tests; the summary of the "Pick checks" job says why. Lint, types, unit tests, the build and the login tests always run, and everything runs on main. When you add a folder, add its rule to that file: a unit test fails until it has one, and also if a suite uses a file whose rule skips that suite.
 
-## Reliability and daily-use improvements
+## How the main parts work
 
-JournalApp still composes the page. The additional feature modules keep new behavior out of the main screen:
+JournalApp composes the page. The rest of the behavior is in these modules:
 
-- components/games/editor/{main,playthrough,review,more}-tab.tsx render the four editor panels. EntryEditor owns one draft, validates it once, warns on every unsaved close path, and retains it after failed saves. A saving state keeps a spinner/status visible in the sticky dialog header, disables draft fields, and blocks repeated submissions through one shared save guard. Failed saves unlock the preserved draft. Offer price targets share that draft and are validated by Guardar entrada, which sends them with the entry: save_record_with_targets saves both or neither; leaving the target field no longer starts a competing automatic save. Play-date edits derive Período as YYYY or YYYY-YYYY in both the shared draft and save API, including dates filled by status transitions. Manual approximate periods remain available when dates are unchanged. There is no persistent offline queue.
-- lib/contracts.ts and lib/imports/contracts.ts define Zod response schemas. TypeScript describes expected values at build time; Zod checks the JSON actually received at runtime.
-- lib/resource.ts models independent loading, freshness and errors while retaining successful data. Use load() when nothing changed (first load, returning to the tab): it joins a read that is already running. Use refresh() after any change: a read that began before the change is dropped and made again. useJournalData coalesces Realtime bursts and refreshes only affected resources. A failed notifications request cannot erase the library.
-- lib/api-errors.ts is the one place that turns a failure into a response. Throw HttpError (or namedError) with the text the person should read, let Zod errors from the request pass, check stored or external data with trustedData, and pass database errors to databaseError. Anything else is a server fault: it is logged with "[api]" and answered with 500 and a general text. apiRequest throws ApiRequestError, including structured field errors/details.
-- lib/journal/duplicates.ts compares normalized titles and canonical store identities, including separately stored offers. Warnings require an explicit choice; existing games are never merged automatically.
-- EntryEditor edits status, priority and access through the validated save endpoint and server revision. List quick actions and their trailing column were removed at the owner's request. The shared save endpoint still fills a missing start date on a transition to Jugando, or a missing finish date on a transition to Terminado, using Argentina's calendar date. Nonblank dates and unchanged statuses are preserved.
-- lib/journal/statistics.ts calculates Biblioteca year cohorts, unique games, recorded hours, ratings and interpretable estimates. statistics-panel.tsx displays the comparison. Missing/ambiguous values never become zero samples.
-- lib/notifications/history.ts and app/api/notifications provide keyset pagination, exact unread counts and owner-scoped read actions. components/notifications/notification-drawer.tsx is the accessible bell drawer; push subscription behavior remains in api/push. lib/notifications/read-state.ts coordinates immediate read updates across the drawer, settings and bell count, with per-action rollback. Notification refreshes wait for pending saves; successful reads stay visible as read if refreshing fails. Read actions refresh only notifications, and the drawer can close while saving.
+- src/features/entries/editor/ has one file for each page of the entry form: principal-page.tsx, main-tab.tsx, playthrough-tab.tsx, review-tab.tsx and more-tab.tsx. EntryEditor owns one draft, validates it once, warns on every unsaved close path, and retains it after failed saves. A saving state keeps a spinner/status visible in the sticky dialog header, disables draft fields, and blocks repeated submissions through one shared save guard. Failed saves unlock the preserved draft. Offer price targets share that draft and are validated by Guardar entrada, which sends them with the entry: save_record_with_targets saves both or neither. Play-date edits derive Período as YYYY or YYYY-YYYY in both the shared draft and save API, including dates filled by status transitions. Manual approximate periods remain available when dates are unchanged. There is no persistent offline queue.
+- src/lib/contracts.ts and src/features/imports/contracts.ts define Zod response schemas. TypeScript describes expected values at build time; Zod checks the JSON actually received at runtime.
+- src/lib/resource.ts models independent loading, freshness and errors while retaining successful data. Use load() when nothing changed (first load, returning to the tab): it joins a read that is already running. Use refresh() after any change: a read that began before the change is dropped and made again. useJournalData coalesces Realtime bursts and refreshes only affected resources. A failed notifications request cannot erase the library.
+- src/lib/api-errors.ts is the one place that turns a failure into a response. Throw HttpError (or namedError) with the text the person should read, let Zod errors from the request pass, check stored or external data with trustedData, and pass database errors to databaseError. Anything else is a server fault: it is logged with "[api]" and answered with 500 and a general text. apiRequest throws ApiRequestError, including structured field errors/details.
+- src/lib/journal/duplicates.ts compares normalized titles and canonical store identities, including separately stored offers. Warnings require an explicit choice; existing games are never merged automatically.
+- EntryEditor edits status, priority and access through the validated save endpoint and server revision. The save endpoint fills a missing start date on a transition to Jugando, or a missing finish date on a transition to Terminado, using Argentina's calendar date. Nonblank dates and unchanged statuses are preserved.
+- src/features/statistics/statistics.ts calculates Biblioteca year cohorts, unique games, recorded hours, ratings and interpretable estimates. statistics-panel.tsx displays the comparison. Missing/ambiguous values never become zero samples.
+- src/features/notifications/history.ts and src/app/api/notifications provide keyset pagination, exact unread counts and owner-scoped read actions. src/features/notifications/notification-drawer.tsx is the accessible bell drawer; push subscriptions are in src/app/api/push. src/features/notifications/read-state.ts coordinates immediate read updates across the drawer, settings and bell count, with per-action rollback. Notification refreshes wait for pending saves; successful reads stay visible as read if refreshing fails. Read actions refresh only notifications, and the drawer can close while saving.
 
 The URL state also contains statistics controls and notification filters/open state. Refreshing or bookmarking preserves them.
 
 ## Recovery and deletion
 
-The game/playthrough separation is retained. playthroughs.deleted_at controls visibility, sharing and worker eligibility. Only controlled trash functions can change deletion state or permanently delete a trashed playthrough. Browser game deletion is revoked to prevent cascades bypassing trash. Imports identify trash matches and require restoration or skipping.
+The game/playthrough separation is retained. playthroughs.deleted_at controls visibility, the Amigos feed and worker eligibility. Only controlled trash functions can change deletion state or permanently delete a trashed playthrough. Browser game deletion is revoked to prevent cascades bypassing trash. Imports identify trash matches and require restoration or skipping.
 
 src/features/backups/ contains the manual export, snapshot validation, deterministic JSON/Excel bundles, Drive ownership checks, resumable uploads, worker coordination and recovery SQL generation. Credentials remain on the server and in Vault; public.external_backup_runs contains owner-readable metadata, and private tables hold connections/jobs.
 
 The protected Next Node worker is invoked by Supabase Cron. It exports a saved internal snapshot rather than re-reading changing live tables. A successful copy requires verified JSON, Excel and manifest files.
 
-Follow a save now: editor → Zod request validation → membership/duplicate checks → save_record_result (or save_record_with_targets) → canonical record plus revision in the same transaction → adopt that entry → refresh affected data. A later refresh failure is reported separately from the successful save.
+A save on the server: editor → Zod request validation → membership/duplicate checks → save_record_result (or save_record_with_targets) → canonical record plus revision in the same transaction → adopt that entry → refresh affected data. A later refresh failure is reported separately from the successful save.
 
 ## Repeatable verification
 
@@ -141,50 +139,46 @@ npm run test:database creates isolated Docker PostgreSQL databases, applies ever
 
 node scripts/sync-worker-domain.mjs updates the Deno worker's domain/type copies; --check verifies them in CI. npm run check:functions type-checks supabase/functions with Deno, the runtime they use in Supabase. It reads their packages from node_modules, so a function must import the same version that package.json has.
 
-See improvements-setup.md for exact SQL rollout and real Google authorization/recovery steps. Production SQL, deployment and a real external backup cycle remain separate setup actions.
+See [setup.md](setup.md) for how migrations and the app reach production, and [improvements-setup.md](improvements-setup.md) for Google Drive and recovery.
 
-## Diario
+## Histórico
 
-Diario reúne Recuerdo, Jugando, Terminado, No terminado y En pausa. Mantiene el año inicial 2024 y el orden por período; los filtros de estado y reseña y el orden de valoración se guardan en la URL. El filtro de reseña permite todas, con reseña o sin reseña; un cero cuenta como reseña, y la insignia de impresiones no sustituye ese campo. `src/features/library/history/journal-review.tsx` reúne reseña, memorabilidad e impresiones, usando reseña o impresiones numéricas × 10 en la insignia. Los campos originales se conservan sin conversión.
-
-Lista de deseos muestra una única lista: se retiraron las tarjetas repetidas de precios que aparecían debajo de la tabla. Se mantienen prioridad, acceso, precios y descuentos en la lista.
+Histórico (`journal` en el código y en la URL) reúne Recuerdo, Jugando, Terminado, No terminado y En pausa. Empieza con todos los años y ordena por valoración; los filtros y el orden se guardan en la URL. El filtro de reseña permite todas, con reseña o sin reseña; un cero cuenta como reseña, y la insignia de impresiones no sustituye ese campo. `src/features/library/history/journal-review.tsx` reúne reseña, memorabilidad e impresiones, usando reseña o impresiones numéricas × 10 en la insignia. Los campos originales se conservan sin conversión.
 
 ## Guía de reseñas
 
-`lib/scoring-guide.ts` define los valores iniciales y la validación compartida. `components/settings/scoring-guide.tsx` permite consultar y editar la guía desde Configuración y la pestaña Reseña del editor. `app/api/scoring` usa autenticación y persistencia por propietario. JSON, Excel y respaldos completos incluyen las personalizaciones. Ver [scoring-guide.md](scoring-guide.md) para el contrato y rollout pendiente.
+`src/features/settings/scoring-guide.ts` define los valores iniciales y la validación compartida. `src/features/settings/scoring-guide-form.tsx` permite consultar y editar la guía desde Configuración y la pestaña Reseña del editor. `src/app/api/scoring` usa autenticación y persistencia por propietario. JSON, Excel y respaldos completos incluyen las personalizaciones. Ver [scoring-guide.md](scoring-guide.md) para el contrato.
 
 ## Carga desde una página
 
-Al crear un juego se elige una página de Steam/Nintendo o carga manual. entry-start.tsx consulta el endpoint autenticado api/store-preview; lib/offers/store-preview.ts obtiene y normaliza los campos de tienda sin guardar datos. EntryEditor aplica esos campos al borrador compartido antes de confirmar la creación. Ver [store-page-creation.md](store-page-creation.md).
+Al crear un juego se elige una página de Steam/Nintendo o carga manual. src/features/entries/editor/entry-start.tsx consulta el endpoint autenticado src/app/api/store-preview; src/features/stores/store-preview.ts obtiene y normaliza los campos de tienda sin guardar datos. EntryEditor aplica esos campos al borrador compartido antes de confirmar la creación. Ver [store-page-creation.md](store-page-creation.md).
 
 ## Estados vigentes
 
-Se retiró Pendiente. Los juegos nuevos y las importaciones sin estado definido usan Lista de deseos. lib/journal/status-schema.ts acepta el valor heredado backlog y lo interpreta como wishlist en lecturas y guardados; las opciones solo muestran los estados vigentes. La exportación Excel/CSV también usa esa etiqueta. No se modifican filas de producción: los valores antiguos se normalizan al guardar, mientras los respaldos completos conservan sus tablas originales.
+Pendiente ya no existe. Los juegos nuevos y las importaciones sin estado definido usan Lista de deseos. src/lib/journal/status-schema.ts acepta el valor heredado backlog y lo interpreta como wishlist en lecturas y guardados; las opciones solo muestran los estados vigentes. La exportación Excel/CSV también usa esa etiqueta. No se modifican filas de producción: los valores antiguos se normalizan al guardar, mientras los respaldos completos conservan sus tablas originales.
 
 ## Comentarios debajo de cada juego
 
-Biblioteca y Diario mantienen los datos principales en una fila y muestran Comentarios adicionales en otra fila que abarca todas las columnas visibles. Solo se crea esa fila si hay texto; se conservan los párrafos, la agrupación al ordenar y los bordes entre juegos. En móvil, game-comments.tsx ocupa todo el ancho de la tarjeta. El campo notes sigue definido como columna oculta para conservar los ordenamientos existentes.
+Biblioteca e Histórico mantienen los datos principales en una fila y muestran Comentarios adicionales en otra fila que abarca todas las columnas visibles. Solo se crea esa fila si hay texto; se conservan los párrafos, la agrupación al ordenar y los bordes entre juegos. En móvil, src/features/journal/game-comments.tsx ocupa todo el ancho de la tarjeta. El campo notes sigue definido como columna oculta para conservar los ordenamientos existentes.
 
-## Mejor consola en Diario
+## Mejor consola en Histórico
 
-La sexta tarjeta de Diario muestra la consola con mayor valoración media dentro de los filtros actuales, siempre que tenga al menos cinco partidas con una única consola registrada y una valoración válida. La cantidad mínima incluye partidas sin puntaje; el promedio usa solo reseñas o, si faltan, impresiones numéricas × 10. Los ceros cuentan. Los empates se resuelven por cantidad de valoraciones y luego por nombre. Sin candidatos aparece “Sin datos suficientes”. Biblioteca conserva Reseña media.
+La tarjeta Mejor consola de Histórico muestra la consola con mayor valoración media dentro de los filtros actuales, siempre que tenga al menos cinco partidas con una única consola registrada y una valoración válida. La cantidad mínima incluye partidas sin puntaje; el promedio usa solo reseñas o, si faltan, impresiones numéricas × 10. Los ceros cuentan. Los empates se resuelven por cantidad de valoraciones y luego por nombre. Sin candidatos aparece “Sin datos suficientes”. Biblioteca conserva Reseña media.
 
 ## Etiquetas de emulación
 
-lib/journal/console-labels.ts normaliza las variantes de emulación a Emulador en lecturas, guardados, importaciones, exportaciones tabulares y filtros guardados en URL. La comparación de importaciones normaliza también la base para evitar conflictos causados solo por etiquetas antiguas. Las reseñas y snapshots originales de importación se conservan. La limpieza aprobada del 23/10/2026 unificó seis etiquetas guardadas; otras tres ya eran Emulador.
+src/lib/journal/console-labels.ts normaliza las variantes de emulación a Emulador en lecturas, guardados, importaciones, exportaciones tabulares y filtros guardados en URL. La comparación de importaciones normaliza también la base para evitar conflictos causados solo por etiquetas antiguas. Las reseñas y snapshots originales de importación se conservan.
 
 Notification links use useNotificationNavigation to reveal an active game in its current tab, reset filters that could hide it, and mark the event read in the background. Phone notifications carry the event UUID in the URL; the owner-scoped notifications API resolves it after games load. The selected playthrough UUID persists as entry in the URL, and JournalGameTable scrolls/focuses its visible row or mobile card with an accent highlight. Stale lookups cannot override later navigation; missing active entries show a notice.
 
-La edición directa de escritorio está descrita en docs/desktop-inline-editing.md. inlineFields/inlineCandidate definen los campos y validación; useInlineEditing conserva borrador, revisión y deshacer; components/journal/inline renderiza los controles de escritorio.
+La edición directa de escritorio está descrita en docs/desktop-inline-editing.md. inlineFields/inlineCandidate definen los campos y validación; useInlineEditing conserva borrador, revisión y deshacer; src/features/journal/inline renderiza los controles de escritorio.
 
-Global search lives in components/journal/search/global-search.tsx and lib/journal/search.ts. It searches the full loaded active-records resource independently of list filters, groups replays by gameId, and uses src/features/journal/entry-destination.ts with revealEntry to open the exact playthrough. Notifications reuse the same destination helper. Loading and failed refresh states preserve the distinction between unavailable and empty data. The global search saves no data unless the user explicitly chooses to save an existing inline draft before navigating.
+Global search lives in src/features/search/global-search.tsx and src/features/search/search.ts. It searches the full loaded active-records resource independently of list filters, groups replays by gameId, and uses src/features/journal/entry-destination.ts with revealEntry to open the exact playthrough. Notifications reuse the same destination helper. Loading and failed refresh states preserve the distinction between unavailable and empty data. The global search saves no data unless the user explicitly chooses to save an existing inline draft before navigating.
 
 Play dates accept dd/mm/yy or dd/mm/yyyy, with a fixed two-digit-year window of 1950-2049. PlayDateInput keeps raw text while typing and formats on blur; recordSchema normalizes valid play dates to dd/mm/yyyy before saves, including automatic status dates at the records API boundary. Unknown historical text is preserved. The shared dateOrder parser keeps filters, sorting, status transitions, and derived periods consistent.
 
-Mobile quick editing uses components/journal/mobile/quick-editor.tsx and lib/journal/quick-editing.ts. Card bodies have no edit action; a deliberate pencil opens the sheet. useInlineEditing.saveDraft is shared with desktop saves for validation, current-revision checks, canonical response handling, and session Undo. useOverlayHistory guards browser Back without putting private drafts in the URL or history state. EntryEditor accepts initialDraft to transfer quick edits without losing its original baseline. Primary coarse-pointer layouts render these cards even on wide screens.
+Mobile quick editing uses src/features/journal/mobile/quick-editor.tsx and src/lib/journal/quick-editing.ts. Card bodies have no edit action; a deliberate pencil opens the sheet. useInlineEditing.saveDraft is shared with desktop saves for validation, current-revision checks, canonical response handling, and session Undo. useOverlayHistory guards browser Back without putting private drafts in the URL or history state. EntryEditor accepts initialDraft to transfer quick edits without losing its original baseline. Primary coarse-pointer layouts render these cards even on wide screens.
 
+Suggestions use src/features/suggestions/suggestions.ts for pure eligibility, distinct-game selection, numeric-priority/Hype/title ranking, available-console evidence and strict total-duration filtering. src/features/suggestions/suggestions-panel.tsx renders three options with explicit navigation and start/resume actions. Access classification lives in src/lib/journal/ownership.ts and is re-exported by OwnershipBadge for existing callers. The suggestions URL contract uses tab=suggestions, platform, maxHours, estimateTarget and unknownEstimates=include. Browsing remains read-only; start/resume uses useInlineEditing.saveDraft and the existing API date/period/conflict behavior.
 
-Suggestions use lib/journal/suggestions.ts for pure eligibility, distinct-game selection, numeric-priority/Hype/title ranking, available-console evidence and strict total-duration filtering. components/journal/suggestions/suggestions-panel.tsx renders three options with explicit navigation and start/resume actions. Access classification lives in lib/journal/ownership.ts and is re-exported by OwnershipBadge for existing callers. The suggestions URL contract uses tab=suggestions, platform, maxHours, estimateTarget and unknownEstimates=include. Browsing remains read-only; start/resume uses useInlineEditing.saveDraft and the existing API date/period/conflict behavior.
-
-
-Data checks live in lib/journal/data-checks.ts (pure findings, relevant-field fingerprints and typed contracts), components/settings/data-check-panel.tsx and hooks/use-data-check-state.ts. The settings resource loads independently and adopts canonical command responses; failures retain previous state. app/api/data-checks uses owner-scoped RPCs. The additive journal_data_checks migration owns preferences, dismissals, invalidation on relevant edits and format-6 snapshots. Backup parsing/restoration accepts earlier formats and maps the new rows to the explicit recovery owner. See [data-checks.md](data-checks.md) for behavior and rollout ordering.
+Data checks live in src/features/settings/data-checks.ts (pure findings, relevant-field fingerprints and typed contracts), src/features/settings/data-check-panel.tsx and src/features/settings/use-data-check-state.ts. The settings resource loads independently and adopts canonical command responses; failures retain previous state. src/app/api/data-checks uses owner-scoped RPCs. The additive journal_data_checks migration owns preferences, dismissals, invalidation on relevant edits and format-6 snapshots. Backup parsing/restoration accepts earlier formats and maps the new rows to the explicit recovery owner. See [data-checks.md](data-checks.md) for behavior.

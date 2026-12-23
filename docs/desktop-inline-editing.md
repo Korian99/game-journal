@@ -7,7 +7,7 @@ En escritorio, pulsar un valor abre su editor dentro de la tabla. Enter o el bot
 El botón de lápiz junto al título abre el formulario completo. En móvil y dispositivos con puntero táctil, la tarjeta es de lectura: el lápiz abre Edición rápida y desde allí se puede transferir el borrador al formulario completo.
 
 - Biblioteca: nombre, consola jugada, estado, reseña, inicio/fin, horas registradas/estimadas, motivo, impresiones y comentarios existentes.
-- Diario: nombre, consola, estado, período, lanzamiento, reseña, memorabilidad, impresiones y comentarios existentes. La insignia de impresiones edita su valor original, no el resultado multiplicado por diez.
+- Histórico: nombre, consola, estado, período, lanzamiento, reseña, memorabilidad, impresiones y comentarios existentes. La insignia de impresiones edita su valor original, no el resultado multiplicado por diez.
 - Lista de deseos: nombre, prioridad, acceso y horas estimadas.
 - Próximos: nombre, lanzamiento (fecha/temporada/año/desconocido) y Hype.
 

@@ -95,7 +95,6 @@ export const notificationSchema = z.object({
   game_id: text.nullable().optional(),
   offer_id: text.nullable().optional(),
 });
-export const notificationsSchema = z.array(notificationSchema);
 export type JournalNotification = z.infer<typeof notificationSchema>;
 export const priceHistorySchema = z.array(
   z.object({

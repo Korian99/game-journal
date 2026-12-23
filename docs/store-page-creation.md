@@ -31,12 +31,12 @@ El endpoint acepta solo los hosts y formatos de producto permitidos por `parseSt
 
 ## Archivos y verificación
 
-- `components/games/editor/entry-start.tsx`: elección inicial y consulta cancelable.
+- `src/features/entries/editor/entry-start.tsx`: elección inicial y consulta cancelable.
 - `src/features/entries/editor/quick-add-form.tsx`: formulario rápido del buscador.
-- `components/games/entry-editor.tsx`: borrador compartido y aplicación de campos.
-- `components/games/editor/store-preview-card.tsx`: cotización temporal.
-- `lib/offers/store-preview-contract.ts`: contrato validado, compartido con el cliente.
-- `lib/offers/store-preview.ts`: lectura limitada, selección de producto y normalización de fechas.
+- `src/features/entries/entry-editor.tsx`: borrador compartido y aplicación de campos.
+- `src/features/entries/editor/store-preview-card.tsx`: cotización temporal.
+- `src/features/stores/store-preview-contract.ts`: contrato validado, compartido con el cliente.
+- `src/features/stores/store-preview.ts`: lectura limitada, selección de producto y normalización de fechas.
 - `tests/unit/stores/store-preview.test.ts` y `e2e/mocked/entries/entry-start.spec.ts`: API con tiendas simuladas y recorridos de escritorio/móvil.
 
 No requiere migración, configuración adicional ni cambios en los workers.
