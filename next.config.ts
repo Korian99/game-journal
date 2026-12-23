@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
+  // Without this, `next dev` writes its own instructions into AGENTS.md.
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       {
