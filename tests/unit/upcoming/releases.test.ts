@@ -55,6 +55,16 @@ it("preserves old year-only records and displays exact dates without timezone sh
     releases.releaseOrder({ release: "2027", year: null }),
   );
 });
+it("shows quarters and sorts them between exact dates and years", () => {
+  expect(releases.releaseLabel({ release: "2027-q1", year: 2027 })).toBe("Q1 2027");
+  expect(releases.releaseHasArrived({ release: "2020-q1", year: 2020 })).toBe(false);
+  const values = ["2027", "2028-q1", "2027-q3", "unknown", "2029-01-02", "2027-q1"];
+  expect(
+    values.sort((a, b) =>
+      releases.compareReleases({ release: a, year: null }, { release: b, year: null }),
+    ),
+  ).toEqual(["2029-01-02", "2027-q1", "2027-q3", "2028-q1", "2027", "unknown"]);
+});
 it("validates actual calendar dates, seasons, year bounds, and unknown values", () => {
   for (const release of [
     "2028-02-29",
@@ -62,6 +72,7 @@ it("validates actual calendar dates, seasons, year bounds, and unknown values", 
     "2027-summer",
     "2027-autumn",
     "2027-winter",
+    "2027-q1",
     "2027",
     "",
   ]) {
@@ -77,6 +88,8 @@ it("validates actual calendar dates, seasons, year bounds, and unknown values", 
     "2027-13-01",
     "2027-02-30",
     "2027-monsoon",
+    "2027-q5",
+    "2027-Q1",
     "tomorrow",
     "2201",
     "1949",

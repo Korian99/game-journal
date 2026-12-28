@@ -165,6 +165,14 @@ describe("store titles", () => {
       releaseDate: "2027-03-05",
     });
   });
+  it("reads Steam quarters, and leaves pages without a date alone", () => {
+    const releaseDate = (date: string) =>
+      parseSteam({ success: true, data: { release_date: { coming_soon: true, date } } })
+        .releaseDate;
+    expect(releaseDate("Q1 2027")).toBe("2027-q1");
+    for (const text of ["Q5 2027", "Q1", "Coming soon", "To be announced", ""])
+      expect(releaseDate(text), text).toBeUndefined();
+  });
   it("uses a Nintendo release label only from the matching product page", () => {
     const url = "https://www.nintendo.com/es-ar/store/products/test-switch/";
     const html =

@@ -7,10 +7,12 @@ export const releaseSeasons = [
   { value: "autumn", label: "Otoño" },
   { value: "winter", label: "Invierno" },
 ] as const;
+export const releaseQuarters = ["q1", "q2", "q3", "q4"] as const;
 export const unknownReleaseDate = "unknown";
 export type ReleaseInfo =
   | { kind: "date"; year: number; value: string }
   | { kind: "season"; year: number; value: string; season: string }
+  | { kind: "quarter"; year: number; value: string; quarter: string }
   | { kind: "year"; year: number; value: string }
   | { kind: "unknown-date"; value: typeof unknownReleaseDate }
   | { kind: "unknown" };
@@ -23,11 +25,12 @@ export function parseRelease(value: string): ReleaseInfo {
   const text = value.trim();
   if (text === unknownReleaseDate) return { kind: "unknown-date", value: text };
   const match =
-    /^(\d{4})(?:-(\d{2})-(\d{2})|-(spring|summer|autumn|winter))?$/.exec(text);
+    /^(\d{4})(?:-(\d{2})-(\d{2})|-(spring|summer|autumn|winter)|-(q[1-4]))?$/.exec(text);
   if (!match) return { kind: "unknown" };
   const year = Number(match[1]);
   if (year < 1950 || year > 2200) return { kind: "unknown" };
   if (match[4]) return { kind: "season", year, value: text, season: match[4] };
+  if (match[5]) return { kind: "quarter", year, value: text, quarter: match[5] };
   if (!match[2]) return { kind: "year", year, value: text };
   const month = Number(match[2]),
     day = Number(match[3]);
@@ -78,13 +81,19 @@ export function recordRelease(record: ReleasedRecord): ReleaseInfo {
 }
 export function releaseOrder(record: ReleasedRecord): number | undefined {
   const release = recordRelease(record);
-  // Separate precision groups so every exact date precedes every season/year.
+  // Separate precision groups: exact dates, then seasons and quarters, then years.
   if (release.kind === "date") return Number(release.value.replaceAll("-", ""));
   if (release.kind === "season")
     return (
       100_000_000 +
       release.year * 10 +
       releaseSeasons.findIndex((s) => s.value === release.season)
+    );
+  if (release.kind === "quarter")
+    return (
+      100_000_000 +
+      release.year * 10 +
+      releaseQuarters.findIndex((quarter) => quarter === release.quarter)
     );
   if (release.kind === "year") return 200_000_000 + release.year;
   return undefined;
@@ -101,6 +110,8 @@ export function releaseLabel(record: ReleasedRecord): string {
       " " +
       release.year
     );
+  if (release.kind === "quarter")
+    return release.quarter.toUpperCase() + " " + release.year;
   if (release.kind === "year") return String(release.year);
   return release.kind === "unknown-date" ? "Fecha desconocida" : "Sin fecha";
 }

@@ -290,6 +290,27 @@ test("Próximos supports seasons, unknown dates, and Hype inline", async ({
   });
   await f.succeed(0);
   await page
+    .getByRole("button", { name: "Editar Lanzamiento de Inline fixture", exact: true })
+    .click();
+  await page
+    .getByRole("combobox", { name: "Tipo de lanzamiento", exact: true })
+    .selectOption("quarter");
+  await page
+    .getByRole("combobox", { name: "Trimestre de lanzamiento", exact: true })
+    .selectOption("q2");
+  await page
+    .getByRole("button", { name: "Guardar celda", exact: true })
+    .click();
+  await expect.poll(() => f.pending.length).toBe(2);
+  expect(f.pending[1].request().postDataJSON()).toMatchObject({
+    release: "2027-q2",
+    year: 2027,
+  });
+  await f.succeed(1);
+  await expect(
+    page.getByRole("button", { name: "Editar Lanzamiento de Inline fixture", exact: true }),
+  ).toContainText("Q2 2027");
+  await page
     .getByRole("button", { name: "Editar Hype de Inline fixture", exact: true })
     .click();
   await page
@@ -298,8 +319,8 @@ test("Próximos supports seasons, unknown dates, and Hype inline", async ({
   await page
     .getByRole("button", { name: "Guardar celda", exact: true })
     .click();
-  await expect.poll(() => f.pending.length).toBe(2);
-  await f.succeed(1);
+  await expect.poll(() => f.pending.length).toBe(3);
+  await f.succeed(2);
   await expect(page.locator("table")).toContainText("Hyper");
 
   await page
@@ -314,12 +335,12 @@ test("Próximos supports seasons, unknown dates, and Hype inline", async ({
   await page
     .getByRole("button", { name: "Guardar celda", exact: true })
     .click();
-  await expect.poll(() => f.pending.length).toBe(3);
-  expect(f.pending[2].request().postDataJSON()).toMatchObject({
+  await expect.poll(() => f.pending.length).toBe(4);
+  expect(f.pending[3].request().postDataJSON()).toMatchObject({
     release: "unknown",
     year: null,
   });
-  await f.succeed(2);
+  await f.succeed(3);
   await expect(page.locator("table")).toContainText("Fecha desconocida");
 });
 test("Ctrl+Z undoes saved edits in order without replacing native text undo", async ({

@@ -1,6 +1,11 @@
 "use client";
 import { useState } from "react";
-import { parseRelease, releaseSeasons, unknownReleaseDate } from "@/lib/releases";
+import {
+  parseRelease,
+  releaseQuarters,
+  releaseSeasons,
+  unknownReleaseDate,
+} from "@/lib/releases";
 import { currentYear } from "@/lib/dates";
 export function InlineReleaseInput({
   value,
@@ -19,6 +24,11 @@ export function InlineReleaseInput({
   const [season, setSeason] = useState(
     release.kind === "season" ? release.season : "spring",
   );
+  const [quarter, setQuarter] = useState(
+    release.kind === "quarter" ? release.quarter : "q1",
+  );
+  const part =
+    kind === "season" ? "-" + season : kind === "quarter" ? "-" + quarter : "";
   return (
     <span className="inline-release-input">
       <select
@@ -36,7 +46,12 @@ export function InlineReleaseInput({
           onChange(
             mode === "unknown" || mode === "date"
               ? ""
-              : year + (mode === "season" ? "-" + season : ""),
+              : year +
+                  (mode === "season"
+                    ? "-" + season
+                    : mode === "quarter"
+                      ? "-" + quarter
+                      : ""),
           );
         }}
       >
@@ -44,6 +59,7 @@ export function InlineReleaseInput({
         <option value="unknown-date">Fecha desconocida</option>
         <option value="date">Fecha exacta</option>
         <option value="season">Temporada</option>
+        <option value="quarter">Trimestre</option>
         <option value="year">Año</option>
       </select>
       {kind === "date" && (
@@ -55,7 +71,7 @@ export function InlineReleaseInput({
           onChange={(event) => onChange(event.target.value)}
         />
       )}
-      {(kind === "season" || kind === "year") && (
+      {(kind === "season" || kind === "quarter" || kind === "year") && (
         <input
           aria-label="Año de lanzamiento"
           inputMode="numeric"
@@ -64,9 +80,7 @@ export function InlineReleaseInput({
           maxLength={4}
           onChange={(event) => {
             setYear(event.target.value);
-            onChange(
-              event.target.value + (kind === "season" ? "-" + season : ""),
-            );
+            onChange(event.target.value + part);
           }}
         />
       )}
@@ -83,6 +97,23 @@ export function InlineReleaseInput({
           {releaseSeasons.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
+            </option>
+          ))}
+        </select>
+      )}
+      {kind === "quarter" && (
+        <select
+          aria-label="Trimestre de lanzamiento"
+          disabled={disabled}
+          value={quarter}
+          onChange={(event) => {
+            setQuarter(event.target.value);
+            onChange(year + "-" + event.target.value);
+          }}
+        >
+          {releaseQuarters.map((item) => (
+            <option key={item} value={item}>
+              {item.toUpperCase()}
             </option>
           ))}
         </select>

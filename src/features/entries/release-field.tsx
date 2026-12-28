@@ -2,6 +2,7 @@
 import { useState } from "react";
 import {
   recordRelease,
+  releaseQuarters,
   releaseSeasons,
   unknownReleaseDate,
   type ReleaseInfo,
@@ -31,7 +32,10 @@ export function ReleaseField({
   const [season, setSeason] = useState(
     initial.kind === "season" ? initial.season : "spring",
   );
-  function update(mode: Kind, y = year, d = date, s = season) {
+  const [quarter, setQuarter] = useState(
+    initial.kind === "quarter" ? initial.quarter : "q1",
+  );
+  function update(mode: Kind, y = year, d = date, s = season, q = quarter) {
     if (mode === "unknown-date") {
       onChange(unknownReleaseDate);
       return;
@@ -43,7 +47,9 @@ export function ReleaseField({
           ? d || "date"
           : mode === "season"
             ? y + "-" + s
-            : y || "year",
+            : mode === "quarter"
+              ? y + "-" + q
+              : y || "year",
     );
   }
   return (
@@ -65,6 +71,7 @@ export function ReleaseField({
             <option value="unknown-date">Fecha desconocida</option>
             <option value="date">Fecha exacta</option>
             <option value="season">Temporada</option>
+            <option value="quarter">Trimestre</option>
             <option value="year">Año</option>
           </select>
         </label>
@@ -101,7 +108,26 @@ export function ReleaseField({
             </select>
           </label>
         )}
-        {(kind === "season" || kind === "year") && (
+        {kind === "quarter" && (
+          <label>
+            Trimestre de lanzamiento
+            <select
+              form={form}
+              value={quarter}
+              onChange={(e) => {
+                setQuarter(e.target.value);
+                update(kind, year, date, season, e.target.value);
+              }}
+            >
+              {releaseQuarters.map((q) => (
+                <option key={q} value={q}>
+                  {q.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {(kind === "season" || kind === "quarter" || kind === "year") && (
           <label>
             Año de lanzamiento
             <input
