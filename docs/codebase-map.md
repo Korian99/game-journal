@@ -20,7 +20,7 @@ src/
     notebook/          Shared notebook interface and data (see docs/notebook.md)
     notifications/     Notification drawer, navigation, and read state
     search/            Global search
-    sessions/          Play sessions of a game; the entry editor holds the unsaved text
+    sessions/          Play sessions of a game; the entry editor holds the unsaved text; quick-session is the form of "Jugando ahora"
     settings/          Data checks, backups, and account settings
     statistics/        Statistics panels, recaps, and export
     steam-hours/       Compares recorded hours with Steam (see docs/steam-hours.md)

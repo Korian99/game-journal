@@ -1,8 +1,10 @@
 import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from "react";
-import { Bell, SlidersHorizontal } from "lucide-react";
+import { Bell, PenLine, SlidersHorizontal } from "lucide-react";
 import { GameThemeArtwork } from "@/features/library/game-theme-dialog";
 import { GlobalSearch } from "@/features/search/global-search";
+import { QuickSession } from "@/features/sessions/quick-session";
 import type { JournalEntry } from "@/lib/journal/journal-types";
+import { unsavedWork } from "@/lib/unsaved-work";
 
 const searchKey = "journal-topbar-search";
 
@@ -30,6 +32,8 @@ export function JournalTopbar({
   hasCurrentGame,
   onOpenCurrentGame,
   onPersonalizeCurrentGame,
+  online,
+  onSessionAdded,
   search,
   notebook,
   unreadCount,
@@ -42,6 +46,8 @@ export function JournalTopbar({
   hasCurrentGame: boolean;
   onOpenCurrentGame: () => void;
   onPersonalizeCurrentGame: (trigger: HTMLButtonElement) => void;
+  online: boolean;
+  onSessionAdded: (gameTitle: string) => void;
   search: Omit<ComponentProps<typeof GlobalSearch>, "currentGame">;
   notebook: ReactNode;
   unreadCount: number | null;
@@ -49,6 +55,26 @@ export function JournalTopbar({
   memberName: string | undefined;
 }) {
   const searchInBar = useSearchInBar();
+  // Kept here, not beside its button, so the search can take the game's place
+  // without losing what was typed. The game is the one of the click.
+  const [session, setSession] = useState<{
+    entryId: string;
+    gameTitle: string;
+    trigger: HTMLElement;
+    anchor: { top: number; left: number };
+  } | null>(null);
+  function toggleSession(trigger: HTMLElement, game: JournalEntry) {
+    // With something typed, the form stays: only it can discard the text.
+    if (session) return unsavedWork.has("quickSession") ? undefined : setSession(null);
+    if (!game.id) return;
+    const bar = (trigger.parentElement ?? trigger).getBoundingClientRect();
+    setSession({
+      entryId: game.id,
+      gameTitle: game.title,
+      trigger,
+      anchor: { top: bar.bottom + 10, left: bar.left },
+    });
+  }
   return (
     <header className="topbar">
       {menuButton}
@@ -61,6 +87,19 @@ export function JournalTopbar({
               <strong>{currentGame.title}</strong>
             </span>
           </button>
+          {currentGame.id && (
+            <button
+              type="button"
+              className="now-playing-session"
+              aria-label={`Anotar sesión de ${currentGame.title}`}
+              aria-haspopup="dialog"
+              aria-expanded={!!session}
+              title="Anotar sesión"
+              onClick={(event) => toggleSession(event.currentTarget, currentGame)}
+            >
+              <PenLine size={18} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             className="now-playing-settings"
@@ -95,6 +134,18 @@ export function JournalTopbar({
           {(memberName ?? "G").slice(0, 1).toUpperCase()}
         </span>
       </span>
+      {session && (
+        <QuickSession
+          key={session.entryId}
+          {...session}
+          online={online}
+          onClose={() => setSession(null)}
+          onAdded={() => {
+            setSession(null);
+            onSessionAdded(session.gameTitle);
+          }}
+        />
+      )}
     </header>
   );
 }

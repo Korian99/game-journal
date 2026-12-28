@@ -487,6 +487,8 @@ export function JournalApp({
           onPersonalizeCurrentGame={(trigger) => {
             if (gameTheme) openGameTheme(gameTheme.entry, trigger);
           }}
+          online={online}
+          onSessionAdded={(gameTitle) => setNotice(`Sesión de ${gameTitle} agregada.`)}
           search={{
             records,
             offers,

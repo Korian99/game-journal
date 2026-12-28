@@ -1,21 +1,20 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 import {
-  localToday,
-  sessionInputSchema,
   sessionListSchema,
   sessionResponseSchema,
   sortSessions,
   type PlaySession,
 } from "./play-sessions";
-
-export type SessionDraft = { played_on: string; note: string; hours: string };
-
-const emptyDraft = (): SessionDraft => ({
-  played_on: localToday(),
-  note: "",
-  hours: "",
-});
+import {
+  addSession,
+  checkDraft,
+  draftTyped,
+  emptyDraft,
+  onSessionAdded,
+  sessionFailure,
+  type SessionDraft,
+} from "./session-draft";
 
 function draftOf(session: PlaySession): SessionDraft {
   return {
@@ -26,18 +25,6 @@ function draftOf(session: PlaySession): SessionDraft {
         ? ""
         : session.hours.toLocaleString("es-AR", { maximumFractionDigits: 2 }),
   };
-}
-
-function failure(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
-/** Validates a draft; returns the first problem in Spanish, or the values. */
-function check(draft: SessionDraft) {
-  const parsed = sessionInputSchema.safeParse(draft);
-  return parsed.success
-    ? { values: parsed.data }
-    : { error: parsed.error.issues[0].message };
 }
 
 /**
@@ -79,7 +66,7 @@ export function usePlaySessions(entryId: string | undefined, open: boolean) {
     } catch (failed) {
       if (run !== loadRun.current) return;
       setState("failed");
-      setError(failure(failed, "No se pudieron cargar las sesiones."));
+      setError(sessionFailure(failed, "No se pudieron cargar las sesiones."));
     }
   }
 
@@ -93,6 +80,16 @@ export function usePlaySessions(entryId: string | undefined, open: boolean) {
     // Each game page loads its own sessions once.
   }, [entryId, visited]);
 
+  // Sessions are also added from the bar at the top, over this page.
+  const showAdded = useEffectEvent((session: PlaySession) => {
+    if (!visited || session.entry_id !== entryId) return;
+    if (state === "ready")
+      setSessions((current) => sortSessions([...current, session]));
+    // A list that is still loading may have been read before this session.
+    else void load();
+  });
+  useEffect(() => onSessionAdded((session) => showAdded(session)), []);
+
   /** Runs one change; false when it failed, with the reason in `error`. */
   async function change(action: () => Promise<string>, fallback: string) {
     setBusy(true);
@@ -102,7 +99,7 @@ export function usePlaySessions(entryId: string | undefined, open: boolean) {
       setStatus(await action());
       return true;
     } catch (failed) {
-      setError(failure(failed, fallback));
+      setError(sessionFailure(failed, fallback));
       return false;
     } finally {
       setBusy(false);
@@ -116,16 +113,11 @@ export function usePlaySessions(entryId: string | undefined, open: boolean) {
   }
 
   async function add() {
-    const checked = check(draft);
-    if (checked.error) return refuse(checked.error);
+    if (!entryId) return false;
+    const checked = checkDraft(draft);
+    if (!checked.values) return refuse(checked.error);
     return change(async () => {
-      const { session } = await apiRequest(
-        "/api/sessions",
-        "POST",
-        { entryId, ...checked.values },
-        sessionResponseSchema,
-      );
-      setSessions((current) => sortSessions([...current, session]));
+      await addSession(entryId, checked.values);
       // The date stays, so several sessions of one day go in quickly.
       setDraft((current) => ({ ...current, note: "", hours: "" }));
       return "Sesión agregada.";
@@ -134,8 +126,8 @@ export function usePlaySessions(entryId: string | undefined, open: boolean) {
 
   async function saveEdit() {
     if (!editing) return true;
-    const checked = check(editing.draft);
-    if (checked.error) return refuse(checked.error);
+    const checked = checkDraft(editing.draft);
+    if (!checked.values) return refuse(checked.error);
     return change(async () => {
       const { session } = await apiRequest(
         "/api/sessions",
@@ -159,8 +151,7 @@ export function usePlaySessions(entryId: string | undefined, open: boolean) {
     }, "No se pudo borrar la sesión.");
   }
 
-  // The date alone does not count: it is filled in from the start.
-  const typed = !!draft.note.trim() || !!draft.hours.trim();
+  const typed = draftTyped(draft);
   const edited =
     !!editing && JSON.stringify(editing.draft) !== JSON.stringify(editing.saved);
 
