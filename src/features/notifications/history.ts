@@ -18,7 +18,7 @@ function parseCursor(raw: string) {
 export function notificationQuery(params: URLSearchParams) {
   const read = z.enum(["all", "unread"]).parse(params.get("read") ?? "all");
   const kind = z
-    .enum(["", "discount", "target", "release", "test"])
+    .enum(["", "discount", "target", "release", "release-date", "test"])
     .parse(params.get("kind") ?? "");
   const raw = params.get("cursor");
   return {

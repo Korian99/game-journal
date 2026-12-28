@@ -52,7 +52,7 @@ export type JournalLocation = {
   notificationId: string;
   notificationOpen: boolean;
   notificationRead: "all" | "unread";
-  notificationKind: "" | "discount" | "target" | "release" | "test";
+  notificationKind: "" | "discount" | "target" | "release" | "release-date" | "test";
 };
 const columns: Record<JournalView, string[]> = {
   library: [
@@ -162,7 +162,7 @@ export function readJournalLocation(
   state.notificationRead =
     params.get("notificationRead") === "all" ? "all" : "unread";
   const kind = params.get("notificationType");
-  if (["discount", "target", "release", "test"].includes(kind ?? ""))
+  if (["discount", "target", "release", "release-date", "test"].includes(kind ?? ""))
     state.notificationKind = kind as JournalLocation["notificationKind"];
   if (view === "statistics") {
     const year = params.get("year"),

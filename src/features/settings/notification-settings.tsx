@@ -6,7 +6,12 @@ import {
   pushDeviceState,
   testPush,
 } from "@/features/notifications/push-client";
-type Preferences = { discounts: boolean; targets: boolean; releases: boolean };
+type Preferences = {
+  discounts: boolean;
+  targets: boolean;
+  releases: boolean;
+  release_dates: boolean;
+};
 export function NotificationSettings({ onChanged }: { onChanged: () => void }) {
   const [preferences, setPreferences] = useState<Preferences | null>(null);
   const [device, setDevice] = useState("loading");
@@ -22,7 +27,7 @@ export function NotificationSettings({ onChanged }: { onChanged: () => void }) {
       if (!response.ok) throw Error("No se pudieron cargar las preferencias.");
       const data = await response.json();
       if (
-        ["discounts", "targets", "releases"].some(
+        ["discounts", "targets", "releases", "release_dates"].some(
           (key) => typeof data[key] !== "boolean",
         )
       )
@@ -58,6 +63,7 @@ export function NotificationSettings({ onChanged }: { onChanged: () => void }) {
       discounts: preferences.discounts,
       targets: preferences.targets,
       releases: preferences.releases,
+      release_dates: preferences.release_dates,
       [key]: value,
     };
     const previous = preferences;
@@ -98,6 +104,7 @@ export function NotificationSettings({ onChanged }: { onChanged: () => void }) {
             ["discounts", "Descuentos nuevos"],
             ["targets", "Descuentos por debajo de Objetivo"],
             ["releases", "Nuevos lanzamientos"],
+            ["release_dates", "Cambios de fecha de lanzamiento"],
           ] as const
         ).map(([key, label]) => (
           <label className="checkbox" key={key}>
@@ -171,7 +178,7 @@ export function NotificationSettings({ onChanged }: { onChanged: () => void }) {
         </p>
       )}
       <p className="fine-print">
-        Precios: cada 3 h. Lanzamientos y envíos: cada 5 min.
+        Precios y fechas: cada 3 h. Lanzamientos y envíos: cada 5 min.
       </p>
     </section>
   );

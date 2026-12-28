@@ -9,6 +9,8 @@ const switches = z
     discounts: z.boolean(),
     targets: z.boolean(),
     releases: z.boolean(),
+    // A page left open across the release that added it does not send it.
+    release_dates: z.boolean().optional(),
   })
   .strict();
 const headers = { "Cache-Control": "private, no-store" };

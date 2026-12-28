@@ -91,7 +91,7 @@ export const notificationSchema = z.object({
   created_at: text,
   read_at: text.nullable(),
   url: text.default("/?tab=wishlist"),
-  kind: z.enum(["discount", "target", "release", "test"]).default("discount"),
+  kind: z.enum(["discount", "target", "release", "release-date", "test"]).default("discount"),
   game_id: text.nullable().optional(),
   offer_id: text.nullable().optional(),
 });

@@ -8,7 +8,7 @@ import type { Offer } from "@/lib/types";
 export function notificationTab(
   kind: JournalNotification["kind"],
 ): JournalView {
-  return kind === "release"
+  return kind === "release" || kind === "release-date"
     ? "upcoming"
     : kind === "test"
       ? "settings"

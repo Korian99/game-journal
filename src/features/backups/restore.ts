@@ -29,6 +29,7 @@ export function restoreSql(
           discounts: false,
           targets: false,
           releases: false,
+          release_dates: false,
           release_since: new Date().toISOString(),
         },
       ]
@@ -91,7 +92,7 @@ export function restoreSql(
   insert("notifications", notifications);
   if (preferences.length)
     sections.push(
-      "update public.notification_preferences set discounts=false,targets=false,releases=false,release_since=clock_timestamp() where owner_id='" +
+      "update public.notification_preferences set discounts=false,targets=false,releases=false,release_dates=false,release_since=clock_timestamp() where owner_id='" +
         targetOwner +
         "'::uuid;",
     );
