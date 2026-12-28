@@ -20,7 +20,7 @@ export function defaultNewEntryStatus(
   if (release.kind === "date")
     return releaseHasArrived(entry, now) ? "wishlist" : "upcoming";
 
-  if (release.kind === "year" || release.kind === "season") {
+  if ("year" in release) {
     if (release.year > Number(currentYear(now))) return "upcoming";
     return upcomingQuote ? "upcoming" : "wishlist";
   }

@@ -11,7 +11,7 @@ select set_config('request.jwt.claim.sub','66666666-6666-4666-8666-666666666661'
 do $checks$
 declare saved jsonb; entry jsonb; payload jsonb; other jsonb; stale text; blocked boolean; val text;
 begin
- foreach val in array array['2028-02-29','2027-summer','2027','','unknown'] loop
+ foreach val in array array['2028-02-29','2027-summer','2027-q1','2027','','unknown'] loop
    saved=public.save_record(jsonb_build_object('title','Release test','year',2026,'release',val,'status','upcoming','notes','KEEP_NOTES'));
    select value into entry from jsonb_array_elements(public.list_records()) where value->>'id'=saved->>'id';
    if entry->>'release' is distinct from val then raise exception 'Release did not round trip: %',val; end if;
@@ -42,7 +42,7 @@ begin
  begin perform public.save_record(entry||'{"release":"2028-winter"}'::jsonb,(saved->>'id')::uuid,entry->>'updated_at'); exception when others then blocked=true; end;
  if not blocked then raise exception 'Other owner edit accepted'; end if;
  perform set_config('request.jwt.claim.sub','66666666-6666-4666-8666-666666666661',true);
- foreach val in array array['2027-02-29','2027-13-01','tomorrow','2201','1949','2027-monsoon'] loop
+ foreach val in array array['2027-02-29','2027-13-01','tomorrow','2201','1949','2027-monsoon','2027-q5'] loop
    blocked=false;
    begin perform public.save_record(jsonb_build_object('title','Invalid release','release',val)); exception when others then blocked=true; end;
    if not blocked then raise exception 'Invalid release accepted: %',val; end if;

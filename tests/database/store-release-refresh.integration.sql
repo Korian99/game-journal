@@ -63,6 +63,10 @@ begin
  ('66666666-6666-4666-8666-666666666661',invalid_game,'https://store.steampowered.com/app/10005/','steam','10005','AR') returning id into offer_id;
  perform public.record_quote(offer_id,'{"releaseDate":"2026-02-30","price":null,"currency":null,"status":"upcoming"}',null);
  if (select data->>'release' from public.games where id=invalid_game) is distinct from '2020-01-01' then raise exception 'Invalid date overwrote release'; end if;
+ perform public.record_quote(offer_id,'{"releaseDate":"2027-q1","price":null,"currency":null,"status":"upcoming"}',(select checked_at::text from public.offers where id=offer_id));
+ if not exists(select 1 from public.games where id=invalid_game and data->>'release'='2027-q1' and data->'year'='2027'::jsonb) then raise exception 'Quarter was not saved'; end if;
+ perform public.record_quote(offer_id,'{"releaseDate":null,"release":"Coming soon","price":null,"currency":null,"status":"upcoming"}',(select checked_at::text from public.offers where id=offer_id));
+ if (select data->>'release' from public.games where id=invalid_game) is distinct from '2027-q1' then raise exception 'A page without a date changed the release'; end if;
 end $fixtures$;
 select 'PASS: only valid release dates update active upcoming games, including quotes without prices' as result;
 rollback;

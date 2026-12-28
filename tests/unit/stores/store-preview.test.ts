@@ -184,7 +184,11 @@ it("does not turn vague Steam dates into invented exact dates", async () => {
     }),
   );
   const body = await (await preview(steam)).json();
-  expect(body.fields).toEqual({ title: "Future game" });
+  expect(body.fields).toEqual({
+    title: "Future game",
+    release: "2027-q4",
+    year: 2027,
+  });
   expect(body.quote.status).toBe("upcoming");
 });
 it("loads only the selected Nintendo product, including release, system and quote", async () => {

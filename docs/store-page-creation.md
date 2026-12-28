@@ -19,6 +19,7 @@ Los botones de destino cambian de lista si la fecha es incorrecta, y **Abrir for
 - Steam: nombre, PC cuando la API declara un sistema compatible, lanzamiento reconocible y cotización regional (precio actual, regular, moneda, descuento y disponibilidad).
 - Nintendo: nombre y sistema del producto seleccionado, lanzamiento estructurado o del apartado de lanzamiento, y cotización pública verificable. No se usan productos relacionados ni fechas de imágenes.
 - Solo se completan campos existentes que la tienda informa. Las plataformas y el lanzamiento corresponden a esa versión de tienda; no representan un catálogo de todas las versiones del juego.
+- Si Steam solo informa un trimestre (“Q1 2027”), se guarda como `2027-q1` y se muestra igual que en la tienda. Sin una fecha en la tienda, el lanzamiento no cambia: **Fecha desconocida** se conserva.
 - No se inventan duración estimada, compra/acceso, prioridad, estado de partida, reseña ni fechas de juego. Estos datos siguen siendo personales.
 - Las cotizaciones se muestran como una consulta fechada en el editor. Guardar incorpora la página; los precios e historial persistidos siguen siendo responsabilidad del worker existente, con su elegibilidad y programación actuales.
 - La opción **Completar desde una página** también está disponible en Principal. Reemplaza el nombre y lanzamiento informado, incorpora las plataformas y añade el enlace; conserva la partida y los comentarios personales.

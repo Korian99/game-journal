@@ -90,6 +90,12 @@ export function storeReleaseDate(value: unknown): string | undefined {
     return Number(normalized) >= 1950 && Number(normalized) <= 2200
       ? normalized
       : undefined;
+  // Steam writes quarters as "Q1 2027".
+  const quarter = /^q([1-4]),? (\d{4})$/i.exec(raw);
+  if (quarter)
+    return Number(quarter[2]) >= 1950 && Number(quarter[2]) <= 2200
+      ? `${quarter[2]}-q${quarter[1]}`
+      : undefined;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
     const tokens = raw
       .toLowerCase()
