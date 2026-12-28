@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { emptyRecord, type JournalRecord } from "@/lib/types";
+import { openSettingsModule } from "../support/open-settings-module";
 
 const uuid = (prefix: string, index: number) =>
   `${prefix}0000000-0000-4000-8000-00000000000${index}`;
@@ -83,6 +84,7 @@ for (const width of [1280, 390])
   test(`reviews Steam hours and saves only the ticked games at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     const saves = await setup(page);
+    await openSettingsModule(page, "Horas de Steam");
     await page.getByRole("button", { name: "Traer horas de Steam" }).click();
     const dialog = page.getByRole("dialog", { name: "Horas de Steam" });
     await expect(dialog.getByRole("checkbox", { name: /Hollow Knight/ })).toBeChecked();
@@ -101,6 +103,7 @@ for (const width of [1280, 390])
 
 test("keeps only the failed games after a partial save", async ({ page }) => {
   const saves = await setup(page, { failTitle: "Outer Wilds" });
+  await openSettingsModule(page, "Horas de Steam");
   await page.getByRole("button", { name: "Traer horas de Steam" }).click();
   const dialog = page.getByRole("dialog", { name: "Horas de Steam" });
   await dialog.getByRole("button", { name: "Guardar 2 juegos" }).click();
@@ -114,6 +117,7 @@ test("hides the administrator's panels from other members", async ({ page }) => 
   await setup(page, { role: "member" });
   await expect(page.getByRole("heading", { name: "Datos", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Horas de Steam" })).toHaveCount(0);
+  await openSettingsModule(page, "Datos");
   // The Drive copy and the Sheets import run on the administrator's Google app.
   await expect(page.getByRole("button", { name: "Importar desde Google Sheets" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Exportar Excel" })).toBeVisible();
@@ -127,6 +131,7 @@ test("hides the administrator's panels from other members", async ({ page }) => 
 
 test("shows the Drive copy and the Sheets import to the administrator", async ({ page }) => {
   await setup(page);
+  await openSettingsModule(page, "Datos");
   await expect(page.getByRole("button", { name: "Importar desde Google Sheets" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Copia en Google Drive" })).toBeVisible();
 });

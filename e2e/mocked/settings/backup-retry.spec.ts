@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openSettingsModule } from "../support/open-settings-module";
 test("a successful backup retry clears the previous action error", async ({
   page,
 }) => {
@@ -44,6 +45,7 @@ test("a successful backup retry clears the previous action error", async ({
     });
   });
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Copia en Google Drive");
   const panel = page
     .locator("article")
     .filter({

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { palettePresets } from "@/features/settings/journal-palette";
 import { mockMemberAppearance } from "../support/mock-member-appearance";
+import { openSettingsModule } from "../support/open-settings-module";
 
 const memberId = "10000000-0000-4000-8000-000000000001";
 const entryId = "20000000-0000-4000-8000-000000000001";
@@ -67,6 +68,7 @@ test("a failed palette save keeps the previous colors until a retry succeeds", a
   const plumCard = page.getByRole("button", { name: "Ciruela", exact: true });
   const pageBackground = page.locator(".main");
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Apariencia");
   await expect(plumCard).toBeEnabled();
   await expect(pageBackground).toHaveCSS("background-color", "rgb(33, 28, 23)");
 

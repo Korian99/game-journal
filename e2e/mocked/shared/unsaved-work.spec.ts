@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { emptyRecord } from "@/lib/types";
+import { openSettingsModule } from "../support/open-settings-module";
 
 const played = {
   ...emptyRecord,
@@ -111,6 +112,7 @@ test("leaving Configuración does not drop the scoring guide's changes", async (
   await mockApp(page);
   await page.goto("./?tab=library");
   await menu(page).getByRole("button", { name: "Configuración" }).click();
+  await openSettingsModule(page, "Guía de reseñas");
   const guide = page.getByRole("region", { name: "Guía de reseñas", exact: true });
   await guide.getByRole("button", { name: "Editar guía" }).click();
   const meaning = guide.getByLabel("Significado 1", { exact: true });

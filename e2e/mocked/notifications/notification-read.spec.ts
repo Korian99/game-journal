@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
+import { openSettingsModule } from "../support/open-settings-module";
 
 async function fixture(page: Page, withOlder = false) {
   const pending: Route[] = [];
@@ -182,6 +183,7 @@ test("marking read from settings also updates a previously opened drawer immedia
   await page
     .getByRole("button", { name: "Configuración", exact: true })
     .click();
+  await openSettingsModule(page, "Últimas novedades");
   await page
     .getByRole("button", { name: "Marcar como leídas", exact: true })
     .click();

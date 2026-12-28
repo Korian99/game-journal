@@ -10,8 +10,11 @@ import {
 import { ScoringGuideForm, scoringGuideFormMessages } from "./scoring-guide-form";
 
 export function ScoringGuide({
+  showTitle = true,
   onDirtyChange,
 }: {
+  /** Off where the surrounding panel already has the title. */
+  showTitle?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [saved, setSaved] = useState<ScoringEntry[] | null>(null);
@@ -104,7 +107,7 @@ export function ScoringGuide({
   return (
     <section className="scoring-guide" aria-label="Guía de reseñas">
       <div className="scoring-heading">
-        <h2>Guía de reseñas</h2>
+        {showTitle && <h2>Guía de reseñas</h2>}
         {saved && !editing && (
           <button
             type="button"

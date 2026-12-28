@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { emptyRecord } from "@/lib/types";
 import { mockMemberAppearance } from "../support/mock-member-appearance";
+import { openSettingsModule } from "../support/open-settings-module";
 
 const views = [
   ["library", "Biblioteca"],
@@ -21,6 +22,7 @@ test("appearance settings apply and persist both notebook palettes", async ({
   await mockApp(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Apariencia");
 
   const lightButton = page.getByRole("button", { name: "Claro", exact: true });
   const darkButton = page.getByRole("button", { name: "Oscuro", exact: true });

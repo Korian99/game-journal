@@ -1,6 +1,7 @@
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { test, expect, type Page, type Route } from "@playwright/test";
 import { emptyRecord } from "@/lib/types";
+import { openSettingsModule } from "../support/open-settings-module";
 const id = (n: number) =>
   "20000000-0000-4000-8000-" + String(n).padStart(12, "0");
 async function setup(page: Page) {
@@ -149,6 +150,7 @@ test("checks all active records independently of list filters and makes reminder
 }) => {
   const f = await setup(page);
   await page.goto("./?tab=settings&q=unrelated&year=2030");
+  await openSettingsModule(page, "Revisar datos");
   const panel = page.locator(".data-checks");
   await expect(
     panel.getByRole("heading", { name: "Revisar datos", exact: true }),
@@ -181,6 +183,7 @@ test("completion findings are default visible, URL filterable and open the edita
   const f = await setup(page);
   f.addIncomplete();
   await page.goto("./?tab=settings&checkCategory=completion&checkKind=completion");
+  await openSettingsModule(page, "Revisar datos");
   const panel = page.locator(".data-checks");
   await expect(panel.getByLabel("Categoría de aviso")).toHaveValue("completion");
   await expect(panel.getByLabel("Tipo de aviso")).toHaveValue("completion");
@@ -210,6 +213,7 @@ test("saving an explicitly unknown release date shows its own warning on mobile"
   fixture.change({ release: "", year: null, started: "01/01/2025" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./?tab=settings&checkCategory=completion");
+  await openSettingsModule(page, "Revisar datos");
 
   const finding = page.locator(".data-check-finding");
   await expect(finding).toContainText("Lanzamiento.");
@@ -232,6 +236,7 @@ test("hiding persists across unrelated edits, restores explicitly and returns fo
 }) => {
   const f = await setup(page);
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Revisar datos");
   const panel = page.locator(".data-checks");
   await panel
     .getByRole("button", { name: "Ocultar aviso de Bad date", exact: true })
@@ -273,6 +278,7 @@ test("failed writes keep the finding and failed loads are distinct from empty re
 }) => {
   const f = await setup(page);
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Revisar datos");
   const panel = page.locator(".data-checks");
   await panel
     .getByRole("button", { name: "Ocultar aviso de Bad date", exact: true })
@@ -299,6 +305,7 @@ test("view and edit use the exact entry and mobile stays within its viewport", a
 }) => {
   await setup(page);
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Revisar datos");
   const panel = page.locator(".data-checks");
   await panel
     .getByRole("button", { name: "Ver juego Bad date", exact: true })

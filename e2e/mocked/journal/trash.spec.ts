@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { emptyRecord } from "@/lib/types";
+import { openSettingsModule } from "../support/open-settings-module";
 for (const failRefresh of [false, true]) {
   test(
     "confirmed deletion supports undo and restore" +
@@ -106,6 +107,7 @@ for (const failRefresh of [false, true]) {
       await page
         .getByRole("button", { name: "Configuración", exact: true })
         .click();
+  await openSettingsModule(page, "Papelera");
       await expect(
         page.getByRole("heading", { name: "Papelera", exact: true }),
       ).toBeVisible();

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { SettingsModule } from "@/features/settings/settings-module";
 import { apiRequest } from "@/lib/api-client";
 import { saveResponseSchema } from "@/lib/contracts";
 import type { JournalEntry } from "@/lib/journal/journal-types";
@@ -110,8 +111,7 @@ export function SteamHoursPanel({
   }
 
   return (
-    <article className="panel">
-      <h2>Horas de Steam</h2>
+    <SettingsModule id="steam-hours" title="Horas de Steam">
       <p>Compará tus horas con las de Steam antes de guardarlas.</p>
       <button
         className="primary"
@@ -138,6 +138,6 @@ export function SteamHoursPanel({
           onSave={(rows) => void save(rows)}
         />
       )}
-    </article>
+    </SettingsModule>
   );
 }

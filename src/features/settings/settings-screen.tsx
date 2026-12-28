@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { SteamHoursPanel } from "@/features/steam-hours/steam-hours-panel";
 import { FriendsSettings } from "@/features/friends/friends-settings";
 import { AdminInvite } from "./admin-invite";
@@ -9,6 +9,7 @@ import { ImportExportPanel } from "./import-export-panel";
 import { NotificationSettings } from "./notification-settings";
 import { RecentNotificationsPanel } from "./recent-notifications-panel";
 import { ScoringGuide } from "./scoring-guide-panel";
+import { SettingsModule } from "./settings-module";
 import { ThemeSettings } from "./theme-settings";
 import { TrashPanel } from "./trash-panel";
 
@@ -49,6 +50,7 @@ export function SettingsScreen({
   appearance: ComponentProps<typeof ThemeSettings>;
   friends: Omit<ComponentProps<typeof FriendsSettings>, "online" | "isAdmin">;
 }) {
+  const [guideDirty, setGuideDirty] = useState(false);
   return (
     <div className="settings-groups">
       <section className="settings-group" aria-labelledby="settings-appearance-title">
@@ -58,10 +60,9 @@ export function SettingsScreen({
         </div>
         <div className="settings-grid">
           <ThemeSettings {...appearance} />
-          <article className="panel">
-            <h2>Avisos y alertas</h2>
+          <SettingsModule id="notifications" title="Avisos y alertas">
             <NotificationSettings onChanged={onNotificationSettingsChanged} />
-          </article>
+          </SettingsModule>
         </div>
       </section>
       <section className="settings-group" id="settings-friends" aria-labelledby="settings-friends-title">
@@ -103,15 +104,18 @@ export function SettingsScreen({
           <h2 id="settings-activity-title">Actividad y referencias</h2>
         </div>
         <div className="settings-grid">
-          <article className="panel">
-            <ScoringGuide />
-          </article>
+          <SettingsModule
+            id="scoring-guide"
+            title="Guía de reseñas"
+            note={guideDirty ? "Sin guardar" : undefined}
+          >
+            <ScoringGuide showTitle={false} onDirtyChange={setGuideDirty} />
+          </SettingsModule>
           {isAdmin && (
-            <article className="panel">
-              <h2>Invitaciones privadas</h2>
+            <SettingsModule id="invites" title="Invitaciones privadas">
               <p>Acceso solo por invitación.</p>
               <AdminInvite onError={onInviteError} />
-            </article>
+            </SettingsModule>
           )}
           <RecentNotificationsPanel {...recentNotifications} />
         </div>

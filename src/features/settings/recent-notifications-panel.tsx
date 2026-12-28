@@ -1,6 +1,7 @@
 import { notificationHref } from "@/features/notifications/navigation";
 import type { JournalNotification } from "@/lib/contracts";
 import { formatDateTime } from "@/lib/dates";
+import { SettingsModule } from "./settings-module";
 
 export function RecentNotificationsPanel({
   notifications,
@@ -16,10 +17,11 @@ export function RecentNotificationsPanel({
   onOpenNotification: (notification: JournalNotification) => void;
 }) {
   return (
-    <article className="panel">
-      <div className="notification-heading">
-        <h2>Últimas novedades</h2>
-        {notifications.some((n) => !n.read_at) && (
+    <SettingsModule
+      id="news"
+      title="Últimas novedades"
+      actions={
+        notifications.some((n) => !n.read_at) && (
           <button
             className="text-button"
             disabled={markReadDisabled}
@@ -27,8 +29,9 @@ export function RecentNotificationsPanel({
           >
             Marcar como leídas
           </button>
-        )}
-      </div>
+        )
+      }
+    >
       {notifications.length ? (
         notifications.slice(0, 10).map((n) => (
           <div className="notification" key={n.id}>
@@ -58,6 +61,6 @@ export function RecentNotificationsPanel({
           {loadError ? "No se pudieron cargar las alertas." : "Sin alertas."}
         </p>
       )}
-    </article>
+    </SettingsModule>
   );
 }

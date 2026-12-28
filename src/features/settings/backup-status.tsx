@@ -6,6 +6,7 @@ import {
   type BackupStatus as Status,
 } from "@/features/backups/snapshot-status";
 import { formatDateTime } from "@/lib/dates";
+import { SettingsModule } from "./settings-module";
 export function BackupStatus({ details = false }: { details?: boolean }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [checked, setChecked] = useState(false);
@@ -83,8 +84,7 @@ export function BackupStatus({ details = false }: { details?: boolean }) {
         </div>
       )}
       {details && (
-        <article className="panel backup-details">
-          <h2>Respaldos automáticos</h2>
+        <SettingsModule id="backups" title="Respaldos automáticos">
           <p>Todos los días a las 03:00 (Argentina). Se conservan 30 copias.</p>
           <p>
             {!checked
@@ -102,7 +102,7 @@ export function BackupStatus({ details = false }: { details?: boolean }) {
             Las copias se guardan en esta base de datos. Guardá también una
             fuera de Supabase.
           </p>
-        </article>
+        </SettingsModule>
       )}
     </>
   );

@@ -60,33 +60,13 @@ body:has(.notebook-app) .modal-content {
     serif;
 }
 
-.settings-appearance {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-direction: column;
-  justify-content: flex-start;
+.settings-appearance .settings-module-body > div {
+  display: grid;
   gap: 24px;
 }
 
-.settings-appearance + .panel {
-  grid-column: 1 / -1;
-}
-
-.settings-appearance-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
 .settings-group .settings-grid > .banner {
-  grid-column: 1 / -1;
   align-items: center;
-}
-
-.settings-appearance h2 {
-  margin: 0;
 }
 
 .theme-choice {
@@ -1073,11 +1053,6 @@ body:has(.notebook-app) .notebook-saved {
   .notebook-view-filter-panel .year-filter select {
     width: 100%;
     max-width: none;
-  }
-
-  .notebook-app:not(.notebook-library) .settings-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
   }
 
   .notebook-app:not(.notebook-library) .panel {
