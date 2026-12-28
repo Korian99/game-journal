@@ -15,7 +15,7 @@ En iOS/iPadOS, usar la app añadida a la pantalla de inicio y un sistema compati
 
 ## Operación
 
-El worker de precios conserva su horario cada tres horas y solo consulta Steam/Nintendo para Deseos/Próximos. El worker notification-worker funciona por separado cada cinco minutos mediante Supabase Cron: consulta fechas locales y procesa la cola; no hace llamadas a tiendas.
+El worker de precios conserva su horario cada tres horas y solo consulta Steam/Nintendo para Deseos/Próximos. Consulta cada página una sola vez y aplica la respuesta a todos los juegos que la enlazan, de cualquier miembro; los avisos se deciden por separado para cada uno. Si una tienda rechaza una consulta (429 o 403), el worker deja de consultarla durante 170 minutos y conserva los precios y fechas guardados; `private.store_pauses` guarda el último rechazo de cada tienda. El worker notification-worker funciona por separado cada cinco minutos mediante Supabase Cron: consulta fechas locales y procesa la cola; no hace llamadas a tiendas.
 
 notification_preferences guarda los cuatro interruptores y el inicio de avisos de lanzamiento. notifications contiene el historial con tipo, juego, enlace, lectura y fecha de envío; Realtime actualiza las novedades. La campana abre el historial en un panel lateral y cuenta solo avisos no leídos.
 

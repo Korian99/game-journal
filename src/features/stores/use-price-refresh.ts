@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 import type { PerformJournalAction } from "@/lib/journal/journal-types";
+import { refreshNotice } from "./refresh-notice";
 
 /** Asks the stores for their prices now, one request at a time. */
 export function usePriceRefresh(performAction: PerformJournalAction, busy: boolean) {
@@ -13,7 +14,7 @@ export function usePriceRefresh(performAction: PerformJournalAction, busy: boole
     try {
       await performAction(
         () => apiRequest("/api/refresh", "POST", {}),
-        "Precios consultados.",
+        refreshNotice,
       );
     } finally {
       inFlight.current = false;

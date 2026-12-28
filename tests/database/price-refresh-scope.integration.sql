@@ -84,7 +84,31 @@ begin
    insert into public.offers(owner_id,game_id,url,store,product,region) values('55555555-5555-4555-8555-555555555551',gid,'https://store.steampowered.com/app/'||(9600000+index)::text||'/','steam',(9600000+index)::text,'AR');
  end loop;
  if (select count(*) from public.claim_offers('55555555-5555-4555-8555-555555555551'))<>8 then raise exception 'Batch limit changed'; end if;
+ -- A page linked by several members is claimed once, with everyone's offers.
+ update public.offers set lease_until=null,checked_at=now()-interval '1 hour';
+ update public.offers set checked_at=null where owner_id='55555555-5555-4555-8555-555555555552';
+ insert into public.games(owner_id,data) values('55555555-5555-4555-8555-555555555551','{"title":"Shared page"}') returning id into gid;
+ insert into public.playthroughs(owner_id,game_id,data) values('55555555-5555-4555-8555-555555555551',gid,'{"status":"wishlist"}');
+ insert into public.offers(owner_id,game_id,url,store,product,region,checked_at) values('55555555-5555-4555-8555-555555555551',gid,'https://store.steampowered.com/app/9599998/','steam','9599998','AR',now()-interval '1 minute');
+ select array_agg(owner_id),count(*) into ids,total from public.claim_offers('55555555-5555-4555-8555-555555555552');
+ if total<>2 or not(ids @> array['55555555-5555-4555-8555-555555555551'::uuid,'55555555-5555-4555-8555-555555555552'::uuid]) then raise exception 'Shared page not claimed for both members'; end if;
+ -- The limit counts pages: eight pages can bring more than eight offers.
+ update public.offers set lease_until=null,checked_at=null;
+ select count(distinct product||region),count(*) into total,index from public.claim_offers();
+ if total<>8 or index<8 then raise exception 'Expected eight pages, got % with % offers',total,index; end if;
+ -- A store that refused is left alone, for manual and scheduled checks, until its pause ends.
+ update public.offers set lease_until=null,checked_at=null;
+ perform public.pause_store('steam',429);
+ if public.paused_stores()<>array['steam'] then raise exception 'Pause not reported'; end if;
+ if exists(select 1 from public.claim_offers('55555555-5555-4555-8555-555555555552')) then raise exception 'Manual check asked a paused store'; end if;
+ update public.playthroughs set data='{"status":"upcoming"}' where source_key='queue-fixture:upcoming' and owner_id='55555555-5555-4555-8555-555555555551';
+ if (select array_agg(distinct store) from public.claim_offers())<>array['nintendo'] then raise exception 'Pause must stop only its own store'; end if;
+ set local role postgres;
+ update private.store_pauses set paused_until=now();
+ set local role service_role;
+ if public.paused_stores()<>'{}' or not exists(select 1 from public.claim_offers('55555555-5555-4555-8555-555555555552')) then raise exception 'Pause did not end'; end if;
+ if has_function_privilege('authenticated','public.pause_store(text,int)','execute') or has_function_privilege('anon','public.paused_stores()','execute') then raise exception 'Untrusted role can manage pauses'; end if;
  if has_function_privilege('anon','public.claim_offers(uuid)','execute') or has_function_privilege('authenticated','public.claim_offers(uuid)','execute') then raise exception 'Untrusted role can claim offers'; end if;
 end $checks$;
-select 'PASS: both stores, wishlist/upcoming only, manual/cron, active members, owner isolation, sibling entries, cooldowns, leases, transitions, batch limit, role restrictions' as result;
+select 'PASS: both stores, wishlist/upcoming only, manual/cron, active members, owner isolation, sibling entries, cooldowns, leases, transitions, batch limit, shared pages, store pauses, role restrictions' as result;
 rollback;
