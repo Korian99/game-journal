@@ -209,7 +209,7 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
   );
   async function performAction(
     operation: () => Promise<unknown>,
-    successMessage?: string,
+    successMessage?: string | ((result: unknown) => string),
   ) {
     setBusy(true);
     setError("");
@@ -218,7 +218,10 @@ export function useJournalData(initialJournal?: InitialJournal | null) {
       const saved = saveResponseSchema.safeParse(result);
       const entry = saved.success ? saved.data.record : undefined;
       if (entry) showSaved(entry);
-      if (successMessage) setNotice(successMessage);
+      if (successMessage)
+        setNotice(
+          typeof successMessage === "function" ? successMessage(result) : successMessage,
+        );
       const refreshed = refreshJournal();
       // A saved record is already on screen, so the rest refreshes behind it.
       if (!entry) await refreshed;
