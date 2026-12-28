@@ -1,11 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { JournalEntry } from "@/lib/journal/journal-types";
+import { emptyRecord } from "@/lib/types";
 
 const nico = "10000000-0000-4000-8000-000000000002";
 const nan = "10000000-0000-4000-8000-000000000003";
 const sofi = "10000000-0000-4000-8000-000000000004";
 const coverUrl = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1030300/library_600x900.jpg";
+const storeUrl = "https://store.steampowered.com/app/620/Astro_Bot/";
 const pixel = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
   "base64",
@@ -142,6 +145,7 @@ const cursor = "2026-12-02T15:00:00.123456+00:00|review|20000000-0000-4000-8000-
 
 async function mockApp(page: Page) {
   const state = {
+    records: [] as JournalEntry[],
     firstPage: firstPage as object[],
     friends: [
       { id: nan, name: "Nan", show_reviews: true, show_sessions: true, show_details: true },
@@ -195,8 +199,24 @@ async function mockApp(page: Page) {
           for (const person of list) if (person.id === body.memberId) person.name = body.name;
       return route.fulfill({ json: { ok: true, name: body.name } });
     }
+    if (url.pathname === "/api/records" && method === "POST") {
+      const record = { ...body, id: "20000000-0000-4000-8000-000000000077", gameId: "30000000-0000-4000-8000-000000000077" };
+      state.records.push(record);
+      return route.fulfill({ json: { id: record.id, gameId: record.gameId, record } });
+    }
     const responses: Record<string, unknown> = {
-      "/api/records": { records: [], member: { id: "10000000-0000-4000-8000-000000000001", display_name: state.myName, role: "admin" } },
+      "/api/store-search": {
+        results: [{ store: "steam", title: "Astro Bot", id: "620", url: storeUrl, platform: "PC" }],
+      },
+      "/api/store-preview": {
+        url: storeUrl,
+        store: "steam",
+        region: "AR",
+        checkedAt: "2026-12-15T12:00:00Z",
+        fields: { title: "Astro Bot", platforms: "PC", release: "2024-09-06", year: 2024 },
+        quote: { status: "available", price: 2, regular: 10, currency: "USD", discount: 80 },
+      },
+      "/api/records": { records: state.records, member: { id: "10000000-0000-4000-8000-000000000001", display_name: state.myName, role: "admin" } },
       "/api/notifications": { items: [], unreadCount: 0, nextCursor: null, checkedAt: new Date().toISOString() },
       "/api/backups": { checkedAt: new Date().toISOString(), latest: null, lastSuccess: null },
     };
@@ -262,6 +282,42 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await expect(page.locator(".friend-post").first()).not.toContainText("modificó");
     await page.getByRole("button", { name: "Todo", exact: true }).click();
     await expect(page.getByRole("button", { name: "Ver más" })).toHaveCount(0);
+  });
+}
+
+for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
+  test(`a friend's game can be added to Deseos (${name})`, async ({ page }) => {
+    const state = await mockApp(page);
+    state.records = [
+      { ...emptyRecord, id: "20000000-0000-4000-8000-000000000071", gameId: "30000000-0000-4000-8000-000000000071", title: "Hollow Knight Silksong", status: "completed" },
+      { ...emptyRecord, id: "20000000-0000-4000-8000-000000000072", gameId: "30000000-0000-4000-8000-000000000072", title: "Clair Obscur: Expedition 33", status: "wishlist" },
+    ];
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("./?tab=friends");
+    const post = (title: string) => page.locator(".friend-post").filter({ hasText: title });
+    // Games already in the journal say where they are, and your own posts say nothing.
+    await expect(post("Hollow Knight: Silksong")).toContainText("En tu Biblioteca");
+    await expect(post("Clair Obscur")).toContainText("En tu Lista de deseos");
+    await expect(post("Hades II").locator(".friend-post-wish")).toHaveCount(0);
+    await expect(page.getByText("Agregar a Deseos")).toHaveCount(1);
+
+    const add = page.getByRole("button", { name: "Agregar Astro Bot a Deseos" });
+    await add.click();
+    const dialog = page.getByRole("dialog");
+    // The title is already searched.
+    await expect(dialog.getByLabel("Buscar por título en Steam")).toHaveValue("Astro Bot");
+    await expect(dialog.getByRole("button", { name: /^Astro Bot/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    await add.click();
+    await dialog.getByRole("button", { name: /^Astro Bot/ }).click();
+    await dialog.getByRole("button", { name: /^(Agregar|Guardar)/ }).last().click();
+    await expect(dialog).toHaveCount(0);
+    expect(state.records.at(-1)).toMatchObject({ title: "Astro Bot", status: "wishlist", pages: [storeUrl] });
+    await expect(post("Astro Bot")).toContainText("En tu Lista de deseos");
+    await expect(page.getByRole("heading", { name: "Amigos.", level: 1 })).toBeVisible();
+    await expect(add).toHaveCount(0);
   });
 }
 

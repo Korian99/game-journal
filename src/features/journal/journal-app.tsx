@@ -722,7 +722,10 @@ export function JournalApp({
             />
           ) : view === "friends" ? (
             <FriendsView
+              records={records}
+              recordsReady={resourceStates.records.checkedAt !== null}
               online={online}
+              onAddWish={addEntryTitled}
               onManage={() => {
                 setSettingsModuleOpen("friends", true);
                 switchView("settings");
