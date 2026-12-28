@@ -1,4 +1,5 @@
 "use client";
+import { setSettingsModuleOpen } from "@/features/settings/open-settings-modules";
 import { SettingsScreen, SettingsScreenHeader } from "@/features/settings/settings-screen";
 import { useJournalPalette } from "@/features/settings/use-journal-palette";
 import { useMemberAppearance, type MemberAppearance } from "@/features/settings/use-member-appearance";
@@ -721,6 +722,7 @@ export function JournalApp({
             <FriendsView
               online={online}
               onManage={() => {
+                setSettingsModuleOpen("friends", true);
                 switchView("settings");
                 requestAnimationFrame(() =>
                   document.getElementById("settings-friends")?.scrollIntoView({ block: "start" }),
@@ -860,6 +862,7 @@ export function JournalApp({
           onClose={() => setThemeDraft(null)}
           onCustomizePalette={() => {
             setThemeDraft(null);
+            setSettingsModuleOpen("appearance", true);
             switchView("settings");
           }}
         />

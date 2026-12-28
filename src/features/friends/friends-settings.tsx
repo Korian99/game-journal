@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
+import { SettingsModule } from "@/features/settings/settings-module";
 import { apiRequest } from "@/lib/api-client";
 import type { Friend, FriendSwitches, Person } from "./friends";
 import { friendColor, friendsListSchema } from "./friends-view";
@@ -133,8 +134,7 @@ export function FriendsSettings({
   }
 
   return (
-    <article className="panel friends-settings">
-      <h2>Amigos</h2>
+    <SettingsModule id="friends" title="Amigos" className="friends-settings">
       <NameForm label="Tu nombre" name={myName} disabled={!online} onSave={(name) => rename(undefined, name)} />
       <p className="muted">
         Tus amigos ven tus reseñas y sesiones en Amigos. Elegí qué ve cada uno.
@@ -216,6 +216,6 @@ export function FriendsSettings({
           </ul>
         </>
       )}
-    </article>
+    </SettingsModule>
   );
 }

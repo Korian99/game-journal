@@ -1,4 +1,5 @@
 import { Download } from "lucide-react";
+import { SettingsModule } from "./settings-module";
 
 export function ImportExportPanel({
   canImport,
@@ -11,8 +12,7 @@ export function ImportExportPanel({
   onImport: () => void;
 }) {
   return (
-    <article className="panel">
-      <h2>Datos</h2>
+    <SettingsModule id="data" title="Datos">
       {canImport && (
         <>
           <p>Revisá los cambios antes de importar.</p>
@@ -38,6 +38,6 @@ export function ImportExportPanel({
         JSON incluye también tu Cuaderno. CSV incluye los juegos. Guardá una
         copia fuera de la app.
       </p>
-    </article>
+    </SettingsModule>
   );
 }

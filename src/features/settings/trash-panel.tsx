@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { apiRequest } from "@/lib/api-client";
 import { journalEntrySchema } from "@/lib/contracts";
+import { SettingsModule } from "./settings-module";
 import { TrashEntryList } from "./trash-entry-list";
 import { TrashPurgeDialog } from "./trash-purge-dialog";
 const trashSchema = z.array(
@@ -69,10 +70,11 @@ export function TrashPanel({ onChanged }: { onChanged: () => Promise<void> }) {
     }
   }
   return (
-    <article className="panel">
-      <div className="notification-heading">
-        <h2>Papelera</h2>
-        {items.length > 0 && (
+    <SettingsModule
+      id="trash"
+      title="Papelera"
+      actions={
+        items.length > 0 && (
           <button
             className="text-button danger"
             disabled={busy}
@@ -80,8 +82,9 @@ export function TrashPanel({ onChanged }: { onChanged: () => Promise<void> }) {
           >
             Vaciar papelera
           </button>
-        )}
-      </div>
+        )
+      }
+    >
       <p className="fine-print">
         Podés restaurar las entradas durante 30 días.
       </p>
@@ -109,6 +112,6 @@ export function TrashPanel({ onChanged }: { onChanged: () => Promise<void> }) {
           onConfirm={() => void purge()}
         />
       )}
-    </article>
+    </SettingsModule>
   );
 }

@@ -10,6 +10,8 @@ import {
 import { formatDateTime } from "@/lib/dates";
 import { createResource } from "@/lib/resource";
 import { DriveDisconnectDialog } from "./drive-disconnect-dialog";
+import { setSettingsModuleOpen } from "./open-settings-modules";
+import { SettingsModule } from "./settings-module";
 import styles from "./drive-backup-panel.module.css";
 export function DriveBackupPanel({
   details = true,
@@ -36,10 +38,12 @@ export function DriveBackupPanel({
     await resource.refresh();
   }
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("backup") === "error")
+    if (new URLSearchParams(window.location.search).get("backup") === "error") {
+      setSettingsModuleOpen("drive", true);
       setError(
         "No se pudo conectar Google Drive. Volvé a autorizar con la misma cuenta y comprobá que la carpeta siga siendo privada.",
       );
+    }
   }, []);
   useEffect(() => {
     void resource.load();
@@ -111,14 +115,21 @@ export function DriveBackupPanel({
             ? "No se pudo verificar la copia externa en Google Drive."
             : warning}
         </span>
-        <a className="secondary" href="/?tab=settings">
+        <a
+          className="secondary"
+          href="/?tab=settings"
+          onClick={() => setSettingsModuleOpen("drive", true)}
+        >
           Ver copias externas
         </a>
       </div>
     ) : null;
   return (
-    <article className="panel">
-      <h2>Copia en Google Drive</h2>
+    <SettingsModule
+      id="drive"
+      title="Copia en Google Drive"
+      note={error || warning ? "Requiere atención" : undefined}
+    >
       <p className="fine-print">
         JSON y Excel en una carpeta privada. La planilla original no se
         modifica. <a href="/privacy">Cómo se usan tus datos de Google</a>.
@@ -229,6 +240,6 @@ export function DriveBackupPanel({
           onConfirm={() => void disconnect()}
         />
       )}
-    </article>
+    </SettingsModule>
   );
 }

@@ -2,6 +2,7 @@ import { openFullGame } from "../support/open-full-game";
 import { test, expect } from "@playwright/test";
 import { emptyRecord } from "@/lib/types";
 import { defaultScoringGuide } from "@/features/settings/scoring-guide";
+import { openSettingsModule } from "../support/open-settings-module";
 
 test("personal scoring guide is editable, persists, and opens from a review on mobile", async ({
   page,
@@ -60,6 +61,7 @@ test("personal scoring guide is editable, persists, and opens from a review on m
     });
   });
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Guía de reseñas");
   const guide = page.getByRole("region", {
     name: "Guía de reseñas",
     exact: true,
@@ -137,6 +139,7 @@ test("the full initial scale is readable on mobile and validates editable thresh
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Guía de reseñas");
   const guide = page.getByRole("region", {
     name: "Guía de reseñas",
     exact: true,

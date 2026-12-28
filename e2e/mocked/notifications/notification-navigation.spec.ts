@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
 import { emptyRecord } from "@/lib/types";
+import { openSettingsModule } from "../support/open-settings-module";
 const eventId = "10000000-0000-4000-8000-000000000001";
 const targetId = "20000000-0000-4000-8000-000000000001";
 const gameId = "30000000-0000-4000-8000-000000000001";
@@ -249,6 +250,7 @@ test("the settings news list uses the same game navigation", async ({
 }) => {
   const f = await setup(page);
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Últimas novedades");
   await page.getByRole("link", { name: /New discount for the target/ }).click();
   await expect(page).toHaveURL(new RegExp("tab=wishlist.*entry=" + targetId));
   await expect(

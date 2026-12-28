@@ -15,6 +15,7 @@ import {
 } from "./journal-palette";
 import { ManualPalette } from "./manual-palette";
 import { PaletteCards } from "./palette-cards";
+import { SettingsModule } from "./settings-module";
 
 export function ThemeSettings({
   mode,
@@ -51,9 +52,11 @@ export function ThemeSettings({
     gameColors.unshift(["Color actual", nowPlaying.color]);
 
   return (
-    <article className="panel settings-appearance">
-      <div className="settings-appearance-heading">
-        <h2>Apariencia</h2>
+    <SettingsModule
+      id="appearance"
+      title="Apariencia"
+      className="settings-appearance"
+      actions={
         <div className="theme-choice" role="group" aria-label="Tema de color">
           {([["light", "Claro"], ["dark", "Oscuro"]] as const).map(([value, label]) => (
             <button
@@ -68,7 +71,8 @@ export function ThemeSettings({
             </button>
           ))}
         </div>
-      </div>
+      }
+    >
       <PaletteCards
         title="Paletas"
         presets={own ? [...palettePresets, { label: "Tu paleta", palette: own }] : palettePresets}
@@ -112,6 +116,6 @@ export function ThemeSettings({
         </>
       )}
       <ManualPalette key={mode} palette={current} mode={mode} disabled={disabled} onApply={savePalette} />
-    </article>
+    </SettingsModule>
   );
 }

@@ -5,6 +5,7 @@ import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { useJournalLocation } from "@/features/journal/use-journal-location";
 import { DataCheckControls } from "./data-check-controls";
 import { DataCheckFindingsList } from "./data-check-findings-list";
+import { SettingsModule } from "./settings-module";
 import { useDataCheckState } from "./use-data-check-state";
 import {
   dataChecks,
@@ -57,16 +58,19 @@ export function DataCheckPanel({
     !online ||
     settings.state.checkedAt === null;
   return (
-    <article className="panel data-checks">
-      <div className="section-title">
-        <h2>Revisar datos</h2>
-        {settings.command && (
+    <SettingsModule
+      id="data-checks"
+      title="Revisar datos"
+      className="data-checks"
+      actions={
+        settings.command && (
           <span className="inline-save-status" role="status">
             <LoaderCircle size={15} className="save-spinner" />
             Guardando…
           </span>
-        )}
-      </div>
+        )
+      }
+    >
       <p className="muted">
         Avisos informativos. Los datos solo cambian al editar una partida.
       </p>
@@ -148,6 +152,6 @@ export function DataCheckPanel({
         }}
         onShowMore={() => setPage({ key: filterKey, count: count + 50 })}
       />
-    </article>
+    </SettingsModule>
   );
 }

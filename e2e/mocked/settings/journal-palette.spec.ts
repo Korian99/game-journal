@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { emptyRecord } from "@/lib/types";
 import { mockMemberAppearance } from "../support/mock-member-appearance";
+import { openSettingsModule } from "../support/open-settings-module";
 
 test("palettes apply from Configuración and persist per member in both modes", async ({ page }, testInfo) => {
   let memberId = "10000000-0000-4000-8000-000000000001";
@@ -22,6 +23,7 @@ test("palettes apply from Configuración and persist per member in both modes", 
   const shell = page.locator(".app-shell");
   const pageBackground = page.locator(".main");
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Apariencia");
   await expect(appearance).toBeVisible();
   await expect(card("Cuaderno")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("group", { name: /De la portada/ })).toHaveCount(0);
@@ -130,6 +132,7 @@ test("cover palettes and the Jugando ahora color are chosen in Configuración", 
 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Apariencia");
   await expect(group.getByRole("button")).toHaveCount(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const fallback = await miniature.evaluate((node) => getComputedStyle(node).backgroundColor);

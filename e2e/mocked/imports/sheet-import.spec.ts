@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { emptyRecord } from "@/lib/types";
+import { openSettingsModule } from "../support/open-settings-module";
 
 const batchId = "40000000-0000-4000-8000-000000000001";
 const incoming = (title: string) => ({ ...emptyRecord, title, sourceKey: title, status: "completed" });
@@ -78,6 +79,7 @@ async function mockApp(page: Page) {
 test("a sheet import waits for every conflict, and forgets the answers of a cancelled review", async ({ page }) => {
   const sent = await mockApp(page);
   await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Datos");
   const start = page.getByRole("button", { name: "Importar desde Google Sheets" });
   const review = page.getByRole("dialog", { name: "Revisar importación" });
   const choice = review.getByRole("combobox", { name: "rating" });
