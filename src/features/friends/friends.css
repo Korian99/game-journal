@@ -311,16 +311,15 @@
   font-size: 0.85em;
 }
 .friend-post-wish {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 12px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-.friend-post .friend-post-wish .secondary {
-  gap: 8px;
-  padding-block: 0;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px 0 -8px;
+  border-radius: 50%;
   color: var(--accent);
-  font-size: 13px;
+}
+button.friend-post-wish:hover:not(:disabled) {
+  background: var(--raised);
 }

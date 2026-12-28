@@ -295,11 +295,11 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("./?tab=friends");
     const post = (title: string) => page.locator(".friend-post").filter({ hasText: title });
-    // Games already in the journal say where they are, and your own posts say nothing.
-    await expect(post("Hollow Knight: Silksong")).toContainText("En tu Biblioteca");
-    await expect(post("Clair Obscur")).toContainText("En tu Lista de deseos");
+    // Filled for a wish; games in Biblioteca and your own posts have no heart.
+    await expect(post("Clair Obscur").getByRole("img", { name: "En tu Lista de deseos" })).toBeVisible();
+    await expect(post("Hollow Knight: Silksong").locator(".friend-post-wish")).toHaveCount(0);
     await expect(post("Hades II").locator(".friend-post-wish")).toHaveCount(0);
-    await expect(page.getByText("Agregar a Deseos")).toHaveCount(1);
+    await expect(page.locator("button.friend-post-wish")).toHaveCount(1);
 
     const add = page.getByRole("button", { name: "Agregar Astro Bot a Deseos" });
     await add.click();
@@ -315,7 +315,7 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
     await dialog.getByRole("button", { name: /^(Agregar|Guardar)/ }).last().click();
     await expect(dialog).toHaveCount(0);
     expect(state.records.at(-1)).toMatchObject({ title: "Astro Bot", status: "wishlist", pages: [storeUrl] });
-    await expect(post("Astro Bot")).toContainText("En tu Lista de deseos");
+    await expect(post("Astro Bot").getByRole("img", { name: "En tu Lista de deseos" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Amigos.", level: 1 })).toBeVisible();
     await expect(add).toHaveCount(0);
   });

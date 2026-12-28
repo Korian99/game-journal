@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, Heart } from "lucide-react";
+import { Heart } from "lucide-react";
 import { z } from "zod";
 import { apiRequest } from "@/lib/api-client";
 import type { JournalEntry } from "@/lib/journal/journal-types";
@@ -13,7 +13,7 @@ import {
   type FeedItem,
   type Friend,
 } from "./friends";
-import { journalPlaces } from "./journal-places";
+import { journalPlaces, type JournalPlace } from "./journal-places";
 import "./friends.css";
 
 // A page left open across a release can meet post types it doesn't know yet:
@@ -199,36 +199,39 @@ function Score({ rating }: { rating: number }) {
   );
 }
 
-/** Adds a friend's game to the wishlist, or says where it already is. */
-function WishAction({
+/** The heart beside a friend's game: empty adds it to Deseos, filled is there. */
+function WishHeart({
   title,
   place,
   online,
   onAddWish,
 }: {
   title: string;
-  place: string | null;
+  place: JournalPlace | null;
   online: boolean;
   onAddWish: (title: string) => void;
 }) {
-  if (place)
+  // A game that is in Biblioteca is no longer something to wish for.
+  if (place === "library") return null;
+  if (place) {
+    const label = place === "wishlist" ? "En tu Lista de deseos" : "En tus Próximos";
     return (
-      <p className="friend-post-wish">
-        <Check size={14} aria-hidden="true" /> {place}
-      </p>
+      <span className="friend-post-wish" role="img" aria-label={label} title={label}>
+        <Heart size={20} fill="currentColor" aria-hidden="true" />
+      </span>
     );
+  }
   return (
-    <p className="friend-post-wish">
-      <button
-        type="button"
-        className="secondary"
-        aria-label={`Agregar ${title} a Deseos`}
-        disabled={!online}
-        onClick={() => onAddWish(title)}
-      >
-        <Heart size={15} aria-hidden="true" /> Agregar a Deseos
-      </button>
-    </p>
+    <button
+      type="button"
+      className="friend-post-wish"
+      aria-label={`Agregar ${title} a Deseos`}
+      title="Agregar a Deseos"
+      disabled={!online}
+      onClick={() => onAddWish(title)}
+    >
+      <Heart size={20} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -328,8 +331,8 @@ function FeedPost({ group, now, children }: { group: FeedGroup; now: Date; child
             <p>{change.value}</p>
           </section>
         ))}
-        {children}
       </div>
+      {children}
     </li>
   );
 }
@@ -477,7 +480,7 @@ export function FriendsView({
               {day.groups.map((group) => (
                 <FeedPost key={group.key} group={group} now={now}>
                   {!group.mine && recordsReady && (
-                    <WishAction
+                    <WishHeart
                       title={group.title}
                       place={places.of(group.title)}
                       online={online}
