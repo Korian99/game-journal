@@ -89,6 +89,49 @@ begin
  if (select count(*) from public.notifications where offer_id=lid and kind='target' and body like '¡Por debajo%· Mínimo registrado desde el __/__/____')<>1 then raise exception 'Target alert must mention the low';end if;
  if (select count(*) from public.notifications where offer_id=lid)<>4 then raise exception 'One change must create one alert';end if;
  end;
+
+ -- Release dates: the first check is the reference; later changes on the page alert once.
+ declare up uuid; steam uuid; ar uuid; k integer; body_text text;
+ begin
+ insert into public.games(owner_id,data) values('99999999-9999-4999-8999-999999999991','{"title":"Dated","release":"unknown","year":null}') returning id into up;
+ insert into public.playthroughs(owner_id,game_id,data) values('99999999-9999-4999-8999-999999999991',up,'{"status":"upcoming"}');
+ insert into public.offers(owner_id,game_id,url,store,product,region) values('99999999-9999-4999-8999-999999999991',up,'https://store.steampowered.com/app/901/','steam','901','AR') returning id into steam;
+ perform public.record_quote(steam,'{"name":"Dated","status":"upcoming","price":null}',null);
+ if exists(select 1 from public.notifications where game_id=up) then raise exception 'Page without a date alerted';end if;
+ perform public.record_quote(steam,'{"name":"Dated","releaseDate":"2098-q1","status":"upcoming","price":null}',(select checked_at::text from public.offers where id=steam));
+ select body into body_text from public.notifications where game_id=up and kind='release-date';
+ if body_text is distinct from 'Ya tiene fecha de lanzamiento: Q1 2098' then raise exception 'Announcement: %',body_text;end if;
+ perform public.record_quote(steam,'{"name":"Dated","releaseDate":"2098-q1","status":"upcoming","price":null}',(select checked_at::text from public.offers where id=steam));
+ perform public.record_quote(steam,'{"name":"Dated","release":"Coming soon","status":"upcoming","price":null}',(select checked_at::text from public.offers where id=steam));
+ perform public.record_quote(steam,'{"status":"unavailable","price":null}',(select checked_at::text from public.offers where id=steam));
+ perform public.record_quote(steam,'{"name":"Dated","releaseDate":"2098-q1","status":"upcoming","price":null}',(select checked_at::text from public.offers where id=steam));
+ if (select count(*) from public.notifications where game_id=up)<>1 then raise exception 'Unchanged or withdrawn date alerted';end if;
+ perform public.record_quote(steam,'{"name":"Dated","releaseDate":"2098-03-05","status":"upcoming","price":null}',(select checked_at::text from public.offers where id=steam));
+ if not exists(select 1 from public.notifications where game_id=up and body='Cambió la fecha de lanzamiento: 05/03/2098 (antes: Q1 2098)' and url='/?tab=upcoming') then raise exception 'Date change missing';end if;
+ -- A second page that disagrees rewrites the date at every check, without alerts.
+ insert into public.offers(owner_id,game_id,url,store,product,region) values('99999999-9999-4999-8999-999999999991',up,'https://www.nintendo.com/es-ar/store/products/dated-switch/','nintendo','dated','AR') returning id into ar;
+ perform public.record_quote(ar,'{"name":"Dated","releaseDate":"2098","status":"available","price":null}',null);
+ for k in 1..3 loop
+  perform public.record_quote(steam,'{"name":"Dated","releaseDate":"2098-03-05","status":"upcoming","price":null}',(select checked_at::text from public.offers where id=steam));
+  perform public.record_quote(ar,'{"name":"Dated","releaseDate":"2098","status":"available","price":null}',(select checked_at::text from public.offers where id=ar));
+ end loop;
+ if (select count(*) from public.notifications where game_id=up)<>2 then raise exception 'Two stores that disagree alerted repeatedly';end if;
+ -- It catches up with a date already announced by the first page.
+ perform public.record_quote(ar,'{"name":"Dated","releaseDate":"2098-03-05","status":"available","price":null}',(select checked_at::text from public.offers where id=ar));
+ if (select count(*) from public.notifications where game_id=up)<>2 then raise exception 'The same date alerted twice';end if;
+ -- Off means off, also for pushes already queued; the page's date is still remembered.
+ if not exists(select 1 from jsonb_array_elements(public.claim_notification_deliveries('99999999-9999-4999-8999-999999999991')) d where d->>'title'='Dated') then raise exception 'Release date push missing';end if;
+ update public.notification_deliveries set lease_until=null,next_attempt_at=now() where owner_id='99999999-9999-4999-8999-999999999991';
+ update public.notification_preferences set release_dates=false where owner_id='99999999-9999-4999-8999-999999999991';
+ if exists(select 1 from jsonb_array_elements(public.claim_notification_deliveries('99999999-9999-4999-8999-999999999991')) d where d->>'title'='Dated') then raise exception 'Release date push ignored the switch';end if;
+ perform public.record_quote(steam,'{"name":"Dated","releaseDate":"2099","status":"upcoming","price":null}',(select checked_at::text from public.offers where id=steam));
+ update public.notification_preferences set release_dates=true where owner_id='99999999-9999-4999-8999-999999999991';
+ perform public.record_quote(steam,'{"name":"Dated","releaseDate":"2099","status":"upcoming","price":null}',(select checked_at::text from public.offers where id=steam));
+ if (select count(*) from public.notifications where game_id=up)<>2 then raise exception 'Disabled release date alerts ignored';end if;
+ -- A date that has arrived belongs to the release alert.
+ perform public.record_quote(steam,'{"name":"Dated","releaseDate":"2020-01-01","status":"available","price":null}',(select checked_at::text from public.offers where id=steam));
+ if exists(select 1 from public.notifications where game_id=up and body like '%2020%') then raise exception 'Past date alerted';end if;
+ end;
 end $tests$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);

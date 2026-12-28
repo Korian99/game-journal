@@ -8,6 +8,7 @@ export const notificationKindLabels: Record<
   discount: "Descuentos",
   target: "Debajo del Objetivo",
   release: "Lanzamientos",
+  "release-date": "Fechas de lanzamiento",
   test: "Pruebas",
 };
 

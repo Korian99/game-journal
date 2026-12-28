@@ -263,7 +263,7 @@ it("ignores invalid discount filters and omits the default from the URL", () => 
 
 it("persists statistics and notification drawer controls", () => {
   const query =
-    "tab=statistics&year=2025&compareYear=2024&estimateTarget=extras&notifications=open&notificationRead=all&notificationType=target";
+    "tab=statistics&year=2025&compareYear=2024&estimateTarget=extras&notifications=open&notificationRead=all&notificationType=release-date";
   const state = location.readJournalLocation(query, "2026");
   expect(state.compareYear).toBe("2024");
   expect(state.estimateTarget).toBe("extras");

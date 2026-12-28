@@ -34,6 +34,9 @@ it("prefers the event's tab when a game has multiple active entries", () => {
       [],
     ),
   ).toEqual({ view: "upcoming", entryId: "soon" });
+  expect(
+    notificationDestination({ ...event, kind: "release-date" }, [played, wishlist, upcoming], []),
+  ).toEqual({ view: "upcoming", entryId: "soon" });
 });
 it("follows a game that moved to a played view and supports offer-only events", () => {
   expect(notificationDestination(event, [played], [])).toEqual({
