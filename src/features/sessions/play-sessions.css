@@ -149,3 +149,45 @@
     font-size: 21px;
   }
 }
+
+/* The short form that opens from "Jugando ahora". */
+.anchored-dialog {
+  position: fixed;
+  z-index: 38;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 18px 60px #0008;
+}
+
+.anchored-dialog .modal-header {
+  padding: 14px 18px;
+}
+
+.anchored-dialog .modal-heading p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.quick-session-body {
+  padding: 16px 18px max(18px, env(safe-area-inset-bottom));
+}
+
+.play-sessions-form.quick-session-form {
+  grid-template-columns: minmax(0, 1fr) 90px;
+}
+
+.quick-session-form > :is(.play-sessions-note, .error, .fine-print, button) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.quick-session-form > button.primary {
+  justify-content: center;
+}

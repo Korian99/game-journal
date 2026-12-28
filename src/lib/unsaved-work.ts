@@ -21,6 +21,8 @@ const works = {
   },
   /** A form in a dialog, which stays open over any screen. */
   dialog: { fix: "Guardá o cancelá la edición" },
+  /** The session written from the bar at the top, which stays over any screen. */
+  quickSession: { fix: "Guardá o descartá la sesión que escribiste" },
   /** A cell of a list: its bar follows the person to the other screens. */
   cell: { fix: "Guardá o cancelá la edición" },
   series: { fix: "Guardá o cancelá los cambios de la serie" },

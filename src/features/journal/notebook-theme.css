@@ -1,5 +1,5 @@
 .app-shell.notebook-app,
-body:has(.notebook-app) .modal-content {
+body:has(.notebook-app) :is(.modal-content, .anchored-dialog) {
   --bg: var(--journal-palette-dark-bg, #211c17);
   --surface: var(--journal-palette-dark-surface, #322a22);
   --raised: var(--journal-palette-dark-raised, #41372d);
@@ -16,7 +16,7 @@ body:has(.notebook-app) .modal-content {
 }
 
 :root.light .app-shell.notebook-app,
-:root.light body:has(.notebook-app) .modal-content {
+:root.light body:has(.notebook-app) :is(.modal-content, .anchored-dialog) {
   --bg: var(--journal-palette-light-bg, #ecdfc8);
   --surface: var(--journal-palette-light-surface, #faf3e5);
   --raised: var(--journal-palette-light-raised, #e4d4b8);
@@ -1135,6 +1135,7 @@ body:has(.notebook-app) .inline-edit-bar.is-confirmation .inline-bar-actions {
 }
 
 .now-playing-open,
+.now-playing-session,
 .now-playing-settings {
   min-height: 44px;
   border: 0;
@@ -1181,6 +1182,7 @@ body:has(.notebook-app) .inline-edit-bar.is-confirmation .inline-bar-actions {
   white-space: nowrap;
 }
 
+.now-playing-session,
 .now-playing-settings {
   display: grid;
   width: 44px;
@@ -1188,6 +1190,10 @@ body:has(.notebook-app) .inline-edit-bar.is-confirmation .inline-bar-actions {
   place-items: center;
   padding: 0;
   color: var(--muted);
+}
+
+.now-playing-session {
+  color: var(--accent);
 }
 
 .now-playing .game-theme-art {
