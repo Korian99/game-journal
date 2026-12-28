@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { formatDate } from "@/lib/dates";
 import { LibraryPlaythrough, ReviewMark } from "./library-game-details";
@@ -6,7 +7,7 @@ import { GameCover } from "@/features/entries/game-cover";
 import { InlineField } from "@/features/journal/inline/inline-field";
 import { statuses } from "@/lib/types";
 
-export function NotebookSummary({ entry }: { entry: JournalEntry }) {
+export function NotebookSummary({ entry, similarReviews }: { entry: JournalEntry; similarReviews?: ReactNode }) {
   return (
           <div className="library-notebook-page is-current" data-entry-id={entry.id}>
               <div className="library-notebook-page-heading">
@@ -20,6 +21,7 @@ export function NotebookSummary({ entry }: { entry: JournalEntry }) {
                   <InlineField entry={entry} field="rating" view="library"><ReviewMark rating={entry.rating} /></InlineField>
                 </div>
               </div>
+              {similarReviews}
               <div className="library-notebook-meta">
                 <LibraryPlaythrough record={entry} inline />
               </div>

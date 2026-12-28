@@ -43,6 +43,7 @@ export function JournalGameTable({
   detailEntryId = "",
   detailEntry,
   detailEditor,
+  detailSimilarReviews,
 }: {
   table: Table<JournalEntry>;
   view: JournalView;
@@ -55,6 +56,7 @@ export function JournalGameTable({
   detailEntryId?: string;
   detailEntry?: JournalEntry;
   detailEditor?: (summary: ReactNode) => ReactNode;
+  detailSimilarReviews?: ReactNode;
 }) {
   const hasTarget = table
     .getRowModel()
@@ -102,6 +104,7 @@ export function JournalGameTable({
             detailEntryId={detailEntryId}
             detailEntry={detailEntry}
             detailEditor={detailEditor}
+            detailSimilarReviews={detailSimilarReviews}
           />
         ) : (
           table.getRowModel().rows.map(({ original: r }) => (

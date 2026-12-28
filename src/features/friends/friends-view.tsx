@@ -13,6 +13,7 @@ import {
   type FeedItem,
   type Friend,
 } from "./friends";
+import { SimilarReviewsList } from "@/features/library/similar-reviews-list";
 import { journalPlaces, type JournalPlace } from "./journal-places";
 import "./friends.css";
 
@@ -235,7 +236,18 @@ function WishHeart({
   );
 }
 
-function FeedPost({ group, now, children }: { group: FeedGroup; now: Date; children?: ReactNode }) {
+function FeedPost({
+  group,
+  now,
+  similarReviews,
+  children,
+}: {
+  group: FeedGroup;
+  now: Date;
+  /** What to show under a score. */
+  similarReviews: (rating: number) => ReactNode;
+  children?: ReactNode;
+}) {
   const items = [...group.items].sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind));
   const of = <K extends FeedItem["kind"]>(kind: K) =>
     items.filter((item): item is Extract<FeedItem, { kind: K }> => item.kind === kind);
@@ -331,6 +343,7 @@ function FeedPost({ group, now, children }: { group: FeedGroup; now: Date; child
             <p>{change.value}</p>
           </section>
         ))}
+        {rating != null && similarReviews(rating)}
       </div>
       {children}
     </li>
@@ -354,6 +367,7 @@ export function FriendsView({
   recordsReady,
   online,
   onAddWish,
+  onOpenGame,
   onManage,
 }: {
   records: JournalEntry[];
@@ -361,6 +375,7 @@ export function FriendsView({
   recordsReady: boolean;
   online: boolean;
   onAddWish: (title: string) => void;
+  onOpenGame: (entry: JournalEntry) => void;
   onManage: () => void;
 }) {
   const [items, setItems] = useState<FeedItem[]>([]);
@@ -478,7 +493,20 @@ export function FriendsView({
             <h2 className="friends-day">{day.label}</h2>
             <ul className="friend-posts">
               {day.groups.map((group) => (
-                <FeedPost key={group.key} group={group} now={now}>
+                <FeedPost
+                  key={group.key}
+                  group={group}
+                  now={now}
+                  similarReviews={(rating) => (
+                    <SimilarReviewsList
+                      records={records}
+                      rating={rating}
+                      except={group.mine ? group.title : undefined}
+                      title="Tus reseñas similares"
+                      onOpen={onOpenGame}
+                    />
+                  )}
+                >
                   {!group.mine && recordsReady && (
                     <WishHeart
                       title={group.title}

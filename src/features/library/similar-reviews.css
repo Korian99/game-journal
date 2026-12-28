@@ -1,0 +1,118 @@
+.similar-reviews {
+  margin-top: 14px;
+}
+
+.similar-reviews-toggle,
+.similar-reviews-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  color: var(--muted);
+  font: 13px var(--font-body);
+}
+
+.similar-reviews-toggle:hover,
+.similar-reviews-more:hover {
+  color: var(--text);
+}
+
+.similar-reviews-toggle svg {
+  transition: transform 0.15s;
+}
+
+.similar-reviews-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.similar-reviews-groups:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  padding-top: 4px;
+}
+
+.similar-reviews-groups h4 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font: 11px var(--font-body);
+  letter-spacing: 0.3px;
+}
+
+.similar-reviews-groups ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.similar-reviews-groups li button {
+  display: block;
+  width: 72px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.similar-reviews-cover {
+  position: relative;
+  display: block;
+  height: 50px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--raised);
+}
+
+.similar-reviews-cover :is(.game-row-art, .game-row-art img, .cover-blank) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+  opacity: 1;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.similar-reviews-cover b {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--ink);
+  font: bold 12px/1.35 var(--font-body);
+}
+
+.similar-reviews-name {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 4px;
+  font: 11px/1.3 var(--font-body);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.similar-reviews-groups li button:is(:hover, :focus-visible) .similar-reviews-name {
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .similar-reviews-groups > section {
+    width: 100%;
+  }
+
+  .similar-reviews-groups ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 92px));
+  }
+
+  .similar-reviews-groups li button {
+    width: 100%;
+  }
+}
