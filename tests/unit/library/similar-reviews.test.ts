@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { similarReviews, typedRating } from "@/features/library/similar-reviews";
+import { reviewedGames, similarReviews, typedRating } from "@/features/library/similar-reviews";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { emptyRecord } from "@/lib/types";
 
 const game = (title: string, rating: number | null, finished = "", more: Partial<JournalEntry> = {}): JournalEntry => ({
   ...emptyRecord, id: title + finished, title, rating, finished, status: "completed", ...more,
 });
-const names = (records: JournalEntry[], rating: number, except?: string) => {
-  const { higher, same, lower } = similarReviews(records, rating, except);
+const names = (records: JournalEntry[], rating: number, except = "") => {
+  const { higher, same, lower } = similarReviews(reviewedGames(records), rating, except);
   return [higher, same, lower].map((group) => group.map(({ title }) => title));
 };
 
@@ -33,8 +33,6 @@ describe("similarReviews", () => {
   it("leaves out unscored games and the game being compared", () => {
     const records = [game("Hades II", 91), game("Celeste", 91), game("Sin puntaje", null)];
     expect(names(records, 91, "HADES II")).toEqual([[], ["Celeste"], []]);
-    // A friend's game stays when you reviewed it too.
-    expect(names(records, 91)[1]).toEqual(["Celeste", "Hades II"]);
   });
   it("counts a replayed game once, with its latest score", () => {
     const records = [game("Celeste", 85, "01/01/2020"), game("Celeste", 92, "01/01/2026")];
@@ -42,7 +40,7 @@ describe("similarReviews", () => {
   });
   it("does not reorder the records it receives", () => {
     const records = [game("A", 80), game("B", 95, "01/01/2026")];
-    similarReviews(records, 90);
+    similarReviews(reviewedGames(records), 90, "");
     expect(records.map(({ title }) => title)).toEqual(["A", "B"]);
   });
 });

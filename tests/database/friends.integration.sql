@@ -103,6 +103,9 @@ select set_config('request.jwt.claim.sub','97979797-1111-4111-8111-111111111111'
 do $$declare feed jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started" && @.kind != "finished" && @.kind != "edit")');begin
   if jsonb_array_length(feed)<>1 or feed->0->>'kind'<>'review' then raise exception 'Sessions not hidden %', feed; end if;
   if feed->0 ? 'reason' and feed->0->>'reason' is not null then raise exception 'Details not hidden %', feed->0; end if;
+  -- The scores follow the reviews switch, and never carry the text.
+  if public.read_friend_scores()<>'[{"friendId":"97979797-2222-4222-8222-222222222222","title":"Silksong","cover":null,"rating":10}]'::jsonb
+    then raise exception 'Bad scores %', public.read_friend_scores(); end if;
   if feed->0->>'friend'<>'Rogelio' then raise exception 'Own rename failed %', feed->0; end if;
   if (select display_name from public.members where id='97979797-3333-4333-8333-333333333333')<>'Nico' then raise exception 'Admin rename failed'; end if;
 end $$;
@@ -113,6 +116,7 @@ do $$declare feed jsonb := jsonb_path_query_array(public.read_friend_feed(), '$[
   -- Removing a friend works both ways.
   perform public.remove_friend('97979797-2222-4222-8222-222222222222');
   if exists(select 1 from public.friendships where friend_id='97979797-2222-4222-8222-222222222222') then raise exception 'Friendship kept'; end if;
+  if jsonb_path_exists(public.read_friend_scores(), '$[*] ? (@.friendId == "97979797-2222-4222-8222-222222222222")') then raise exception 'Removed friend still has scores'; end if;
   if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started" && @.kind != "finished" && @.kind != "edit")'))<>1 then raise exception 'Removed friend still in feed'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','97979797-2222-4222-8222-222222222222',true);
@@ -125,6 +129,15 @@ select set_config('request.jwt.claim.sub','97979797-3333-4333-8333-333333333333'
 do $$begin
   if jsonb_array_length(jsonb_path_query_array(public.read_friend_feed(), '$[*] ? (@.mine == false && @.kind != "started" && @.kind != "finished" && @.kind != "edit")'))<>3 then raise exception 'Re-added friend missing'; end if;
 end $$;
+-- Hiding your reviews hides your scores too.
+select set_config('request.jwt.claim.sub','97979797-2222-4222-8222-222222222222',true);
+update public.friendships set show_reviews=false where friend_id='97979797-3333-4333-8333-333333333333';
+select set_config('request.jwt.claim.sub','97979797-3333-4333-8333-333333333333',true);
+do $$begin
+  if jsonb_path_exists(public.read_friend_scores(), '$[*] ? (@.friendId == "97979797-2222-4222-8222-222222222222")') then raise exception 'Hidden scores shown'; end if;
+end $$;
+select set_config('request.jwt.claim.sub','97979797-2222-4222-8222-222222222222',true);
+update public.friendships set show_reviews=true where friend_id='97979797-3333-4333-8333-333333333333';
 -- A game in the trash disappears from the feed, with its sessions.
 select set_config('request.jwt.claim.sub','97979797-2222-4222-8222-222222222222',true);
 select public.trash_record('97979797-bbbb-4bbb-8bbb-bbbbbbbbbbb2');

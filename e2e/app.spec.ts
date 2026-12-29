@@ -26,6 +26,7 @@ test("private endpoints reject anonymous requests", async ({ request }) => {
     "/api/records",
     "/api/friends",
     "/api/friends/feed",
+    "/api/friends/scores",
     "/api/export",
     "/api/push",
   ]) {

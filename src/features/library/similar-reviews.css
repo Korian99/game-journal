@@ -48,7 +48,7 @@
   list-style: none;
 }
 
-.similar-reviews-groups li button {
+.similar-reviews-game {
   display: block;
   width: 72px;
   color: var(--muted);
@@ -98,7 +98,7 @@
   -webkit-line-clamp: 2;
 }
 
-.similar-reviews-groups li button:is(:hover, :focus-visible) .similar-reviews-name {
+button.similar-reviews-game:is(:hover, :focus-visible) .similar-reviews-name {
   color: var(--text);
 }
 
@@ -112,7 +112,7 @@
     grid-template-columns: repeat(3, minmax(0, 92px));
   }
 
-  .similar-reviews-groups li button {
+  .similar-reviews-game {
     width: 100%;
   }
 }

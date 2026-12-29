@@ -7,13 +7,15 @@ import { periodOrder } from "@/lib/journal/view-config";
 export const similarEachSide = 3;
 
 export type ReviewedEntry = JournalEntry & { rating: number };
-export type SimilarReviews = {
+/** A scored game, from your journal or from a friend's. */
+export type ScoredGame = Pick<ReviewedEntry, "title" | "rating" | "cover">;
+export type SimilarReviews<Game> = {
   /** The closest higher scores, from high to low. */
-  higher: ReviewedEntry[];
-  /** Every game with this score, the most recent first. */
-  same: ReviewedEntry[];
+  higher: Game[];
+  /** Every game with this score, in the order received. */
+  same: Game[];
   /** The closest lower scores, from high to low. */
-  lower: ReviewedEntry[];
+  lower: Game[];
 };
 
 /** When it was played, as precisely as the journal knows. */
@@ -29,30 +31,31 @@ function playedOrder(entry: JournalEntry) {
 
 const isReviewed = (entry: JournalEntry): entry is ReviewedEntry => entry.rating !== null;
 
-/** Your reviewed games with a score close to this one. The latest wins a tie. */
-export function similarReviews(
-  records: JournalEntry[],
+/** Your reviewed games, the most recently played first. */
+export function reviewedGames(records: JournalEntry[]) {
+  return records.filter(isReviewed).sort((a, b) => {
+    const [first, second] = [playedOrder(a), playedOrder(b)];
+    return first === second ? a.title.localeCompare(b.title, "es") : second > first ? 1 : -1;
+  });
+}
+
+/** The games with a score close to this one. The first received wins a tie. */
+export function similarReviews<Game extends ScoredGame>(
+  games: Game[],
   rating: number,
-  /** The title of the game being compared, when it is one of yours. */
-  except?: string,
-): SimilarReviews {
-  const skipped = except === undefined ? null : normalizedTitle(except);
-  const games = new Set<string>();
-  const reviewed = records
-    .filter(isReviewed)
-    .sort((a, b) => {
-      const [first, second] = [playedOrder(a), playedOrder(b)];
-      return first === second ? a.title.localeCompare(b.title, "es") : second > first ? 1 : -1;
-    })
-    // A game played twice counts once, with its latest score.
-    .filter(({ title }) => {
-      const key = normalizedTitle(title);
-      if (key === skipped || games.has(key)) return false;
-      games.add(key);
-      return true;
-    });
-  // Sorting is stable, so each score keeps the most recent games first.
-  const closest = (side: ReviewedEntry[]) =>
+  /** The title of the game being compared. */
+  except: string,
+): SimilarReviews<Game> {
+  const seen = new Set([normalizedTitle(except)]);
+  // A game played twice counts once, with its latest score.
+  const reviewed = games.filter(({ title }) => {
+    const key = normalizedTitle(title);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  // Sorting is stable, so games with the same score keep their order.
+  const closest = (side: Game[]) =>
     side
       .sort((a, b) => Math.abs(a.rating - rating) - Math.abs(b.rating - rating))
       .slice(0, similarEachSide)
