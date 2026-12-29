@@ -1,0 +1,91 @@
+.suggestion-profiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.suggestion-profiles button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: inherit;
+  font-size: 14px;
+}
+.suggestion-profiles button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.suggestion-length {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.suggestion-reason {
+  margin: 18px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.suggestion-queue {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.suggestion-queue li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.suggestion-queue li:first-child {
+  border-color: var(--accent);
+}
+.suggestion-queue-number {
+  color: var(--accent);
+  font-size: 20px;
+}
+.suggestion-queue h2 {
+  font-weight: 600;
+  margin: 0 0 4px;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.suggestion-queue button {
+  min-height: 44px;
+  justify-content: center;
+}
+@media (max-width: 760px) {
+  .suggestion-profiles {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .suggestion-profiles button {
+    flex: none;
+  }
+  .suggestion-queue li {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px;
+  }
+  .suggestion-queue button {
+    grid-column: 2 / -1;
+  }
+}

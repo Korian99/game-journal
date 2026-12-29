@@ -1,9 +1,17 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
 import type { useJournalLocation } from "@/features/journal/use-journal-location";
+import { argentinaDay, dateOrder } from "@/lib/dates";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { Offer } from "@/lib/types";
 import { gameSuggestions } from "./suggestions";
+import {
+  alternateLengths,
+  gameLength,
+  playedLengths,
+  shuffled,
+} from "./profiles";
+import { AlternateReason, SuggestionProfiles } from "./suggestion-profiles";
 import { SuggestionFilters } from "./suggestion-filters";
 import { SuggestionResults } from "./suggestion-results";
 
@@ -47,14 +55,18 @@ export function SuggestionsPanel({
   onStart,
 }: Props) {
   const {
+    suggestionProfile: profile,
     platform,
     suggestionHours,
     estimateTarget,
     suggestionUnknownEstimates,
   } = location;
-  const result = useMemo(
-    () =>
-      gameSuggestions(
+  // Without a shuffle the order changes once a day, so a reload keeps it.
+  const [shuffle, setShuffle] = useState("");
+  const seed = shuffle || argentinaDay(now);
+  const { result, alternate } = useMemo(
+    () => {
+      const found = gameSuggestions(
         records,
         offers,
         {
@@ -62,9 +74,34 @@ export function SuggestionsPanel({
           maxHours: suggestionHours === "" ? null : Number(suggestionHours),
           target: estimateTarget,
           includeUnknownEstimates: suggestionUnknownEstimates,
+          pausedOnly: profile === "resume",
         },
         now,
-      ),
+      );
+      const items =
+        profile === "short"
+          ? found.items.filter(
+              (item) => gameLength(item.estimatedHours) === "short",
+            )
+          : profile === "resume"
+            ? [...found.items].sort(
+                (a, b) =>
+                  (dateOrder(b.entry.started) ?? 0) -
+                  (dateOrder(a.entry.started) ?? 0),
+              )
+            : profile === "surprise"
+              ? shuffled(found.items, seed)
+              : found.items;
+      const played =
+        profile === "alternate" ? playedLengths(records, estimateTarget) : [];
+      return {
+        result: { ...found, items },
+        alternate:
+          profile === "alternate"
+            ? { played, ...alternateLengths(items, played) }
+            : null,
+      };
+    },
     [
       records,
       offers,
@@ -72,10 +109,14 @@ export function SuggestionsPanel({
       suggestionHours,
       estimateTarget,
       suggestionUnknownEstimates,
+      profile,
+      seed,
       now,
     ],
   );
   const filterKey = JSON.stringify([
+    profile,
+    shuffle,
     platform,
     suggestionHours,
     estimateTarget,
@@ -89,7 +130,7 @@ export function SuggestionsPanel({
           Math.max(0, Math.ceil(result.items.length / 3) - 1) * 3,
         )
       : 0;
-  const visible = result.items.slice(offset, offset + 3);
+  const visible = alternate?.queue ?? result.items.slice(offset, offset + 3);
   const [savingId, setSavingId] = useState<string | null>(null);
   const saving = useRef(false);
   async function start(entry: JournalEntry) {
@@ -111,6 +152,10 @@ export function SuggestionsPanel({
       <p className="muted suggestions-intro">
         Sin empezar o en pausa, con compra o acceso familiar.
       </p>
+      <SuggestionProfiles
+        profile={profile}
+        onChange={location.setSuggestionProfile}
+      />
       <SuggestionFilters
         platform={platform}
         availablePlatforms={availablePlatforms}
@@ -131,6 +176,20 @@ export function SuggestionsPanel({
         onIncludeUnknownChange={location.setSuggestionUnknownEstimates}
       />
       <SuggestionResults
+        profile={profile}
+        reason={
+          alternate && alternate.queue.length > 0 ? (
+            <AlternateReason
+              played={alternate.played}
+              due={alternate.due}
+              available={
+                gameLength(alternate.queue[0].estimatedHours) === alternate.due
+              }
+            />
+          ) : null
+        }
+        filtered={!!platform || suggestionHours !== ""}
+        onShuffle={() => setShuffle(String(Math.random()))}
         result={result}
         visible={visible}
         offset={offset}

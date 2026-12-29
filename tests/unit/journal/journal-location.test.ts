@@ -19,6 +19,7 @@ it("restores a bookmarked tab, year, search, filters, and sort", () => {
     checkCategory: "",
     checkKind: "",
     checkHidden: false,
+    suggestionProfile: "priority",
     suggestionHours: "",
     suggestionUnknownEstimates: false,
     compareYear: "",

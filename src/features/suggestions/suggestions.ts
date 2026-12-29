@@ -11,6 +11,8 @@ export type SuggestionOptions = {
   maxHours: number | null;
   target: EstimateTarget;
   includeUnknownEstimates: boolean;
+  /** Only paused games, also those whose access was never filled in. */
+  pausedOnly?: boolean;
 };
 export type GameSuggestion = {
   entry: JournalEntry;
@@ -65,7 +67,12 @@ export function gameSuggestions(
   const grouped = new Map<string, JournalEntry>();
   for (const entry of records) {
     const access = getOwnershipInfo(entry.ownership).className;
-    if (!["owned", "family"].includes(access)) continue;
+    if (options.pausedOnly && entry.status !== "paused") continue;
+    if (
+      !["owned", "family"].includes(access) &&
+      !(options.pausedOnly && !entry.ownership.trim())
+    )
+      continue;
     if (
       entry.status !== "paused" &&
       !(

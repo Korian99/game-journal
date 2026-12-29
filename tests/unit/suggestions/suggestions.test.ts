@@ -214,3 +214,24 @@ it("does not mistake logged play time for an unstarted game or choose an input-o
     suggest([second, first]).items.map((item) => item.entry.id),
   );
 });
+it("offers paused games without a recorded access only when resuming", () => {
+  const rows = [
+    record("paused-blank", { status: "paused", ownership: "" }),
+    record("paused-not-owned", { status: "paused", ownership: "No" }),
+    record("unstarted"),
+  ];
+  expect(suggest(rows).items.map((item) => item.entry.id)).toEqual(["unstarted"]);
+  expect(
+    gameSuggestions(rows, [], { ...options, pausedOnly: true }, now).items.map(
+      (item) => item.entry.id,
+    ),
+  ).toEqual(["paused-blank"]);
+});
+it("keeps only known profiles in the URL", () => {
+  const state = readJournalLocation("tab=suggestions&profile=alternate");
+  expect(state.suggestionProfile).toBe("alternate");
+  expect(readJournalLocation(writeJournalLocation(state))).toEqual(state);
+  expect(
+    readJournalLocation("tab=suggestions&profile=toString").suggestionProfile,
+  ).toBe("priority");
+});
