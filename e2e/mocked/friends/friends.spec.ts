@@ -416,6 +416,46 @@ test("an empty filter says where to look for older posts", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Todavía no hay novedades" })).toBeVisible();
 });
 
+for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
+  test(`tapping a name in "Tus amigos" shows only that person's posts (${name})`, async ({ page }) => {
+    await mockApp(page);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("./?tab=friends");
+    const side = page.getByRole("complementary", { name: "Tus amigos" });
+    const person = (who: string) => side.getByRole("button", { name: new RegExp("^" + who) });
+    const posts = page.locator(".friend-post");
+    await expect(posts).toHaveCount(4);
+    await expect(side.getByRole("button", { name: "Ver todos" })).toHaveCount(0);
+
+    await person("Nico").click();
+    await expect(person("Nico")).toHaveAttribute("aria-pressed", "true");
+    await expect(posts).toHaveCount(2);
+    await expect(posts.filter({ hasText: "Nan" })).toHaveCount(0);
+    await page.screenshot({ path: join(tmpdir(), `amigos-persona-${name}.png`), animations: "disabled" });
+
+    // Combined with the type of post, and kept while paging back.
+    await page.getByRole("button", { name: "Reseñas", exact: true }).click();
+    await expect(posts).toHaveCount(1);
+    await expect(posts).toContainText("Astro Bot");
+    await page.getByRole("button", { name: "Terminados", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "No hay juegos terminados de Nico" })).toBeVisible();
+    await page.getByRole("button", { name: "Todo", exact: true }).click();
+    await page.getByRole("button", { name: "Ver más" }).click();
+    await expect(posts).toHaveCount(3);
+
+    await person("Vos").click();
+    await expect(posts).toHaveCount(1);
+    await expect(posts).toContainText("(vos)");
+    // The same name again, or "Ver todos", brings everyone back.
+    await person("Vos").click();
+    await expect(posts).toHaveCount(7);
+    await person("Nan").click();
+    await expect(posts).toHaveCount(3);
+    await side.getByRole("button", { name: "Ver todos" }).click();
+    await expect(posts).toHaveCount(7);
+  });
+}
+
 test("Amigos fits a phone screen with many friends and long names", async ({ page }) => {
   const state = await mockApp(page);
   state.friends.push(

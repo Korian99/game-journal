@@ -722,6 +722,7 @@ export function JournalApp({
             />
           ) : view === "friends" ? (
             <FriendsView
+              me={member?.id ? { id: member.id, name: member.display_name } : null}
               records={records}
               recordsReady={resourceStates.records.checkedAt !== null}
               online={online}
