@@ -6,6 +6,7 @@ vi.mock("@/lib/auth", async () => ({
 }));
 import { DELETE, GET, PATCH, POST } from "@/app/api/friends/route";
 import { GET as FEED } from "@/app/api/friends/feed/route";
+import { DELETE as UNREACT, POST as REACT } from "@/app/api/friends/reactions/route";
 import { GET as SCORES } from "@/app/api/friends/scores/route";
 import { PATCH as RENAME } from "@/app/api/account/route";
 import { editedChanges, feedItemSchema } from "@/features/friends/friends";
@@ -88,6 +89,21 @@ describe("/api/friends", () => {
   });
 });
 
+describe("/api/friends/reactions", () => {
+  it("adds and takes back a reaction, and accepts only the five emojis", async () => {
+    const target = { kind: "review", id: entry, emoji: "🔥" };
+    const saved = { post_kind: "review", post: entry, reaction: "🔥" };
+    expect((await REACT(request("POST", target))).status).toBe(200);
+    expect(rpc).toHaveBeenLastCalledWith("set_feed_reaction", { ...saved, active: true });
+    expect((await UNREACT(request("DELETE", target))).status).toBe(200);
+    expect(rpc).toHaveBeenLastCalledWith("set_feed_reaction", { ...saved, active: false });
+    expect((await REACT(request("POST", { ...target, emoji: "❤️" }))).status).toBe(400);
+    expect(rpc).toHaveBeenCalledTimes(2);
+    rpc.mockResolvedValue({ data: null, error: { message: "NOT_FOUND" } });
+    expect((await REACT(request("POST", target))).status).toBe(404);
+  });
+});
+
 describe("/api/friends/scores", () => {
   it("returns validated scores and drops unsafe covers", async () => {
     rpc.mockResolvedValue({
@@ -140,8 +156,8 @@ describe("/api/friends/feed", () => {
     });
     const body = await response.json();
     expect(body.items).toEqual([
-      { ...review, cover: null, mine: false },
-      { ...played, mine: false },
+      { ...review, cover: null, mine: false, reactions: [] },
+      { ...played, mine: false, reactions: [] },
     ]);
     expect(body.nextBefore).toBe(`${played.at}|session|${session}`);
   });
@@ -185,6 +201,7 @@ describe("/api/friends/feed", () => {
         status: "playing",
         device: "Switch 2",
         mine: true,
+        reactions: [],
       },
     ]);
   });
@@ -194,8 +211,8 @@ describe("/api/friends/feed", () => {
     rpc.mockResolvedValue({ data: [finished, { ...finished, rating: "x" }], error: null });
     const body = await (await FEED(request("GET"))).json();
     expect(body.items).toEqual([
-      { ...finished, mine: false },
-      { ...finished, rating: null, mine: false },
+      { ...finished, mine: false, reactions: [] },
+      { ...finished, rating: null, mine: false, reactions: [] },
     ]);
   });
 
@@ -205,8 +222,8 @@ describe("/api/friends/feed", () => {
     rpc.mockResolvedValue({ data: [{ ...edit, changes }, { ...edit, fields: "x", changes: "x" }], error: null });
     const body = await (await FEED(request("GET"))).json();
     expect(body.items).toEqual([
-      { ...edit, changes, mine: false },
-      { ...edit, fields: [], changes: {}, mine: false },
+      { ...edit, changes, mine: false, reactions: [] },
+      { ...edit, fields: [], changes: {}, mine: false, reactions: [] },
     ]);
   });
 

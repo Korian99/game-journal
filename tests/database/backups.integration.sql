@@ -42,7 +42,7 @@ begin
        'members','notebooks','offers','price_history', -- saved under another key
        'backup_runs','external_backup_runs','refresh_runs','notification_deliveries', -- history of automatic jobs
        'push_subscriptions', -- belongs to a device, which has to subscribe again
-       'friendships','feed_edits' -- friends and their feed are not restored, like sharing
+       'friendships','feed_edits','feed_reactions' -- friends and their feed are not restored, like sharing
      );
  if missing is not null then raise exception 'Tables missing from the backup: %', missing; end if;
  if saved->>'version' is distinct from '10' or

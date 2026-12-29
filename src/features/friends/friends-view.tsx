@@ -14,9 +14,12 @@ import {
   type FeedItem,
   type Friend,
   type FriendScore,
+  type ReactionEmoji,
 } from "./friends";
 import { reviewedGames } from "@/features/library/similar-reviews";
 import { SimilarReviewsList } from "@/features/library/similar-reviews-list";
+import { PostReactions } from "./post-reactions";
+import { kindOrder, reactionTarget, reactionsOf, withReaction } from "./reactions";
 import { playedFirst, playedGames } from "./friend-scores";
 import { journalPlaces, type JournalPlace } from "./journal-places";
 import "./friends.css";
@@ -192,8 +195,6 @@ export function groupFeed(items: FeedItem[]): FeedGroup[] {
   return [...groups.values()];
 }
 
-const kindOrder: FeedItem["kind"][] = ["started", "finished", "review", "session", "edit"];
-
 function joinActions(labels: string[]) {
   return labels.length < 2 ? (labels[0] ?? "") : labels.slice(0, -1).join(", ") + " y " + labels.at(-1);
 }
@@ -247,12 +248,14 @@ function FeedPost({
   group,
   now,
   similarReviews,
+  reactions,
   children,
 }: {
   group: FeedGroup;
   now: Date;
   /** What to show under a score. */
   similarReviews: (rating: number) => ReactNode;
+  reactions: ReactNode;
   children?: ReactNode;
 }) {
   const items = [...group.items].sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind));
@@ -351,6 +354,7 @@ function FeedPost({
           </section>
         ))}
         {rating != null && similarReviews(rating)}
+        {reactions}
       </div>
       {children}
     </li>
@@ -444,6 +448,29 @@ export function FriendsView({
     }
   }
 
+  /** Shows it at once, and puts it back when it could not be saved. */
+  async function react(card: FeedItem[], emoji: ReactionEmoji) {
+    const own = card.filter((item) => item.reactions.some((one) => one.mine && one.emoji === emoji));
+    const active = own.length === 0;
+    const targets = active ? [reactionTarget(card)] : own;
+    const show = (on: boolean) =>
+      setItems((current) =>
+        current.map((item) =>
+          targets.some(({ kind, id }) => kind === item.kind && id === item.id) ? withReaction(item, emoji, on) : item,
+        ),
+      );
+    show(active);
+    try {
+      for (const { kind, id } of targets)
+        await apiRequest("/api/friends/reactions", active ? "POST" : "DELETE", { kind, id, emoji });
+    } catch (error) {
+      show(!active);
+      throw error;
+    }
+  }
+
+  // A filter hides posts of a card, not the reactions the card got.
+  const cards = useMemo(() => new Map(groupFeed(items).map((group) => [group.key, group.items])), [items]);
   const places = useMemo(() => journalPlaces(records), [records]);
   const played = useMemo(() => playedGames(records), [records]);
   const yourGames = useMemo(() => reviewedGames(records), [records]);
@@ -513,6 +540,14 @@ export function FriendsView({
                   key={group.key}
                   group={group}
                   now={now}
+                  reactions={
+                    <PostReactions
+                      reactions={reactionsOf(cards.get(group.key) ?? group.items)}
+                      canReact={!group.mine}
+                      online={online}
+                      onToggle={(emoji) => react(cards.get(group.key) ?? group.items, emoji)}
+                    />
+                  }
                   similarReviews={(rating) =>
                     group.mine ? (
                       <SimilarReviewsList
