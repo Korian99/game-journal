@@ -21,12 +21,30 @@ function saved(data: unknown) {
   );
 }
 
+/** The database returns at most this many rows at once. */
+const pageSize = 1000;
+
+/** The sessions of one game, or all of yours for the search. */
 export async function GET(request: Request) {
   try {
     const { db, user } = await authorized();
-    const entry = z
-      .uuid()
-      .parse(new URL(request.url).searchParams.get("entry") ?? "");
+    const asked = new URL(request.url).searchParams.get("entry");
+    if (asked === null) {
+      const rows: unknown[] = [];
+      for (let from = 0, more = true; more; from += pageSize) {
+        const { data, error } = await db
+          .from("play_sessions")
+          .select(columns)
+          .eq("owner_id", user.id)
+          .order("id")
+          .range(from, from + pageSize - 1);
+        if (error) databaseError(error);
+        rows.push(...(data ?? []));
+        more = data?.length === pageSize;
+      }
+      return Response.json({ sessions: rows.map(saved) }, { headers });
+    }
+    const entry = z.uuid().parse(asked);
     const { data, error } = await db
       .from("play_sessions")
       .select(columns)

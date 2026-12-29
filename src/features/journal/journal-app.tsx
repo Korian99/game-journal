@@ -9,7 +9,7 @@ import {
 } from "@/features/suggestions/suggestions-panel";
 import { FriendsHeader, FriendsView } from "@/features/friends/friends-view";
 import { QuickEditor } from "./mobile/quick-editor";
-import type { SearchDecision } from "@/features/search/global-search";
+import type { SearchDecision, SearchTarget } from "@/features/search/global-search";
 import { entryDestination } from "@/features/journal/entry-destination";
 import { useInlineEditing } from "./use-inline-editing";
 import { InlineEditBar } from "./inline/inline-edit-bar";
@@ -208,7 +208,11 @@ export function JournalApp({
     draft?: JournalEntry;
     /** A store page chosen before the editor opened, such as from the notebook. */
     storePage?: StoreSearchResult;
+    /** The tab to start on. */
+    tab?: "sessions";
   } | null>(null);
+  /** Where a game's page starts, and how many times a tab was asked for. */
+  const [pageStart, setPageStart] = useState<{ tab?: "sessions"; count: number }>({ count: 0 });
   const [quickEntry, setQuickEntry] = useState<JournalEntry | null>(null);
   const removal = useEntryRemoval({ online, performAction, removeRecord, setError });
   const entrySaving = useEntrySaving({
@@ -268,11 +272,16 @@ export function JournalApp({
     const { view, entryId } = entryDestination(entry);
     return journalLocation.revealEntry(view, entryId);
   }
+  function showGamePage(entry: JournalEntry, tab?: "sessions") {
+    // Counting makes an open page start again on the tab that was asked for.
+    setPageStart((last) => ({ tab, count: tab ? last.count + 1 : last.count }));
+    gamePage.open(entry.id ?? entry.sourceKey);
+    setEditor(null);
+  }
   function openGamePage(entry: JournalEntry) {
     const current = entryToOpen(entry);
     if (!current || !canLeave()) return false;
-    gamePage.open(current.id ?? current.sourceKey);
-    setEditor(null);
+    showGamePage(current);
     return true;
   }
   function openNowPlaying() {
@@ -387,7 +396,11 @@ export function JournalApp({
   }
   const menuView = menuViewOf(view);
   /** Goes to a game found by the search, after deciding what to do with an edited cell. */
-  async function showSearchResult(entry: JournalEntry, decision?: SearchDecision) {
+  async function showSearchResult(
+    entry: JournalEntry,
+    target: SearchTarget,
+    decision?: SearchDecision,
+  ) {
     if (!entry.id || !getRecord(entry.id)) {
       setNotice("La partida ya no está disponible.");
       return false;
@@ -403,7 +416,16 @@ export function JournalApp({
       setNotice("La partida ya no está disponible.");
       return false;
     }
-    if (!revealInList(current)) return false;
+    // Games to buy or to come have no page: they show in their list, and their
+    // sessions in the full form.
+    const played = current.status !== "wishlist" && current.status !== "upcoming";
+    if (target !== "list" && !canLeave()) return false;
+    if (target !== "list" && played)
+      showGamePage(current, target === "sessions" ? "sessions" : undefined);
+    else {
+      if (!revealInList(current)) return false;
+      if (target === "sessions") setEditor({ entry: { ...current }, tab: "sessions" });
+    }
     setSidebarOpen(false);
     return true;
   }
@@ -759,7 +781,8 @@ export function JournalApp({
                     detailEntry
                       ? {
                           entry: detailEntry,
-                          revision: detailEditorRevision,
+                          revision: `${detailEditorRevision}-${pageStart.count}`,
+                          initialTab: pageStart.tab,
                           saving: entrySaving.saving || inlineEditing.saving,
                           actionError: error,
                           offers: offers.filter((o) => o.game_id === detailEntry.gameId),
@@ -882,6 +905,7 @@ export function JournalApp({
           entry={editor.entry}
           initialDraft={editor.draft}
           initialStorePage={editor.storePage}
+          initialTab={editor.tab}
           saving={entrySaving.saving || inlineEditing.saving}
           actionError={error}
           offers={offers.filter((o) => o.game_id === editor.entry.gameId)}
