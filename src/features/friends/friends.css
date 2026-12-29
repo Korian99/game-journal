@@ -173,16 +173,23 @@
   margin: 0 0 10px;
   padding: 0;
 }
-.friends-side li {
+.friends-side-person {
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
+  width: 100%;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   font-size: 14px;
+  text-align: left;
 }
-.friends-side li:first-child {
-  border-top: 0;
+.friends-side-person:hover {
+  background: var(--raised);
+}
+.friends-side-person[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .friends-side small {
   display: block;
@@ -249,16 +256,14 @@
   }
   .friends-side ul {
     display: flex;
-    gap: 14px;
+    gap: 6px;
     overflow-x: auto;
   }
   .friends-side li {
-    border: 0;
-    padding: 0;
     flex: 0 0 auto;
     max-width: 60vw;
   }
-  .friends-side li > span {
+  .friends-side-person > span:last-child {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

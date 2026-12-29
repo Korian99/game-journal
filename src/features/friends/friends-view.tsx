@@ -57,6 +57,16 @@ const emptyFilterTitles: Record<Exclude<Filter, "all">, string> = {
   finished: "No hay juegos terminados",
 };
 
+/** Whose posts the timeline shows. */
+type Person = { id: string; name: string; mine: boolean };
+
+function emptyTitle(filter: Filter, person: Person | undefined) {
+  const what = filter === "all" ? "No hay novedades" : emptyFilterTitles[filter];
+  if (!person) return what;
+  if (person.mine) return what + (what.includes("juegos") ? " tuyos" : " tuyas");
+  return `${what} de ${person.name}`;
+}
+
 const avatarColors = ["#3b82f6", "#16a34a", "#c026d3", "#ea580c", "#0891b2", "#dc2626", "#7c3aed", "#ca8a04"];
 /** A steady colour per friend, so the same person always looks the same. */
 export function friendColor(id: string) {
@@ -107,9 +117,9 @@ function statusLabel(status: string | null) {
   return status ? (statuses[status as Status] ?? null) : null;
 }
 
-/** What a friend is up to, taken from their newest post. */
+/** What someone is up to, taken from their newest post. */
 export function friendActivity(items: FeedItem[], friendId: string) {
-  const latest = items.find((item) => item.friendId === friendId && !item.mine);
+  const latest = items.find((item) => item.friendId === friendId);
   if (!latest) return "Sin actividad reciente";
   if (latest.kind === "finished")
     return (latest.status === "abandoned" ? "Dejó " : "Terminó ") + latest.title;
@@ -370,6 +380,7 @@ export function FriendsHeader() {
 }
 
 export function FriendsView({
+  me,
   records,
   recordsReady,
   online,
@@ -377,6 +388,7 @@ export function FriendsView({
   onOpenGame,
   onManage,
 }: {
+  me: { id: string; name: string } | null;
   records: JournalEntry[];
   /** Until the journal is known, no post says whether its game is in it. */
   recordsReady: boolean;
@@ -392,6 +404,7 @@ export function FriendsView({
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [loadingMore, setLoadingMore] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
+  const [personId, setPersonId] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -448,9 +461,17 @@ export function FriendsView({
   const played = useMemo(() => playedGames(records), [records]);
   const yourGames = useMemo(() => reviewedGames(records), [records]);
   const friendGames = useMemo(() => playedFirst(scores, played), [scores, played]);
+  const people: Person[] = friends.map(({ id, name }) => ({ id, name, mine: false }));
+  if (me) people.push({ id: me.id, name: me.name, mine: true });
+  // Someone who is no longer in the list can't be unselected, so they don't filter.
+  const person = people.find(({ id }) => id === personId);
+  const shownId = person?.id;
   const shown = useMemo(
-    () => (filter === "all" ? items : items.filter((item) => item.kind === filter)),
-    [filter, items],
+    () =>
+      items.filter(
+        (item) => (filter === "all" || item.kind === filter) && (!shownId || item.friendId === shownId),
+      ),
+    [filter, items, shownId],
   );
   const days = useMemo(() => {
     const days: { label: string; groups: FeedGroup[] }[] = [];
@@ -491,9 +512,9 @@ export function FriendsView({
         {state === "ready" && !shown.length && (
           <section className="panel friends-empty">
             <h2>
-              {filter === "all" || !items.length
+              {!items.length || (filter === "all" && !person)
                 ? "Todavía no hay novedades"
-                : emptyFilterTitles[filter]}
+                : emptyTitle(filter, person)}
             </h2>
             <p className="muted">
               {!items.length
@@ -559,16 +580,28 @@ export function FriendsView({
       <aside className="panel friends-side" aria-label="Tus amigos">
         <h2>Tus amigos · {friends.length}</h2>
         <ul>
-          {friends.map((friend) => (
-            <li key={friend.id}>
-              <Avatar id={friend.id} name={friend.name} />
-              <span>
-                {friend.name}
-                <small>{friendActivity(items, friend.id)}</small>
-              </span>
+          {people.map(({ id, name, mine }) => (
+            <li key={id}>
+              <button
+                type="button"
+                className="friends-side-person"
+                aria-pressed={id === shownId}
+                onClick={() => setPersonId(id === shownId ? null : id)}
+              >
+                <Avatar id={id} name={name} />
+                <span>
+                  {mine ? "Vos" : name}
+                  <small>{friendActivity(items, id)}</small>
+                </span>
+              </button>
             </li>
           ))}
         </ul>
+        {person && (
+          <button type="button" className="text-button" onClick={() => setPersonId(null)}>
+            Ver todos
+          </button>
+        )}
         <button type="button" className="text-button" onClick={onManage}>
           Elegir qué ve cada amigo
         </button>
