@@ -1,7 +1,9 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Heart } from "lucide-react";
 import { z } from "zod";
 import { apiRequest } from "@/lib/api-client";
+import type { JournalEntry } from "@/lib/journal/journal-types";
 import { statuses, type Status } from "@/lib/types";
 import {
   editedChanges,
@@ -11,6 +13,7 @@ import {
   type FeedItem,
   type Friend,
 } from "./friends";
+import { journalPlaces, type JournalPlace } from "./journal-places";
 import "./friends.css";
 
 // A page left open across a release can meet post types it doesn't know yet:
@@ -196,7 +199,43 @@ function Score({ rating }: { rating: number }) {
   );
 }
 
-function FeedPost({ group, now }: { group: FeedGroup; now: Date }) {
+/** The heart beside a friend's game: empty adds it to Deseos, filled is there. */
+function WishHeart({
+  title,
+  place,
+  online,
+  onAddWish,
+}: {
+  title: string;
+  place: JournalPlace | null;
+  online: boolean;
+  onAddWish: (title: string) => void;
+}) {
+  // A game that is in Biblioteca is no longer something to wish for.
+  if (place === "library") return null;
+  if (place) {
+    const label = place === "wishlist" ? "En tu Lista de deseos" : "En tus Próximos";
+    return (
+      <span className="friend-post-wish" role="img" aria-label={label} title={label}>
+        <Heart size={20} fill="currentColor" aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="friend-post-wish"
+      aria-label={`Agregar ${title} a Deseos`}
+      title="Agregar a Deseos"
+      disabled={!online}
+      onClick={() => onAddWish(title)}
+    >
+      <Heart size={20} aria-hidden="true" />
+    </button>
+  );
+}
+
+function FeedPost({ group, now, children }: { group: FeedGroup; now: Date; children?: ReactNode }) {
   const items = [...group.items].sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind));
   const of = <K extends FeedItem["kind"]>(kind: K) =>
     items.filter((item): item is Extract<FeedItem, { kind: K }> => item.kind === kind);
@@ -293,6 +332,7 @@ function FeedPost({ group, now }: { group: FeedGroup; now: Date }) {
           </section>
         ))}
       </div>
+      {children}
     </li>
   );
 }
@@ -310,10 +350,17 @@ export function FriendsHeader() {
 }
 
 export function FriendsView({
+  records,
+  recordsReady,
   online,
+  onAddWish,
   onManage,
 }: {
+  records: JournalEntry[];
+  /** Until the journal is known, no post says whether its game is in it. */
+  recordsReady: boolean;
   online: boolean;
+  onAddWish: (title: string) => void;
   onManage: () => void;
 }) {
   const [items, setItems] = useState<FeedItem[]>([]);
@@ -369,6 +416,7 @@ export function FriendsView({
     }
   }
 
+  const places = useMemo(() => journalPlaces(records), [records]);
   const shown = useMemo(
     () => (filter === "all" ? items : items.filter((item) => item.kind === filter)),
     [filter, items],
@@ -430,7 +478,16 @@ export function FriendsView({
             <h2 className="friends-day">{day.label}</h2>
             <ul className="friend-posts">
               {day.groups.map((group) => (
-                <FeedPost key={group.key} group={group} now={now} />
+                <FeedPost key={group.key} group={group} now={now}>
+                  {!group.mine && recordsReady && (
+                    <WishHeart
+                      title={group.title}
+                      place={places.of(group.title)}
+                      online={online}
+                      onAddWish={onAddWish}
+                    />
+                  )}
+                </FeedPost>
               ))}
             </ul>
           </section>
