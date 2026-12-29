@@ -90,7 +90,7 @@ describe("/api/friends", () => {
 });
 
 describe("/api/friends/reactions", () => {
-  it("adds and takes back a reaction, and accepts only the five emojis", async () => {
+  it("adds and takes back a reaction, and accepts only the six emojis", async () => {
     const target = { kind: "review", id: entry, emoji: "🔥" };
     const saved = { post_kind: "review", post: entry, reaction: "🔥" };
     expect((await REACT(request("POST", target))).status).toBe(200);

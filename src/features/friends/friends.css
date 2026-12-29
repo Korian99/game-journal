@@ -385,3 +385,9 @@ button.friend-post-wish:hover:not(:disabled) {
   color: var(--muted);
   font-size: 13px;
 }
+@media (max-width: 760px) {
+  .post-reaction-picker button {
+    width: 38px;
+    height: 38px;
+  }
+}

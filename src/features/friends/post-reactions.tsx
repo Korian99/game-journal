@@ -10,6 +10,7 @@ const emojiNames: Record<ReactionEmoji, string> = {
   "😂": "Me divierte",
   "😮": "Me sorprende",
   "😢": "Me entristece",
+  "💩": "Una porquería",
 };
 /** How long a press has to last to show who reacted. */
 const holdTime = 450;

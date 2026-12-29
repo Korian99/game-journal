@@ -1,11 +1,11 @@
--- Amigos: reactions. A friend's post can get any of five emojis from each
+-- Amigos: reactions. A friend's post can get any of six emojis from each
 -- person. The feed has no table of its own, so a reaction names the post by its
 -- kind and id, the same pair the timeline uses.
 create table public.feed_reactions (
   post_id uuid not null,
   kind text not null check (kind in ('review', 'session', 'started', 'finished', 'edit')),
   member_id uuid not null references auth.users(id) on delete cascade,
-  emoji text not null check (emoji in ('👍', '🔥', '😂', '😮', '😢')),
+  emoji text not null check (emoji in ('👍', '🔥', '😂', '😮', '😢', '💩')),
   created_at timestamptz not null default clock_timestamp(),
   primary key (post_id, kind, member_id, emoji)
 );

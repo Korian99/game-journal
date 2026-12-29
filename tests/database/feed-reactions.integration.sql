@@ -37,12 +37,13 @@ do $$begin
   perform public.set_feed_reaction('review','95959595-bbbb-4bbb-8bbb-bbbbbbbbbbb1','👍',true);
   perform public.set_feed_reaction('session','95959595-cccc-4ccc-8ccc-ccccccccccc1','😂',true);
   perform public.set_feed_reaction('edit','95959595-dddd-4ddd-8ddd-ddddddddddd1','😮',true);
+  perform public.set_feed_reaction('session','95959595-cccc-4ccc-8ccc-ccccccccccc1','💩',true);
   if pg_temp.reactions('review') is distinct from 'Dos 🔥 true, Dos 👍 true' then raise exception 'Bad review reactions %', pg_temp.reactions('review'); end if;
-  if pg_temp.reactions('session') is distinct from 'Dos 😂 true' or pg_temp.reactions('edit') is distinct from 'Dos 😮 true'
+  if pg_temp.reactions('session') is distinct from 'Dos 😂 true, Dos 💩 true' or pg_temp.reactions('edit') is distinct from 'Dos 😮 true'
     then raise exception 'Bad session or edit reactions'; end if;
   perform public.set_feed_reaction('review','95959595-bbbb-4bbb-8bbb-bbbbbbbbbbb1','👍',false);
   if pg_temp.reactions('review') is distinct from 'Dos 🔥 true' then raise exception 'Reaction not taken back'; end if;
-  -- Only the five emojis, and only posts that exist.
+  -- Only the six emojis, and only posts that exist.
   if pg_temp.refused('review','95959595-bbbb-4bbb-8bbb-bbbbbbbbbbb1','❤️') is null then raise exception 'Other emoji accepted'; end if;
   if pg_temp.refused('started','95959595-bbbb-4bbb-8bbb-bbbbbbbbbbb1','🔥') is distinct from 'NOT_FOUND' then raise exception 'Reacted to a post that is not there'; end if;
   if pg_temp.refused('future','95959595-bbbb-4bbb-8bbb-bbbbbbbbbbb1','🔥') is distinct from 'NOT_FOUND' then raise exception 'Unknown kind accepted'; end if;

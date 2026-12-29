@@ -359,7 +359,9 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
 
     // Escape closes the picker without choosing.
     await open.click();
-    await expect(picker.getByRole("button")).toHaveCount(5);
+    await expect(picker.getByRole("button")).toHaveCount(6);
+    const box = (await picker.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual((await silksong.boundingBox())!.x + (await silksong.boundingBox())!.width);
     await page.keyboard.press("Escape");
     await expect(picker).toHaveCount(0);
     await expect(open).toBeFocused();

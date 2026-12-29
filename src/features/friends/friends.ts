@@ -48,7 +48,7 @@ export const memberNameSchema = z.object({
 });
 
 /** The reactions a post can get. The database accepts only these. */
-export const reactionEmojis = ["👍", "🔥", "😂", "😮", "😢"] as const;
+export const reactionEmojis = ["👍", "🔥", "😂", "😮", "😢", "💩"] as const;
 export type ReactionEmoji = (typeof reactionEmojis)[number];
 
 const reactionSchema = z.object({
