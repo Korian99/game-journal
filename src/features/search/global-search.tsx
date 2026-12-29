@@ -3,11 +3,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Gamepad2, Search } from "lucide-react";
 import { GlobalSearchDialog } from "./global-search-dialog";
 import { searchJournal } from "./search";
+import { searchTexts, writtenTexts } from "./text-search";
+import { useAllSessions } from "./use-all-sessions";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { ResourceState } from "@/lib/resource";
 import type { Offer } from "@/lib/types";
 
 export type SearchDecision = "save" | "discard";
+/** Where a match is: the game in its list, its page, or the page's Sesiones. */
+export type SearchTarget = "list" | "page" | "sessions";
+type Choice = { entry: JournalEntry; target: SearchTarget };
+const textsShown = 10;
+
 export function GlobalSearch({
   records,
   offers,
@@ -34,6 +41,7 @@ export function GlobalSearch({
   currentGame?: { showing: boolean; onToggle: () => void };
   onChoose: (
     entry: JournalEntry,
+    target: SearchTarget,
     decision?: SearchDecision,
   ) => Promise<boolean>;
   onAdd: (title: string) => void;
@@ -42,7 +50,8 @@ export function GlobalSearch({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(30);
-  const [pending, setPending] = useState<JournalEntry | null>(null);
+  const [textLimit, setTextLimit] = useState(textsShown);
+  const [pending, setPending] = useState<Choice | null>(null);
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -51,6 +60,12 @@ export function GlobalSearch({
     () => searchJournal(records, query, offers),
     [records, query, offers],
   );
+  const sessions = useAllSessions(open, online);
+  const written = useMemo(
+    () => (open ? writtenTexts(records, sessions.sessions) : []),
+    [open, records, sessions.sessions],
+  );
+  const texts = useMemo(() => searchTexts(written, query), [written, query]);
   const total = groups.reduce((sum, group) => sum + group.entries.length, 0);
   let remaining = limit;
   const visible = groups.flatMap((group) => {
@@ -64,6 +79,7 @@ export function GlobalSearch({
     if (blocked || !canOpen()) return;
     setQuery("");
     setLimit(30);
+    setTextLimit(textsShown);
     setPending(null);
     setFailed(false);
     setOpen(true);
@@ -103,17 +119,17 @@ export function GlobalSearch({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  async function choose(entry: JournalEntry, decision?: SearchDecision) {
+  async function choose(choice: Choice, decision?: SearchDecision) {
     if (working || blocked) return;
     if (dirty && !decision) {
-      setPending(entry);
+      setPending(choice);
       setFailed(false);
       return;
     }
     setWorking(true);
     setFailed(false);
     try {
-      if (await onChoose(entry, decision)) {
+      if (await onChoose(choice.entry, choice.target, decision)) {
         setOpen(false);
         setPending(null);
       } else setFailed(true);
@@ -176,6 +192,7 @@ export function GlobalSearch({
           onQueryChange={(value) => {
             setQuery(value);
             setLimit(30);
+            setTextLimit(textsShown);
             setPending(null);
             setFailed(false);
           }}
@@ -183,7 +200,7 @@ export function GlobalSearch({
           decision={
             pending
               ? {
-                  title: pending.title,
+                  title: pending.entry.title,
                   failed,
                   saveError,
                   blocked,
@@ -200,7 +217,13 @@ export function GlobalSearch({
             visible,
             moreCount: total - limit,
             disabled: working || blocked,
-            onChoose: (entry) => void choose(entry),
+            onChoose: (entry, target) => void choose({ entry, target }),
+            query,
+            texts: texts.slice(0, textLimit),
+            textCount: texts.length,
+            sessionsState: sessions.state,
+            onRetrySessions: () => void sessions.load(),
+            onShowMoreTexts: () => setTextLimit((value) => value + 30),
             storeQuery,
             online,
             onAdd: () => {

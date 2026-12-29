@@ -67,6 +67,7 @@ describe("/api/sessions", () => {
     eq: vi.fn(),
     order: vi.fn(),
     limit: vi.fn(),
+    range: vi.fn(),
     insert: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
@@ -97,6 +98,16 @@ describe("/api/sessions", () => {
     expect(query.eq).toHaveBeenCalledWith("entry_id", entry);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect((await GET(request("GET", undefined, "?entry=nope"))).status).toBe(400);
+  });
+
+  it("reads all of the caller's sessions for the search, page by page", async () => {
+    query.range
+      .mockResolvedValueOnce({ data: Array(1000).fill(row), error: null })
+      .mockResolvedValueOnce({ data: [row], error: null });
+    const response = await GET(request("GET"));
+    expect((await response.json()).sessions).toHaveLength(1001);
+    expect(query.range.mock.calls).toEqual([[0, 999], [1000, 1999]]);
+    expect(query.eq.mock.calls).toEqual([["owner_id", owner], ["owner_id", owner]]);
   });
 
   it("creates a session under the caller without touching the entry", async () => {

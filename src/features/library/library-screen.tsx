@@ -10,7 +10,7 @@ export { NotebookLibraryToolbar as LibraryScreenHeader } from "./games/notebook-
 type DetailProps = Omit<
   ComponentProps<typeof EntryEditor>,
   "view" | "embedded" | "summaryContent" | "onReleaseFound"
-> & { revision: number };
+> & { revision: string };
 
 export function LibraryScreen({
   collection,

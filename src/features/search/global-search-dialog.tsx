@@ -96,7 +96,7 @@ export function GlobalSearchDialog({
               autoFocus
               type="search"
               aria-label="Buscar en todos mis juegos"
-              placeholder="Nombre, consola o período…"
+              placeholder="Nombre, consola, período o algo que escribiste…"
               maxLength={500}
               value={query}
               disabled={working}

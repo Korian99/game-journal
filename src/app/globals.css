@@ -2895,6 +2895,43 @@ tbody.game-entry-group + tbody.game-entry-group > tr:first-child > td {
   line-height: 1.5;
   color: var(--muted);
 }
+.global-search-texts {
+  border-top: 1px solid var(--line);
+}
+.global-search-text {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+.global-search-text-cover {
+  flex: none;
+  width: 38px;
+  height: 50px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--raised);
+}
+.global-search-text-cover .game-cover,
+.global-search-text-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.global-search-text .global-search-result-meta {
+  gap: 3px;
+}
+.global-search-text small {
+  color: var(--accent);
+}
+.global-search-excerpt {
+  color: var(--muted);
+  line-height: 1.45;
+}
+.global-search-excerpt mark {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--text);
+}
 .global-search-result.global-search-add > svg {
   margin-left: 0;
 }

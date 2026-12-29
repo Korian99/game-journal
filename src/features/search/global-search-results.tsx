@@ -5,7 +5,10 @@ import { effectiveCoverUrl } from "@/lib/covers";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { formatDate } from "@/lib/dates";
 import { statuses } from "@/lib/types";
+import type { SearchTarget } from "./global-search";
 import type { SearchGroup } from "./search";
+import { TextMatches } from "./text-matches";
+import { minTextQuery, type WrittenText } from "./text-search";
 
 export function GlobalSearchResults({
   ready,
@@ -23,6 +26,12 @@ export function GlobalSearchResults({
   onChoose,
   onAdd,
   onShowMore,
+  query,
+  texts,
+  textCount,
+  sessionsState,
+  onRetrySessions,
+  onShowMoreTexts,
 }: {
   ready: boolean;
   hasQuery: boolean;
@@ -36,18 +45,28 @@ export function GlobalSearchResults({
   onKeyDown: KeyboardEventHandler<HTMLDivElement>;
   storeQuery: string;
   online: boolean;
-  onChoose: (entry: JournalEntry) => void;
+  onChoose: (entry: JournalEntry, target: SearchTarget) => void;
   onAdd: () => void;
   onShowMore: () => void;
+  query: string;
+  /** What you wrote with those words, already cut to the ones to show. */
+  texts: WrittenText[];
+  textCount: number;
+  sessionsState: "loading" | "ready" | "failed";
+  onRetrySessions: () => void;
+  onShowMoreTexts: () => void;
 }) {
+  const searchesTexts = ready && query.trim().length >= minTextQuery;
+  const waiting = searchesTexts && sessionsState === "loading";
   return (
     <>
       {ready && !hasQuery && (
         <p className="global-search-empty">
-          Buscá entre todos tus juegos, sin los filtros de la lista.
+          Buscá entre todos tus juegos y lo que escribiste de ellos, sin los
+          filtros de la lista.
         </p>
       )}
-      {ready && hasQuery && !groupCount && (
+      {ready && hasQuery && !groupCount && !textCount && !waiting && (
         <p className="global-search-empty">No hay coincidencias.</p>
       )}
       {failed && (
@@ -96,7 +115,7 @@ export function GlobalSearchResults({
                 ]
                   .filter(Boolean)
                   .join(" · ")}
-                onClick={() => onChoose(entry)}
+                onClick={() => onChoose(entry, "list")}
               >
                 <span className={"status " + entry.status}>
                   {statuses[entry.status]}
@@ -124,6 +143,38 @@ export function GlobalSearchResults({
             ))}
           </section>
         ))}
+        {moreCount > 0 && (
+          <button
+            type="button"
+            className="secondary global-search-more"
+            onClick={onShowMore}
+          >
+            Mostrar más partidas ({moreCount})
+          </button>
+        )}
+        {ready && textCount > 0 && (
+          <TextMatches
+            texts={texts}
+            count={textCount}
+            query={query}
+            disabled={disabled}
+            onChoose={onChoose}
+            onShowMore={onShowMoreTexts}
+          />
+        )}
+        {waiting && (
+          <p className="global-search-notice" role="status">
+            Buscando en tus sesiones…
+          </p>
+        )}
+        {searchesTexts && sessionsState === "failed" && (
+          <p className="global-search-notice error" role="alert">
+            No se pudo buscar en tus sesiones.{" "}
+            <button type="button" className="text-button" onClick={onRetrySessions}>
+              Reintentar
+            </button>
+          </p>
+        )}
         {ready && storeQuery.length >= 2 && (
           <button
             type="button"
@@ -140,15 +191,6 @@ export function GlobalSearchResults({
           </button>
         )}
       </div>
-      {moreCount > 0 && (
-        <button
-          type="button"
-          className="secondary global-search-more"
-          onClick={onShowMore}
-        >
-          Mostrar más partidas ({moreCount})
-        </button>
-      )}
     </>
   );
 }

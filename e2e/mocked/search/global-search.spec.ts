@@ -101,6 +101,8 @@ async function setup(page: Page) {
                 members: [],
                 grants: [],
               }
+            : path === "/api/sessions"
+              ? { sessions: [] }
             : path === "/api/backups"
               ? {
                   checkedAt: new Date().toISOString(),

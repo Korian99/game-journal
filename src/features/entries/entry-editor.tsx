@@ -78,6 +78,7 @@ export function EntryEditor({
   embedded = false,
   summaryContent,
   inlineBlocked = false,
+  initialTab,
 }: {
   entry: JournalEntry;
   initialDraft?: JournalEntry;
@@ -90,6 +91,8 @@ export function EntryEditor({
   embedded?: boolean;
   summaryContent?: ReactNode;
   inlineBlocked?: boolean;
+  /** The tab to start on, when it isn't the first one. */
+  initialTab?: "sessions";
   offers: Offer[];
   busy: boolean;
   saving?: boolean;
@@ -98,7 +101,9 @@ export function EntryEditor({
   onDelete: () => Promise<boolean>;
   runAction: PerformJournalAction;
 }) {
-  const [activeTab, setActiveTab] = useState(embedded ? "summary" : "main");
+  const [activeTab, setActiveTab] = useState<string>(
+    initialTab ?? (embedded ? "summary" : "main"),
+  );
   const sessions = usePlaySessions(entry.id, activeTab === "sessions");
   const [savingSessions, setSavingSessions] = useState(false);
   const saving = savingEntry || savingSessions;
