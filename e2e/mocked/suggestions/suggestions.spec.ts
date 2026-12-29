@@ -357,3 +357,68 @@ test("a successful resume supports Undo with the canonical revision", async ({
     "En pausa",
   );
 });
+test("alternating lengths lists the next games in order and starts the first", async ({
+  page,
+}) => {
+  const f = await setup(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./?tab=suggestions");
+  await page
+    .getByRole("button", { name: "Alternar duración", exact: true })
+    .click();
+  const games = page.getByRole("list", { name: "Próximos juegos" });
+  // Short first, then the medium one; the game without an estimate is left out.
+  await expect(games.getByRole("heading")).toHaveText([
+    "Short owned",
+    "Long paused",
+    "Family choice",
+    "Another option",
+  ]);
+  await expect(page.locator(".suggestions")).toContainText(
+    "Ahora toca uno corto.",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Alternar duración", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: "Empezar Short owned", exact: true })
+    .click();
+  await expect.poll(() => f.pending.length).toBe(1);
+  expect(f.pending[0].request().postDataJSON()).toMatchObject({
+    id: id(2),
+    status: "playing",
+  });
+});
+test("the other profiles narrow or shuffle the suggestions", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto("./?tab=suggestions");
+  const titles = page.locator(".suggestion-card h2");
+  const choose = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await choose("Algo corto");
+  await expect(titles).toHaveText([
+    "Short owned",
+    "Family choice",
+    "Another option",
+  ]);
+  await choose("Retomar en pausa");
+  await expect(titles).toHaveText(["Long paused"]);
+  await choose("Sorpresa");
+  await expect(titles).toHaveCount(3);
+  await choose("Mezclar de nuevo");
+  await expect(titles).toHaveCount(3);
+  await choose("Por prioridad");
+  await expect(titles).toHaveText([
+    "Long paused",
+    "Short owned",
+    "Family choice",
+  ]);
+});

@@ -178,6 +178,9 @@ export function useJournalLocation(
     setPlatform: (platform: string) => update({ platform }),
     setScale: (scale: JournalLocation["scale"]) => update({ scale }),
     setYear: (year: string) => update({ year }),
+    setSuggestionProfile: (
+      suggestionProfile: JournalLocation["suggestionProfile"],
+    ) => update({ suggestionProfile }),
     setSuggestionHours: (suggestionHours: string) =>
       update({ suggestionHours }, "replace"),
     setSuggestionUnknownEstimates: (suggestionUnknownEstimates: boolean) =>

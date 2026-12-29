@@ -1,4 +1,8 @@
 import {
+  isSuggestionProfile,
+  type SuggestionProfile,
+} from "@/features/suggestions/profiles";
+import {
   findingFilterKinds,
   type FindingFilterKind,
   type FindingCategory,
@@ -40,6 +44,7 @@ export type JournalLocation = {
   scale: "" | "indie" | "aa" | "aaa";
   year: string;
   sort: SortingState;
+  suggestionProfile: SuggestionProfile;
   suggestionHours: string;
   suggestionUnknownEstimates: boolean;
   checkCategory: FindingCategory | "";
@@ -88,6 +93,7 @@ const locationKeys = [
   "sort",
   "compareYear",
   "estimateTarget",
+  "profile",
   "maxHours",
   "unknownEstimates",
   "checkCategory",
@@ -121,6 +127,7 @@ export function defaultJournalLocation(
     checkCategory: "",
     checkKind: "",
     checkHidden: false,
+    suggestionProfile: "priority",
     suggestionHours: "",
     suggestionUnknownEstimates: false,
     focusedEntry: "",
@@ -182,8 +189,10 @@ export function readJournalLocation(
     state.platform = normalizeConsoleLabels(
       bounded(params.get("platform"), 200),
     );
-    const hours = params.get("maxHours"),
+    const profile = params.get("profile"),
+      hours = params.get("maxHours"),
       target = params.get("estimateTarget");
+    if (isSuggestionProfile(profile)) state.suggestionProfile = profile;
     if (hours && /^\d+(?:\.\d+)?$/.test(hours) && Number(hours) <= 100000)
       state.suggestionHours = String(Number(hours));
     if (target === "story" || target === "extras" || target === "completionist")
@@ -290,6 +299,8 @@ export function writeJournalLocation(
   }
   if (state.view === "suggestions") {
     if (state.platform) params.set("platform", state.platform);
+    if (state.suggestionProfile !== "priority")
+      params.set("profile", state.suggestionProfile);
     if (state.suggestionHours !== "")
       params.set("maxHours", state.suggestionHours);
     params.set("estimateTarget", state.estimateTarget);

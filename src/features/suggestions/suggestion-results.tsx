@@ -1,4 +1,5 @@
-import { ArrowRight, LoaderCircle, Play, RotateCcw } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowRight, Shuffle } from "lucide-react";
 import { OwnershipBadge } from "@/features/entries/ownership-badge";
 import {
   estimateTargets,
@@ -7,12 +8,46 @@ import {
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { releaseLabel } from "@/lib/releases";
 import {
+  gameLength,
+  suggestionProfiles,
+  type SuggestionProfile,
+} from "./profiles";
+import { StartButton } from "./start-button";
+import { LengthLabel } from "./suggestion-profiles";
+import { SuggestionQueue } from "./suggestion-queue";
+import {
   numericPriority,
   type GameSuggestion,
   type gameSuggestions,
 } from "./suggestions";
 
+function emptyReason(
+  profile: SuggestionProfile,
+  {
+    eligibleCount,
+    excluded,
+    unknownEstimates,
+  }: ReturnType<typeof gameSuggestions>,
+  filtered: boolean,
+) {
+  if (!eligibleCount)
+    return profile === "resume"
+      ? "No tenés juegos en pausa."
+      : "Se necesitan juegos sin empezar o en pausa, con compra o acceso familiar y sin un lanzamiento futuro confirmado.";
+  const scope = filtered
+    ? "Con estos filtros, ninguno de tus juegos"
+    : "Ninguno de tus juegos con acceso";
+  if (profile === "short") return scope + " dura menos de 10 h.";
+  if (profile === "alternate" && unknownEstimates)
+    return scope + " tiene horas estimadas.";
+  return `${eligibleCount} juegos con acceso. ${excluded.platform + excluded.unknownPlatform} excluidos por consola, ${excluded.duration} por duración y ${excluded.unknownEstimate} sin estimación.`;
+}
+
 export function SuggestionResults({
+  profile,
+  reason,
+  filtered,
+  onShuffle,
   result,
   visible,
   offset,
@@ -31,6 +66,11 @@ export function SuggestionResults({
   onPreviousPage,
   onNextPage,
 }: {
+  profile: SuggestionProfile;
+  /** Why these games, shown above them. */
+  reason: ReactNode;
+  filtered: boolean;
+  onShuffle: () => void;
   result: ReturnType<typeof gameSuggestions>;
   visible: GameSuggestion[];
   offset: number;
@@ -68,6 +108,7 @@ export function SuggestionResults({
         </div>
       ) : (
         <>
+          {reason}
           <div className="suggestion-results-head">
             <p role="status">
               <strong>{result.items.length}</strong> opciones ·{" "}
@@ -78,7 +119,17 @@ export function SuggestionResults({
                   " sin consola confirmada"
                 : ""}
             </p>
-            <span className="muted">Prioridad → Hype → nombre</span>
+            {profile === "surprise" && result.items.length > 1 ? (
+              <button
+                className="secondary"
+                disabled={!!savingId}
+                onClick={onShuffle}
+              >
+                <Shuffle size={15} /> Mezclar de nuevo
+              </button>
+            ) : (
+              <span className="muted">{suggestionProfiles[profile].order}</span>
+            )}
           </div>
           {dirty && (
             <p className="banner">
@@ -91,7 +142,16 @@ export function SuggestionResults({
               conexión.
             </p>
           )}
-          {visible.length ? (
+          {visible.length && profile === "alternate" ? (
+            <SuggestionQueue
+              items={visible}
+              online={online}
+              blocked={blocked}
+              savingId={savingId}
+              onView={onView}
+              onStart={onStart}
+            />
+          ) : visible.length ? (
             <div className="suggestion-grid">
               {visible.map((item, index) => {
                 const entry = item.entry,
@@ -123,7 +183,10 @@ export function SuggestionResults({
                         <dd>
                           {item.estimatedHours === null
                             ? "Sin estimación interpretable"
-                            : number(item.estimatedHours) + " h"}
+                            : number(item.estimatedHours) + " h "}
+                          <LengthLabel
+                            length={gameLength(item.estimatedHours)}
+                          />
                         </dd>
                       </div>
                       <div>
@@ -168,27 +231,12 @@ export function SuggestionResults({
                         Ver juego
                         <ArrowRight size={15} />
                       </button>
-                      <button
-                        className="primary"
+                      <StartButton
+                        entry={entry}
                         disabled={blocked || !online || !!savingId}
-                        aria-label={
-                          (paused ? "Retomar " : "Empezar ") + entry.title
-                        }
-                        onClick={() => onStart(entry)}
-                      >
-                        {savingId === entry.id ? (
-                          <LoaderCircle size={15} className="save-spinner" />
-                        ) : paused ? (
-                          <RotateCcw size={15} />
-                        ) : (
-                          <Play size={15} />
-                        )}{" "}
-                        {savingId === entry.id
-                          ? "Guardando…"
-                          : paused
-                            ? "Retomar"
-                            : "Empezar"}
-                      </button>
+                        saving={savingId === entry.id}
+                        onStart={onStart}
+                      />
                     </div>
                   </article>
                 );
@@ -196,26 +244,22 @@ export function SuggestionResults({
             </div>
           ) : (
             <div className="panel empty">
-              <h2>No hay opciones con estos filtros</h2>
+              <h2>
+                {filtered
+                  ? "No hay opciones con estos filtros"
+                  : "No hay opciones"}
+              </h2>
               <p>
-                {result.eligibleCount
-                  ? result.eligibleCount +
-                    " juegos con acceso. " +
-                    (result.excluded.platform +
-                      result.excluded.unknownPlatform) +
-                    " excluidos por consola, " +
-                    result.excluded.duration +
-                    " por duración y " +
-                    result.excluded.unknownEstimate +
-                    " sin estimación."
-                  : "Se necesitan juegos sin empezar o en pausa, con compra o acceso familiar y sin un lanzamiento futuro confirmado."}
+                {emptyReason(profile, result, filtered)}
               </p>
-              <button className="secondary" onClick={onReset}>
-                Restablecer filtros
-              </button>
+              {filtered && (
+                <button className="secondary" onClick={onReset}>
+                  Restablecer filtros
+                </button>
+              )}
             </div>
           )}
-          {result.items.length > 3 && (
+          {profile !== "alternate" && result.items.length > 3 && (
             <div className="suggestion-pagination">
               <span className="muted">
                 {offset + 1}–{Math.min(offset + 3, result.items.length)} de{" "}
