@@ -323,3 +323,71 @@
 button.friend-post-wish:hover:not(:disabled) {
   background: var(--raised);
 }
+.post-reactions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.post-reaction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font: 13px var(--font-body);
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.post-reaction-add {
+  padding: 0;
+}
+.post-reaction[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.post-reaction:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  border-color: var(--accent);
+}
+.post-reaction-picker {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  scroll-margin-bottom: 100px;
+}
+.post-reaction-picker button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font-size: 20px;
+}
+.post-reaction-picker button:is(:hover, [aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.post-reaction-names {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .post-reaction-picker button {
+    width: 38px;
+    height: 38px;
+  }
+}

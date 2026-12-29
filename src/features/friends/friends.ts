@@ -47,6 +47,18 @@ export const memberNameSchema = z.object({
     .max(40, "El nombre puede tener hasta 40 caracteres."),
 });
 
+/** The reactions a post can get. The database accepts only these. */
+export const reactionEmojis = ["👍", "🔥", "😂", "😮", "😢", "💩"] as const;
+export type ReactionEmoji = (typeof reactionEmojis)[number];
+
+const reactionSchema = z.object({
+  emoji: z.enum(reactionEmojis),
+  by: id,
+  name: z.string(),
+  mine: z.boolean(),
+});
+export type Reaction = z.infer<typeof reactionSchema>;
+
 const feedBase = {
   id,
   at: z.string(),
@@ -64,6 +76,12 @@ const feedBase = {
   status: optionalText.catch(null),
   /** Your own post, shown in your timeline next to your friends'. */
   mine: z.boolean().catch(false),
+  // One this version doesn't know is skipped, like the posts.
+  reactions: z
+    .array(z.unknown())
+    .catch([])
+    .default([])
+    .transform((rows) => rows.flatMap((row) => reactionSchema.safeParse(row).data ?? [])),
 };
 export const feedItemSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -109,6 +127,12 @@ export const friendScoreSchema = z.object({
   rating: z.number().finite(),
 });
 export type FriendScore = z.infer<typeof friendScoreSchema>;
+
+export const reactionTargetSchema = z.object({
+  kind: z.enum(["review", "session", "started", "finished", "edit"]),
+  id,
+  emoji: z.enum(reactionEmojis),
+});
 
 const feedCursorSchema = z.object({
   at: z.iso.datetime({ offset: true }),

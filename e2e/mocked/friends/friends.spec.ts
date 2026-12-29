@@ -321,6 +321,79 @@ for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
   });
 }
 
+for (const [name, width] of [["desktop", 1280], ["phone", 390]] as const) {
+  test(`a friend's post can get reactions (${name})`, async ({ page }) => {
+    const state = await mockApp(page);
+    const by = (emoji: string, id: string, who: string) => ({ emoji, by: id, name: who, mine: false });
+    state.firstPage = firstPage.map((item) =>
+      item.kind === "finished"
+        ? { ...item, reactions: [by("🔥", nico, "Nico"), by("😮", sofi, "Sofi")] }
+        : item.kind === "started"
+          ? { ...item, reactions: [by("👍", nan, "Nan")] }
+          : item,
+    );
+    const writes: string[] = [];
+    let fails = false;
+    await page.route("**/api/friends/reactions", (route) => {
+      const { kind, emoji } = route.request().postDataJSON();
+      writes.push([route.request().method(), kind, emoji].join(" "));
+      return fails ? route.fulfill({ status: 503, json: { error: { code: "TEMPORARY", message: "No" } } }) : route.fulfill({ json: { ok: true } });
+    });
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("./?tab=friends");
+    const silksong = page.locator(".friend-post", { hasText: "Silksong" });
+    const picker = silksong.getByRole("group", { name: "Elegir una reacción" });
+    const open = silksong.getByRole("button", { name: "Reaccionar" });
+
+    // Joining someone's reaction, and taking it back.
+    await silksong.getByRole("button", { name: "Buenísimo: Nico" }).click();
+    const fire = silksong.getByRole("button", { name: "Buenísimo: Nico y vos" });
+    await expect(fire).toHaveText("🔥 2");
+    await expect(fire).toHaveAttribute("aria-pressed", "true");
+    // The card shows them whichever of its posts a filter leaves.
+    await page.getByRole("button", { name: "Reseñas", exact: true }).click();
+    await expect(fire).toBeVisible();
+    await fire.click();
+    await expect(silksong.getByRole("button", { name: "Buenísimo: Nico", exact: true })).toHaveText("🔥 1");
+    expect(writes).toEqual(["POST finished 🔥", "DELETE finished 🔥"]);
+
+    // Escape closes the picker without choosing.
+    await open.click();
+    await expect(picker.getByRole("button")).toHaveCount(6);
+    const box = (await picker.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual((await silksong.boundingBox())!.x + (await silksong.boundingBox())!.width);
+    await page.keyboard.press("Escape");
+    await expect(picker).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await open.click();
+    await picker.getByRole("button", { name: "Me entristece" }).click();
+    await expect(picker).toHaveCount(0);
+    await expect(silksong.getByRole("button", { name: "Me entristece: Vos" })).toBeVisible();
+
+    // One that can't be saved goes away and says so.
+    fails = true;
+    await open.click();
+    await picker.getByRole("button", { name: "Me gusta" }).click();
+    await expect(silksong.getByRole("alert")).toContainText("No se pudo guardar tu reacción");
+    await expect(silksong.getByRole("button", { name: /^Me gusta/ })).toHaveCount(0);
+
+    // Holding a reaction names who left it, without reacting.
+    const count = writes.length;
+    await silksong.getByRole("button", { name: "Me sorprende: Sofi" }).click({ delay: 600 });
+    await expect(silksong.locator(".post-reaction-names", { hasText: "Sofi" })).toBeVisible();
+    expect(writes).toHaveLength(count);
+
+    // Your own post only shows what it got.
+    await page.getByRole("button", { name: "Todo", exact: true }).click();
+    const mine = page.locator(".friend-post-mine");
+    await expect(mine.getByRole("button", { name: "Reaccionar" })).toHaveCount(0);
+    await mine.getByRole("button", { name: "Me gusta: Nan" }).click();
+    await expect(mine.locator(".post-reaction-names")).toContainText("Nan");
+    expect(writes).toHaveLength(count);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
 test("an empty filter says where to look for older posts", async ({ page }) => {
   const state = await mockApp(page);
   state.firstPage = firstPage.filter((item) => item.kind !== "finished" && item.kind !== "session");
