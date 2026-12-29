@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { effectiveCoverUrl, parseCoverImageUrl } from "@/lib/covers";
+import { coverSchema, effectiveCoverUrl, parseCoverImageUrl } from "@/lib/covers";
 import { releaseLabel } from "@/lib/releases";
 import { statuses, type Status } from "@/lib/types";
 
@@ -100,6 +100,15 @@ export const feedItemSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type FeedItem = z.infer<typeof feedItemSchema>;
+
+/** A friend's scored game, to compare with the score in one of their posts. */
+export const friendScoreSchema = z.object({
+  friendId: id,
+  title: z.string().min(1),
+  cover: coverSchema.optional().catch(undefined),
+  rating: z.number().finite(),
+});
+export type FriendScore = z.infer<typeof friendScoreSchema>;
 
 const feedCursorSchema = z.object({
   at: z.iso.datetime({ offset: true }),

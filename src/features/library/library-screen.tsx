@@ -1,7 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Gamepad2, SlidersHorizontal } from "lucide-react";
+import type { JournalEntry } from "@/lib/journal/journal-types";
 import { EntryEditor } from "@/features/entries/entry-editor";
 import { JournalCollectionPanel } from "@/features/journal/journal-collection-panel";
+import { GameSimilarReviews } from "./similar-reviews-list";
 
 export { NotebookLibraryToolbar as LibraryScreenHeader } from "./games/notebook-library-toolbar";
 
@@ -12,6 +14,8 @@ type DetailProps = Omit<
 
 export function LibraryScreen({
   collection,
+  records,
+  onOpenGame,
   detailEntryId,
   detail,
   nowPlaying,
@@ -19,6 +23,9 @@ export function LibraryScreen({
   onPersonalizeNowPlaying,
 }: {
   collection: Omit<ComponentProps<typeof JournalCollectionPanel>, "view">;
+  /** The whole journal, without the filters of the list. */
+  records: JournalEntry[];
+  onOpenGame: (entry: JournalEntry) => void;
   detailEntryId: string;
   detail?: DetailProps;
   nowPlaying?: boolean;
@@ -76,6 +83,14 @@ export function LibraryScreen({
         detailEntryId,
         detailEntry: detail?.entry,
         detailEditor: renderDetail,
+        detailSimilarReviews: detail && (
+          <GameSimilarReviews
+            key={detail.entry.id}
+            entry={detail.entry}
+            records={records}
+            onOpen={onOpenGame}
+          />
+        ),
       }}
     />
   );

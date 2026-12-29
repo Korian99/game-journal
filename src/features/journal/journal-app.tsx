@@ -726,6 +726,7 @@ export function JournalApp({
               recordsReady={resourceStates.records.checkedAt !== null}
               online={online}
               onAddWish={addEntryTitled}
+              onOpenGame={openGamePage}
               onManage={() => {
                 setSettingsModuleOpen("friends", true);
                 switchView("settings");
@@ -739,6 +740,8 @@ export function JournalApp({
               {view === "library" ? (
                 <LibraryScreen
                   collection={collection}
+                  records={records}
+                  onOpenGame={openGamePage}
                   detailEntryId={detailEntryId}
                   nowPlaying={gameTheme?.entry.id === detailEntry?.id}
                   onPersonalizeNowPlaying={

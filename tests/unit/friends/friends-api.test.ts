@@ -6,6 +6,7 @@ vi.mock("@/lib/auth", async () => ({
 }));
 import { DELETE, GET, PATCH, POST } from "@/app/api/friends/route";
 import { GET as FEED } from "@/app/api/friends/feed/route";
+import { GET as SCORES } from "@/app/api/friends/scores/route";
 import { PATCH as RENAME } from "@/app/api/account/route";
 import { editedChanges, feedItemSchema } from "@/features/friends/friends";
 
@@ -84,6 +85,21 @@ describe("/api/friends", () => {
     expect((await PATCH(request("PATCH", { friendId: nico }))).status).toBe(400);
     tables.friendships = chain({ data: null, error: null });
     expect((await PATCH(request("PATCH", { friendId: nico, show_reviews: false }))).status).toBe(404);
+  });
+});
+
+describe("/api/friends/scores", () => {
+  it("returns validated scores and drops unsafe covers", async () => {
+    rpc.mockResolvedValue({
+      data: [
+        { friendId: nico, title: "Silksong", cover: { providerUrl: "javascript:alert(1)" }, rating: 90 },
+        { friendId: nico, title: "Sin puntaje", cover: null, rating: null },
+      ],
+      error: null,
+    });
+    const response = await SCORES();
+    expect(rpc).toHaveBeenCalledWith("read_friend_scores");
+    expect(await response.json()).toEqual({ scores: [{ friendId: nico, title: "Silksong", rating: 90 }] });
   });
 });
 

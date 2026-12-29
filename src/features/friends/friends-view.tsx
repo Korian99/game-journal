@@ -9,10 +9,15 @@ import {
   editedChanges,
   feedItemSchema,
   friendSchema,
+  friendScoreSchema,
   personSchema,
   type FeedItem,
   type Friend,
+  type FriendScore,
 } from "./friends";
+import { reviewedGames } from "@/features/library/similar-reviews";
+import { SimilarReviewsList } from "@/features/library/similar-reviews-list";
+import { playedFirst, playedGames } from "./friend-scores";
 import { journalPlaces, type JournalPlace } from "./journal-places";
 import "./friends.css";
 
@@ -32,6 +37,9 @@ export const friendsListSchema = z.object({
   friends: z.array(friendSchema),
   others: z.array(personSchema),
 });
+
+const noScores: FriendScore[] = [];
+const friendScoresSchema = z.object({ scores: z.array(friendScoreSchema) });
 
 type Filter = "all" | "review" | "session" | "started" | "finished";
 const filters: [Filter, string][] = [
@@ -235,7 +243,18 @@ function WishHeart({
   );
 }
 
-function FeedPost({ group, now, children }: { group: FeedGroup; now: Date; children?: ReactNode }) {
+function FeedPost({
+  group,
+  now,
+  similarReviews,
+  children,
+}: {
+  group: FeedGroup;
+  now: Date;
+  /** What to show under a score. */
+  similarReviews: (rating: number) => ReactNode;
+  children?: ReactNode;
+}) {
   const items = [...group.items].sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind));
   const of = <K extends FeedItem["kind"]>(kind: K) =>
     items.filter((item): item is Extract<FeedItem, { kind: K }> => item.kind === kind);
@@ -331,6 +350,7 @@ function FeedPost({ group, now, children }: { group: FeedGroup; now: Date; child
             <p>{change.value}</p>
           </section>
         ))}
+        {rating != null && similarReviews(rating)}
       </div>
       {children}
     </li>
@@ -354,6 +374,7 @@ export function FriendsView({
   recordsReady,
   online,
   onAddWish,
+  onOpenGame,
   onManage,
 }: {
   records: JournalEntry[];
@@ -361,11 +382,13 @@ export function FriendsView({
   recordsReady: boolean;
   online: boolean;
   onAddWish: (title: string) => void;
+  onOpenGame: (entry: JournalEntry) => void;
   onManage: () => void;
 }) {
   const [items, setItems] = useState<FeedItem[]>([]);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
+  const [scores, setScores] = useState<FriendScore[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [loadingMore, setLoadingMore] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
@@ -391,6 +414,11 @@ export function FriendsView({
     if (!online) return;
     const controller = new AbortController();
     void load(controller.signal);
+    // An extra: without it the posts only lose "Sus reseñas similares".
+    apiRequest("/api/friends/scores", "GET", undefined, friendScoresSchema, controller.signal).then(
+      (result) => setScores(result.scores),
+      () => undefined,
+    );
     return () => controller.abort();
   }, [load, online]);
 
@@ -417,6 +445,9 @@ export function FriendsView({
   }
 
   const places = useMemo(() => journalPlaces(records), [records]);
+  const played = useMemo(() => playedGames(records), [records]);
+  const yourGames = useMemo(() => reviewedGames(records), [records]);
+  const friendGames = useMemo(() => playedFirst(scores, played), [scores, played]);
   const shown = useMemo(
     () => (filter === "all" ? items : items.filter((item) => item.kind === filter)),
     [filter, items],
@@ -478,7 +509,34 @@ export function FriendsView({
             <h2 className="friends-day">{day.label}</h2>
             <ul className="friend-posts">
               {day.groups.map((group) => (
-                <FeedPost key={group.key} group={group} now={now}>
+                <FeedPost
+                  key={group.key}
+                  group={group}
+                  now={now}
+                  similarReviews={(rating) =>
+                    group.mine ? (
+                      <SimilarReviewsList
+                        games={yourGames}
+                        rating={rating}
+                        except={group.title}
+                        title="Tus reseñas similares"
+                        openerOf={(game) => () => onOpenGame(game)}
+                      />
+                    ) : (
+                      <SimilarReviewsList
+                        games={friendGames.get(group.friendId) ?? noScores}
+                        rating={rating}
+                        except={group.title}
+                        title="Sus reseñas similares"
+                        openerOf={(game) => {
+                          // Only a game you played has a page of yours to open.
+                          const entry = played.of(game.title);
+                          return entry && (() => onOpenGame(entry));
+                        }}
+                      />
+                    )
+                  }
+                >
                   {!group.mine && recordsReady && (
                     <WishHeart
                       title={group.title}

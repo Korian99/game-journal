@@ -19,6 +19,7 @@ export function NotebookLibraryEntries({
   detailEntryId = "",
   detailEntry,
   detailEditor,
+  detailSimilarReviews,
 }: {
   entries: JournalEntry[];
   focusedEntry: string;
@@ -28,6 +29,7 @@ export function NotebookLibraryEntries({
   detailEntryId?: string;
   detailEntry?: JournalEntry;
   detailEditor?: (summary: ReactNode) => ReactNode;
+  detailSimilarReviews?: ReactNode;
 }) {
   const selectedEntry = detailEntry ?? entries.find((entry) => (entry.id ?? entry.sourceKey) === detailEntryId);
 
@@ -35,7 +37,7 @@ export function NotebookLibraryEntries({
     return (
       <section className="library-notebook-spread is-detail" aria-label="Detalle del juego">
         {selectedEntry ? detailEditor?.(
-          <NotebookSummary entry={selectedEntry} />,
+          <NotebookSummary entry={selectedEntry} similarReviews={detailSimilarReviews} />,
         ) ?? <p className="library-notebook-empty-note">No hay juegos en esta selección.</p> : null}
       </section>
     );
