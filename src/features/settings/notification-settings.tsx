@@ -11,6 +11,7 @@ type Preferences = {
   targets: boolean;
   releases: boolean;
   release_dates: boolean;
+  skip_owned_discounts: boolean;
 };
 export function NotificationSettings({ onChanged }: { onChanged: () => void }) {
   const [preferences, setPreferences] = useState<Preferences | null>(null);
@@ -27,9 +28,13 @@ export function NotificationSettings({ onChanged }: { onChanged: () => void }) {
       if (!response.ok) throw Error("No se pudieron cargar las preferencias.");
       const data = await response.json();
       if (
-        ["discounts", "targets", "releases", "release_dates"].some(
-          (key) => typeof data[key] !== "boolean",
-        )
+        [
+          "discounts",
+          "targets",
+          "skip_owned_discounts",
+          "releases",
+          "release_dates",
+        ].some((key) => typeof data[key] !== "boolean")
       )
         throw Error("No se pudieron cargar las preferencias.");
       setPreferences(data);
@@ -64,6 +69,7 @@ export function NotificationSettings({ onChanged }: { onChanged: () => void }) {
       targets: preferences.targets,
       releases: preferences.releases,
       release_dates: preferences.release_dates,
+      skip_owned_discounts: preferences.skip_owned_discounts,
       [key]: value,
     };
     const previous = preferences;
@@ -103,6 +109,10 @@ export function NotificationSettings({ onChanged }: { onChanged: () => void }) {
           [
             ["discounts", "Descuentos nuevos"],
             ["targets", "Descuentos por debajo de Objetivo"],
+            [
+              "skip_owned_discounts",
+              "No notificar descuentos de juegos ya comprados",
+            ],
             ["releases", "Nuevos lanzamientos"],
             ["release_dates", "Cambios de fecha de lanzamiento"],
           ] as const

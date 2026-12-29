@@ -79,6 +79,12 @@ it("saves the switch for release date changes, and works without it", async () =
   expect(updates).toEqual([{ ...all, release_dates: false }]);
   expect((await PUT(request({ ...all, release_dates: "no" }))).status).not.toBe(200);
 });
+it("saves the switch for games already bought, and works without it", async () => {
+  const all = { discounts: true, targets: true, releases: true };
+  expect((await PUT(request({ ...all, skip_owned_discounts: false }))).status).toBe(200);
+  expect(updates).toEqual([{ ...all, skip_owned_discounts: false }]);
+  expect((await PUT(request({ ...all, skip_owned_discounts: "no" }))).status).not.toBe(200);
+});
 it("tests only a subscribed device and invokes the dedicated worker", async () => {
   const response = await POST(
     request({ action: "test", endpoint: "https://fcm.googleapis.com/test" }),
