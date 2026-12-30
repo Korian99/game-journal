@@ -190,12 +190,16 @@ export function InlineField({
               value,
             ])
           : null;
+  // The score is typed inside its own mark, which stays where it was.
+  const inMark = field === "rating" && slot === "badge";
   return (
     <span
       className={
         "inline-editor " +
+        (inMark ? "inline-value inline-mark-editor" : "") +
         (spec.type === "textarea" ? "inline-editor-long" : "")
       }
+      data-inline-slot={slot}
       ref={root}
       role="group"
       aria-label={"Editar " + spec.label}
@@ -218,7 +222,18 @@ export function InlineField({
         }
       }}
     >
-      {spec.type === "release" ? (
+      {inMark ? (
+        <>
+          <label className="review-mark">
+            <b>
+              <input {...props} type="number" step="any" />
+            </b>
+            <small>/100</small>
+          </label>
+          {/* Keeps the room of the pencil, so the mark does not move. */}
+          <Pencil size={10} className="inline-pencil" aria-hidden="true" />
+        </>
+      ) : spec.type === "release" ? (
         <InlineReleaseInput
           value={value}
           onChange={edit.setValue}

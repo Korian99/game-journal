@@ -167,3 +167,40 @@ test("the score is edited in place from the card", async ({ page }) => {
     card.getByRole("button", { name: "Editar Reseña de Juego en curso" }),
   ).toBeFocused();
 });
+
+test("the score mark stays in place while its number is edited", async ({ page }) => {
+  await mockApp(page);
+  const places = [
+    ["./?tab=library&year=all", 1280, ".library-table .game-entry-group"],
+    ["./?tab=library&year=all", 800, ".library-table .game-entry-group"],
+    ["./?tab=journal&year=all", 1280, ".journal-table .game-entry-group"],
+    ["./?tab=library&year=all&detail=" + entry.id, 1280, ".library-notebook-page"],
+    ["./?tab=library&year=all&detail=" + entry.id, 390, ".library-notebook-page"],
+  ] as const;
+  for (const [url, width, selector] of places) {
+    const place = url + " at " + width;
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(url);
+    const root = page.locator(selector).filter({ hasText: "Juego en curso" });
+    const mark = root.locator(".review-mark");
+    const title = root.getByText("Juego en curso", { exact: true });
+    await mark.scrollIntoViewIfNeeded();
+    const before = [await mark.boundingBox(), await title.boundingBox()];
+    await mark.click();
+    const input = mark.getByRole("spinbutton", { name: "Reseña" });
+    await expect(input, place).toBeFocused();
+    const after = [await mark.boundingBox(), await title.boundingBox()];
+    for (const [index, box] of before.entries())
+      for (const side of ["x", "y", "width", "height"] as const)
+        expect(Math.abs(after[index]![side] - box![side]), place + " " + side).toBeLessThan(1);
+    // Both buttons can be reached; a trial click fails if something covers them.
+    await root.getByRole("button", { name: "Guardar celda" }).click({ trial: true });
+    // Pressing the rest of the mark keeps typing in it.
+    await mark.getByText("/100").click();
+    await expect(input, place).toBeFocused();
+    await input.fill("100");
+    expect(await input.evaluate((node) => node.scrollWidth <= node.clientWidth), place).toBe(true);
+    await root.getByRole("button", { name: "Cancelar celda" }).click();
+    await expect(mark, place).toHaveText("85/100");
+  }
+});
