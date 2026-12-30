@@ -16,6 +16,7 @@ async function setup(page: Page) {
       started: "32/01/2025",
       finished: "",
       hours: 0,
+      estimated: "10",
       rating: 0,
       device: "PC",
       updated_at: "2026-10-26T12:00:00Z",
@@ -29,6 +30,7 @@ async function setup(page: Page) {
       year: 2025,
       started: "01/01/2025",
       hours: null,
+      estimated: "10",
       rating: null,
       device: "PC",
       updated_at: "2026-10-26T12:00:00Z",
@@ -272,6 +274,35 @@ test("hiding persists across unrelated edits, restores explicitly and returns fo
   f.change({ started: "31/02/2025" });
   await page.reload();
   await expect(panel.locator(".data-check-finding")).toHaveCount(1);
+});
+test("missing estimated hours has its own filter and can be hidden", async ({
+  page,
+}) => {
+  const f = await setup(page);
+  f.change({ started: "01/01/2025", estimated: "" });
+  await page.goto("./?tab=settings");
+  await openSettingsModule(page, "Revisar datos");
+  const panel = page.locator(".data-checks");
+  const finding = panel.locator(".data-check-finding");
+  await panel
+    .getByLabel("Tipo de aviso", { exact: true })
+    .selectOption({ label: "Sin horas estimadas" });
+  // The Recuerdo in the fixture has no estimate either and stays out.
+  await expect(finding).toHaveCount(1);
+  await expect(finding).toContainText("Este juego no tiene horas estimadas.");
+  await finding
+    .getByRole("button", { name: "Ocultar aviso de Bad date", exact: true })
+    .click();
+  await expect.poll(() => f.pending.length).toBe(1);
+  expect(f.pending[0].request().postDataJSON()).toEqual({
+    action: "dismiss",
+    entryId: id(1),
+    kind: "missing-estimate",
+    values: [""],
+  });
+  await f.succeed(0);
+  await expect(finding).toHaveCount(0);
+  await expect(panel.locator(".data-check-counts")).toContainText("Ocultos: 1");
 });
 test("failed writes keep the finding and failed loads are distinct from empty results", async ({
   page,
