@@ -3,6 +3,7 @@ import { Gamepad2, SlidersHorizontal } from "lucide-react";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { EntryEditor } from "@/features/entries/entry-editor";
 import { JournalCollectionPanel } from "@/features/journal/journal-collection-panel";
+import { ScoreComparisonContext } from "@/features/journal/inline/inline-context";
 import { GameSimilarReviews } from "./similar-reviews-list";
 
 export { NotebookLibraryToolbar as LibraryScreenHeader } from "./games/notebook-library-toolbar";
@@ -75,23 +76,25 @@ export function LibraryScreen({
   }
 
   return (
-    <JournalCollectionPanel
-      {...collection}
-      view="library"
-      tableProps={{
-        ...collection.tableProps,
-        detailEntryId,
-        detailEntry: detail?.entry,
-        detailEditor: renderDetail,
-        detailSimilarReviews: detail && (
-          <GameSimilarReviews
-            key={detail.entry.id}
-            entry={detail.entry}
-            records={records}
-            onOpen={onOpenGame}
-          />
-        ),
-      }}
-    />
+    <ScoreComparisonContext.Provider value={detailEntryId ? null : records}>
+      <JournalCollectionPanel
+        {...collection}
+        view="library"
+        tableProps={{
+          ...collection.tableProps,
+          detailEntryId,
+          detailEntry: detail?.entry,
+          detailEditor: renderDetail,
+          detailSimilarReviews: detail && (
+            <GameSimilarReviews
+              key={detail.entry.id}
+              entry={detail.entry}
+              records={records}
+              onOpen={onOpenGame}
+            />
+          ),
+        }}
+      />
+    </ScoreComparisonContext.Provider>
   );
 }

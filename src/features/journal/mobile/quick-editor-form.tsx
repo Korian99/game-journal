@@ -1,10 +1,12 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { QuickFields } from "@/lib/journal/quick-editing";
 import { hypeLevels } from "@/lib/hype-levels";
 import { statuses } from "@/lib/types";
 import { getOwnershipInfo, ownershipOptions } from "@/lib/journal/ownership";
+import { ScoreRuler } from "@/features/library/score-ruler";
+import type { ReviewedEntry } from "@/features/library/similar-reviews";
 import { ReleaseField } from "@/features/entries/release-field";
 
 export const quickEditorFormMessages = {
@@ -14,6 +16,7 @@ export const quickEditorFormMessages = {
 
 export function QuickEditorForm({
   entry,
+  games,
   entryStatus,
   fields,
   played,
@@ -30,6 +33,8 @@ export function QuickEditorForm({
   onCancel,
 }: {
   entry: JournalEntry;
+  /** Your scored games, to compare a score with. */
+  games: ReviewedEntry[];
   entryStatus: JournalEntry["status"];
   fields: QuickFields;
   played: boolean;
@@ -46,6 +51,7 @@ export function QuickEditorForm({
   onCancel: () => void;
 }) {
   const formId = useId();
+  const [scoring, setScoring] = useState(false);
   const ownership = getOwnershipInfo(fields.ownership);
   return (
     <form
@@ -129,12 +135,21 @@ export function QuickEditorForm({
                   max={100}
                   step="any"
                   value={fields.rating}
+                  onFocus={() => setScoring(true)}
                   onChange={(event) =>
                     onFieldChange("rating", event.target.value)
                   }
                 />
               </label>
             </div>
+            {scoring && (
+              <ScoreRuler
+                entry={entry}
+                games={games}
+                value={fields.rating}
+                onPick={(rating) => onFieldChange("rating", rating)}
+              />
+            )}
             <label>
               Impresiones
               <textarea

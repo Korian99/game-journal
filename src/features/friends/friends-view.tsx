@@ -17,7 +17,7 @@ import {
   type ReactionEmoji,
 } from "./friends";
 import { reviewedGames } from "@/features/library/similar-reviews";
-import { SimilarReviewsList } from "@/features/library/similar-reviews-list";
+import { ReviewsRuler } from "@/features/library/score-ruler";
 import { PostReactions } from "./post-reactions";
 import { kindOrder, reactionTarget, reactionsOf, withReaction } from "./reactions";
 import { playedFirst, playedGames } from "./friend-scores";
@@ -571,18 +571,16 @@ export function FriendsView({
                   }
                   similarReviews={(rating) =>
                     group.mine ? (
-                      <SimilarReviewsList
+                      <ReviewsRuler
                         games={yourGames}
-                        rating={rating}
-                        except={group.title}
+                        game={{ title: group.title, rating, cover: group.cover ? { providerUrl: group.cover } : undefined }}
                         title="Tus reseñas similares"
                         openerOf={(game) => () => onOpenGame(game)}
                       />
                     ) : (
-                      <SimilarReviewsList
+                      <ReviewsRuler
                         games={friendGames.get(group.friendId) ?? noScores}
-                        rating={rating}
-                        except={group.title}
+                        game={{ title: group.title, rating, cover: group.cover ? { providerUrl: group.cover } : undefined }}
                         title="Sus reseñas similares"
                         openerOf={(game) => {
                           // Only a game you played has a page of yours to open.

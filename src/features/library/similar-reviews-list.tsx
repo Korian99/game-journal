@@ -5,34 +5,31 @@ import { GameRowArtwork } from "@/features/entries/game-cover";
 import { InlineEditContext } from "@/features/journal/inline/inline-context";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { JournalEntry } from "@/lib/journal/journal-types";
+import { ScoreRuler } from "./score-ruler";
 import {
   reviewedGames,
   similarEachSide,
   similarReviews,
-  typedRating,
   type ScoredGame,
 } from "./similar-reviews";
 import "./similar-reviews.css";
 
-/** One person's games scored close to a score. */
-export function SimilarReviewsList<Game extends ScoredGame>({
+/** Your games scored close to a score. */
+function SimilarReviewsList<Game extends ScoredGame>({
   games,
   rating,
   except,
-  title = "Reseñas similares",
-  startsOpen = false,
-  openerOf,
+  startsOpen,
+  onOpen,
 }: {
   /** The latest first; the first one wins a tie. */
   games: Game[];
   rating: number;
   /** The title of the game being compared. */
   except: string;
-  title?: string;
   /** Until the person opens or closes it. */
-  startsOpen?: boolean;
-  /** What pressing a game does. Without it the game is only shown. */
-  openerOf: (game: Game) => (() => void) | undefined;
+  startsOpen: boolean;
+  onOpen: (game: Game) => void;
 }) {
   const id = useId();
   const [chosen, setChosen] = useState<boolean | null>(null);
@@ -58,7 +55,7 @@ export function SimilarReviewsList<Game extends ScoredGame>({
         aria-controls={id}
         onClick={() => setChosen(!open)}
       >
-        {title}
+        Reseñas similares
         <ChevronDown size={15} aria-hidden="true" />
       </button>
       <div id={id} className="similar-reviews-groups" hidden={!open}>
@@ -71,7 +68,7 @@ export function SimilarReviewsList<Game extends ScoredGame>({
                   <ul>
                     {shown.map((game) => (
                       <li key={game.title}>
-                        <SimilarGame game={game} onOpen={openerOf(game)} />
+                        <SimilarGame game={game} onOpen={() => onOpen(game)} />
                       </li>
                     ))}
                   </ul>
@@ -92,17 +89,8 @@ export function SimilarReviewsList<Game extends ScoredGame>({
   );
 }
 
-function SimilarGame({ game, onOpen }: { game: ScoredGame; onOpen?: () => void }) {
-  const content = (
-    <>
-      <span className="similar-reviews-cover">
-        <GameRowArtwork cover={game.cover} blankTitle={game.title} />
-        <b>{game.rating}</b>
-      </span>
-      <span className="similar-reviews-name">{game.title}</span>
-    </>
-  );
-  return onOpen ? (
+function SimilarGame({ game, onOpen }: { game: ScoredGame; onOpen: () => void }) {
+  return (
     <button
       type="button"
       className="similar-reviews-game"
@@ -110,16 +98,16 @@ function SimilarGame({ game, onOpen }: { game: ScoredGame; onOpen?: () => void }
       title={game.title}
       onClick={onOpen}
     >
-      {content}
+      <span className="similar-reviews-cover">
+        <GameRowArtwork cover={game.cover} blankTitle={game.title} />
+        <b>{game.rating}</b>
+      </span>
+      <span className="similar-reviews-name">{game.title}</span>
     </button>
-  ) : (
-    <span className="similar-reviews-game" title={game.title}>
-      {content}
-    </span>
   );
 }
 
-/** The same on a game's own page. It follows the score while it is typed. */
+/** The same on a game's own page. While a score is typed, a ruler takes its place. */
 export function GameSimilarReviews({
   entry,
   records,
@@ -129,20 +117,29 @@ export function GameSimilarReviews({
   records: JournalEntry[];
   onOpen: (entry: JournalEntry) => void;
 }) {
-  const active = useContext(InlineEditContext)?.active;
+  const edit = useContext(InlineEditContext);
+  const active = edit?.active;
   const games = useMemo(() => reviewedGames(records), [records]);
-  // Phones have little room, so there it opens on its own only to compare.
+  // Phones have little room, so there it starts closed.
   const wide = useMediaQuery("(min-width: 761px)");
-  const typing = active?.entry.id === entry.id && active?.field === "rating";
-  const rating = typing ? typedRating(active.value) : entry.rating;
-  if (rating === null) return null;
+  if (edit && active?.entry.id === entry.id && active?.field === "rating")
+    return (
+      <ScoreRuler
+        entry={entry}
+        games={games}
+        value={active.value}
+        onPick={edit.setValue}
+        disabled={edit.saving}
+      />
+    );
+  if (entry.rating === null) return null;
   return (
     <SimilarReviewsList
       games={games}
-      rating={rating}
+      rating={entry.rating}
       except={entry.title}
-      startsOpen={wide || typing}
-      openerOf={(game) => () => onOpen(game)}
+      startsOpen={wide}
+      onOpen={onOpen}
     />
   );
 }

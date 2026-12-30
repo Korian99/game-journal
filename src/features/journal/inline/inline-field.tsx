@@ -10,7 +10,8 @@ import {
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import type { JournalView } from "@/features/journal/journal-location";
 import { commonPlatforms } from "@/features/entries/platform-picker";
-import { InlineEditContext } from "./inline-context";
+import { InlineEditContext, ScoreComparisonContext } from "./inline-context";
+import { FloatingScoreRuler } from "@/features/library/score-ruler";
 import { PlayDateInput } from "@/features/entries/play-date-input";
 import { InlineReleaseInput } from "./inline-release-input";
 export function InlineField({
@@ -27,6 +28,7 @@ export function InlineField({
   slot?: string;
 }) {
   const edit = useContext(InlineEditContext);
+  const comparedWith = useContext(ScoreComparisonContext);
   const root = useRef<HTMLSpanElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const wasActive = useRef(false);
@@ -317,6 +319,15 @@ export function InlineField({
           <X size={13} />
         </button>
       </span>
+      {field === "rating" && comparedWith && (
+        <FloatingScoreRuler
+          entry={entry}
+          records={comparedWith}
+          value={value}
+          onPick={edit.setValue}
+          disabled={edit.saving}
+        />
+      )}
     </span>
   );
 }
