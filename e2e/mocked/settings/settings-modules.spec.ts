@@ -15,6 +15,7 @@ async function mockApp(page: Page, { role = "member" } = {}) {
     year: 2025,
     started: "32/01/2025",
     device: "PC",
+    estimated: "10",
     updated_at: "2026-10-26T12:00:00Z",
   }));
   await page.route("**/api/**", (route) => {

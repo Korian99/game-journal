@@ -7,6 +7,7 @@ Open **Configuración → Revisar datos** to inspect active playthroughs indepen
 | Group | Checks |
 | --- | --- |
 | Inconsistencies | Unparseable nonempty play dates, a finish before its start, ratings outside 0–100 and recorded hours outside 0–100000. |
+| Missing data | One combined notice per game with the fields its state needs, which cannot be hidden. A separate **Sin horas estimadas** notice covers every state except Recuerdo and Próximo; it has its own filter and can be hidden. |
 | Suggestions | An exact finish date with a state other than Terminado or Recuerdo. The combination can be intentional. |
 | Optional reminders | Completed without a review, played without a console, played without recorded hours. Each reminder type starts disabled. Zero counts as filled. |
 
@@ -21,6 +22,8 @@ Hiding saves the entry UUID, check kind and only the relevant field values. Titl
 Preference switches update individually. Commands validate authentication, membership, ownership and active-entry status; the API checks the actual finding and the database rechecks its current values under a row lock. Errors retain the last successful state. Offline views can use loaded records; changes are not queued. An active unsaved inline edit must be saved or cancelled before opening another entry.
 
 ## Database and recovery
+
+Estimated hours live on the game, not the playthrough, so [missing_estimate_check.sql](../supabase/migrations/20261230113000_missing_estimate_check.sql) adds a trigger on games that drops a hidden **Sin horas estimadas** notice when the estimate changes. Changing only the state keeps it hidden.
 
 Migration: [journal_data_checks.sql](../supabase/migrations/20261027152607_journal_data_checks.sql). Review it together with src/features/backups/bundle.ts and src/features/backups/restore.ts when changing it. It is applied in production: two owner-scoped tables, explicit grants/RLS, narrow authenticated RPCs, dismissal invalidation, and the check state in daily snapshots since format 6.
 

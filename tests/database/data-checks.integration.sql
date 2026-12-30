@@ -33,6 +33,22 @@ do $$begin
  if jsonb_array_length(public.get_data_check_state()->'dismissals')<>0 then raise exception 'Changed facts stayed dismissed';end if;
  perform public.apply_data_check_command('{"action":"dismiss","entryId":"98989898-2222-4222-8222-222222222222","kind":"missing-review","values":["completed",null]}');
 end $$;
+do $$declare dismiss jsonb:='{"action":"dismiss","entryId":"98989898-2222-4222-8222-222222222222","kind":"missing-estimate","values":[""]}';begin
+ perform public.apply_data_check_command(dismiss);
+ if jsonb_array_length(public.get_data_check_state()->'dismissals')<>2 then raise exception 'Estimate dismissal missing';end if;
+ perform public.apply_data_check_command(dismiss||'{"action":"restore"}');
+ if jsonb_array_length(public.get_data_check_state()->'dismissals')<>1 then raise exception 'Estimate dismissal not restored';end if;
+ perform public.apply_data_check_command(dismiss);
+ update public.playthroughs set data=data||'{"notes":"Other"}'::jsonb where id='98989898-2222-4222-8222-222222222222';
+ update public.games set data=data||'{"title":"Renamed"}'::jsonb where id='98989898-1111-4111-8111-111111111111';
+ if jsonb_array_length(public.get_data_check_state()->'dismissals')<>2 then raise exception 'Unrelated edit revived estimate';end if;
+ update public.games set data=data||'{"estimated":"12"}'::jsonb where id='98989898-1111-4111-8111-111111111111';
+ if jsonb_array_length(public.get_data_check_state()->'dismissals')<>1 then raise exception 'Changed estimate stayed dismissed';end if;
+ begin
+  perform public.apply_data_check_command(dismiss);
+  raise exception 'Stale estimate accepted';
+ exception when serialization_failure then null;end;
+end $$;
 select set_config('request.jwt.claim.sub','98989898-9898-4898-8898-989898989892',true);
 do $$begin
  if jsonb_array_length(public.get_data_check_state()->'dismissals')<>0 then raise exception 'Cross-owner read';end if;

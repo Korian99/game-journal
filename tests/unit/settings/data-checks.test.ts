@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
-import { emptyRecord } from "@/lib/types";
+import { emptyRecord, statuses, type Status } from "@/lib/types";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import {
   dataChecks,
+  findingHidden,
   findingValues,
   dataCheckDefaults,
   dataCheckStateSchema,
@@ -18,6 +19,7 @@ const entry = (patch: Partial<JournalEntry> = {}): JournalEntry => ({
   device: "PC",
   rating: 0,
   hours: 0,
+  estimated: "10",
   ...patch,
 });
 it("derives malformed dates, date order and legacy bounds without changing data", () => {
@@ -181,7 +183,7 @@ it("groups required missing fields by active game status using release fallback 
     "Nombre del juego, Lanzamiento, Hype",
   );
   expect(findings.find((finding) => finding.entry.id === "wishlist")?.message).toContain(
-    "Prioridad, Acceso al juego, Horas estimadas",
+    "Prioridad, Acceso al juego.",
   );
   expect(findings.find((finding) => finding.entry.id === "playing")?.message).toContain(
     "Empecé, Consola donde jugué",
@@ -239,4 +241,32 @@ it("warns about explicitly unknown release dates only outside Próximo", () => {
   expect(completion({ ...unknownRelease, release: "" })?.message).toContain(
     "Lanzamiento",
   );
+});
+
+it("flags missing estimated hours in every status except Recuerdo and Próximo", () => {
+  const flagged = (Object.keys(statuses) as Status[]).filter((status) =>
+    dataChecks([entry({ status, estimated: " " })]).some(
+      (finding) => finding.kind === "missing-estimate",
+    ),
+  );
+  expect(flagged).toEqual(["playing", "completed", "paused", "abandoned", "wishlist"]);
+  expect(dataChecks([entry()]).map((finding) => finding.kind)).not.toContain(
+    "missing-estimate",
+  );
+});
+
+it("keeps a hidden estimate notice hidden when only the status changes", () => {
+  const [finding] = dataChecks([entry({ estimated: "" })]);
+  expect(finding).toMatchObject({
+    kind: "missing-estimate",
+    category: "completion",
+    values: [""],
+  });
+  const dismissals = [
+    { entry_id: finding.entry.id!, kind: "missing-estimate" as const, values: finding.values },
+  ];
+  const abandoned = dataChecks([
+    entry({ estimated: "", status: "abandoned", finished: "" }),
+  ]).find((row) => row.kind === "missing-estimate")!;
+  expect(findingHidden(abandoned, dismissals)).toBe(true);
 });

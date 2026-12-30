@@ -13,6 +13,7 @@ export const findingKinds = [
   "missing-review",
   "missing-console",
   "missing-hours",
+  "missing-estimate",
 ] as const;
 export type FindingKind = (typeof findingKinds)[number];
 export const findingFilterKinds = [...findingKinds, "completion"] as const;
@@ -63,6 +64,7 @@ export const findingLabels: Record<FindingFilterKind, string> = {
   "missing-review": "Terminado sin reseña",
   "missing-console": "Partida sin consola",
   "missing-hours": "Partida sin horas",
+  "missing-estimate": "Sin horas estimadas",
   completion: "Datos faltantes",
 };
 export const preferenceLabels = {
@@ -86,6 +88,7 @@ export const findingFields: Record<FindingKind, (keyof JournalEntry)[]> = {
   "missing-review": ["status", "rating"],
   "missing-console": ["status", "device"],
   "missing-hours": ["status", "hours"],
+  "missing-estimate": ["estimated"],
 };
 export function findingValues(
   kind: FindingKind,
@@ -127,7 +130,6 @@ export function dataChecks(records: JournalEntry[]): DataFinding[] {
       if (entry.priority === null || (typeof entry.priority === "string" && !entry.priority.trim()))
         missing.push("Prioridad");
       if (!entry.ownership.trim()) missing.push("Acceso al juego");
-      if (!entry.estimated.trim()) missing.push("Horas estimadas");
     }
     if (["playing", "completed", "paused"].includes(entry.status)) {
       if (!entry.started.trim()) missing.push("Empecé");
@@ -146,6 +148,12 @@ export function dataChecks(records: JournalEntry[]): DataFinding[] {
         values: [],
       });
     }
+    if (!["remembered", "upcoming"].includes(entry.status) && !entry.estimated.trim())
+      add(
+        "missing-estimate",
+        "completion",
+        "Este juego no tiene horas estimadas.",
+      );
     const started = dateOrder(entry.started),
       finished = dateOrder(entry.finished);
     // Approximate memory text is valid; impossible exact calendar dates still need review.
