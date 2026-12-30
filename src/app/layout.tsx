@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Caveat } from "next/font/google";
 import "./globals.css";
 
-// Handwriting for the notes on a game's page. Next serves it from this site.
+// Handwriting for the session dates in the full form. Next serves it from this site.
 const handwriting = Caveat({
   subsets: ["latin"],
   weight: "600",
