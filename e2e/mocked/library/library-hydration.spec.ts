@@ -29,7 +29,7 @@ test("legacy notebook preference cannot change the single library list during hy
         path === "/api/notifications"
           ? { items: [], unreadCount: 0, nextCursor: null, checkedAt: "2026-11-17T10:00:00Z" }
           : path === "/api/notification-settings"
-            ? { discounts: true, targets: true, releases: true, release_dates: true }
+            ? { discounts: true, targets: true, releases: true, release_dates: true, skip_owned_discounts: true }
             : path === "/api/sharing"
               ? { shared: [], members: [], grants: [] }
               : path.startsWith("/api/backups")

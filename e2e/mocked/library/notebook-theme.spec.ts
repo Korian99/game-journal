@@ -679,7 +679,7 @@ async function mockApp(page: Page, paginationFixture = false, reviewFixture = fa
       });
     if (pathname === "/api/notification-settings")
       return route.fulfill({
-        json: { discounts: true, targets: true, releases: true, release_dates: true },
+        json: { discounts: true, targets: true, releases: true, release_dates: true, skip_owned_discounts: true },
       });
     if (pathname === "/api/sharing")
       return route.fulfill({ json: { shared: [], members: [], grants: [] } });

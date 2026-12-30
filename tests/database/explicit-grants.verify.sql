@@ -55,7 +55,8 @@ with required_tables(role_name, table_name, privilege) as (
     ('authenticated','notification_preferences','discounts'),
     ('authenticated','notification_preferences','targets'),
     ('authenticated','notification_preferences','releases'),
-    ('authenticated','notification_preferences','release_dates')
+    ('authenticated','notification_preferences','release_dates'),
+    ('authenticated','notification_preferences','skip_owned_discounts')
 ), rls_tables(table_name) as (
   values ('members'),('games'),('playthroughs'),('offers'),('price_history'),
     ('imports'),('push_subscriptions'),('notifications'),('refresh_runs'),

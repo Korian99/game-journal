@@ -90,6 +90,34 @@ begin
  if (select count(*) from public.notifications where offer_id=lid)<>4 then raise exception 'One change must create one alert';end if;
  end;
 
+ -- Bought games do not alert about sales unless the switch is off. Family access still alerts.
+ declare bought uuid; page uuid; access text; expected integer; cost integer:=100; target integer;
+ begin
+ insert into public.games(owner_id,data) values('99999999-9999-4999-8999-999999999991','{"title":"Bought"}') returning id into bought;
+ insert into public.playthroughs(owner_id,game_id,data) values('99999999-9999-4999-8999-999999999991',bought,'{"status":"wishlist"}');
+ insert into public.offers(owner_id,game_id,url,store,product,region) values('99999999-9999-4999-8999-999999999991',bought,'https://store.steampowered.com/app/902/','steam','902','AR') returning id into page;
+ perform public.record_quote(page,'{"price":100,"regular":100,"currency":"USD","discount":0,"status":"available"}',null);
+ if not (select skip_owned_discounts from public.notification_preferences where owner_id='99999999-9999-4999-8999-999999999991') then raise exception 'Bought games must be skipped by default';end if;
+ -- Without and with an Objetivo above every price, so both kinds of alert are covered.
+ foreach target in array array[null,1000] loop
+  update public.offers set target_price=target,target_currency='USD' where id=page;
+  foreach access in array array['Si','sí',' Comprado ','No','En familia',''] loop
+   update public.games set data=data||jsonb_build_object('ownership',access) where id=bought;
+   select count(*) into expected from public.notifications where game_id=bought;
+   if access in ('No','En familia','') then expected:=expected+1;end if;
+   cost:=cost-1;
+   perform public.record_quote(page,jsonb_build_object('price',cost,'regular',100,'currency','USD','discount',100-cost,'status','available'),(select checked_at::text from public.offers where id=page));
+   if (select count(*) from public.notifications where game_id=bought)<>expected then raise exception 'Sale alert for access "%" and target %',access,target;end if;
+  end loop;
+ end loop;
+ if (select count(*) from public.notifications where game_id=bought and kind='target')<>3 then raise exception 'Target alerts missing';end if;
+ update public.notification_preferences set skip_owned_discounts=false where owner_id='99999999-9999-4999-8999-999999999991';
+ update public.games set data=data||'{"ownership":"Si"}' where id=bought;
+ perform public.record_quote(page,jsonb_build_object('price',50,'regular',100,'currency','USD','discount',50,'status','available'),(select checked_at::text from public.offers where id=page));
+ if (select count(*) from public.notifications where game_id=bought)<>7 then raise exception 'Switch off must alert for bought games';end if;
+ update public.notification_preferences set skip_owned_discounts=true where owner_id='99999999-9999-4999-8999-999999999991';
+ end;
+
  -- Release dates: the first check is the reference; later changes on the page alert once.
  declare up uuid; steam uuid; ar uuid; k integer; body_text text;
  begin
