@@ -18,7 +18,7 @@ export function NotebookSummary({ entry, similarReviews }: { entry: JournalEntry
                   <InlineField entry={entry} field="status" view="library"><span className={`status ${entry.status}`}>{statuses[entry.status]}</span></InlineField>
                 </div>
                 <div className="notebook-entry-actions">
-                  <InlineField entry={entry} field="rating" view="library"><ReviewMark rating={entry.rating} /></InlineField>
+                  <InlineField entry={entry} field="rating" view="library" slot="badge"><ReviewMark rating={entry.rating} /></InlineField>
                 </div>
               </div>
               {similarReviews}
