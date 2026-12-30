@@ -206,3 +206,37 @@ test("the ruler also opens when scoring in Histórico", async ({ page }) => {
   await ruler.getByRole("button", { name: "Poner 90" }).click();
   await expect(page.getByLabel("Reseña / 100")).toHaveValue("90");
 });
+
+test("pressing the score in the middle again goes through its games like cards", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openApp(page, "./?tab=friends");
+  const mine = page.locator(".friend-post").nth(1);
+  await mine.getByRole("button", { name: "Tus reseñas similares" }).click();
+  const browsing = mine.getByRole("group");
+  const names = "Astro Bot, Hades II, Portal 2, Tetris Effect".split(", ");
+  // Four games: one more than the covers that fit, and then the first one again.
+  for (let turn = 0; turn <= names.length; turn++) {
+    const order = [...names.slice(turn % 4), ...names.slice(0, turn % 4)];
+    await expect(browsing).toContainText(`4 juegos con 91: ${order.join(", ")}`);
+    await expect(browsing.locator(".is-current [data-front] .cover-blank")).toHaveAttribute("data-initial", order[0][0]);
+    await browsing.getByRole("button", { name: "Ver 91" }).click();
+  }
+  // Another score is only brought to the middle, and a lone game has nothing to shuffle.
+  await browsing.getByRole("button", { name: "Ver 90" }).click();
+  await expect(browsing).toContainText("1 juego con 90: Balatro");
+  await browsing.getByRole("button", { name: "Ver 90" }).click();
+  await expect(browsing).toContainText("1 juego con 90: Balatro");
+  await expect(browsing.locator(".is-sent-back")).toHaveCount(1);
+
+  // The same while scoring, without touching the score.
+  await openApp(page, gamePage(14));
+  await page.getByRole("button", { name: "Editar Reseña de Pentiment" }).click();
+  const input = page.locator("[data-inline-input]");
+  await input.fill("90");
+  const scoring = page.getByRole("group", { name: "Tus juegos con puntajes cercanos" });
+  await scoring.getByRole("button", { name: "Poner 91" }).click();
+  await expect(scoring).toContainText("5 juegos con 91: Astro Bot, Celeste, Hades II");
+  await scoring.getByRole("button", { name: "Poner 91" }).click();
+  await expect(scoring).toContainText("5 juegos con 91: Celeste, Hades II, Portal 2, Tetris Effect, Astro Bot");
+  await expect(input).toHaveValue("91");
+});

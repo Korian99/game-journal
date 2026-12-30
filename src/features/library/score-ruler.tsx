@@ -31,16 +31,62 @@ function useSettledRating(value: string) {
   return settled;
 }
 
+/** Piles that can be gone through like cards: the front one slides to the back. */
+function useShuffledPiles<Game extends ScoredGame>(piles: Map<number, Game[]>) {
+  const [turns, setTurns] = useState<Record<number, number>>({});
+  const [last, setLast] = useState<{ score: number; title: string } | null>(null);
+  /** The games on a score, from the front to the back. */
+  function pileOf(score: number) {
+    const pile = piles.get(score) ?? [];
+    const turn = pile.length ? (turns[score] ?? 0) % pile.length : 0;
+    return [...pile.slice(turn), ...pile.slice(0, turn)];
+  }
+  function shuffle(score: number) {
+    const pile = pileOf(score);
+    if (pile.length < 2) return;
+    setLast({ score, title: pile[0].title });
+    setTurns((all) => ({ ...all, [score]: (all[score] ?? 0) + 1 }));
+  }
+  return {
+    pileOf,
+    shuffle,
+    /** The game that has just gone to the back of this score. */
+    sentBack: (score: number) => (last?.score === score ? last.title : undefined),
+  };
+}
+
+const shuffleHint = "Tocá otra vez para pasar al siguiente juego";
+
 /** The covers on a score, its mark on the ruler and its number. */
-function ScorePile({ score, pile }: { score: number; pile: ScoredGame[] }) {
+function ScorePile({
+  score,
+  pile,
+  sentBack,
+}: {
+  score: number;
+  /** From the front to the back. */
+  pile: ScoredGame[];
+  sentBack?: string;
+}) {
+  const cards = pile
+    .map((game, depth) => ({ game, depth }))
+    .filter(({ game, depth }) => depth < coversPerScore || game.title === sentBack)
+    // A fixed order: moving a card in the page would cut its animation short.
+    .sort((a, b) => a.game.title.localeCompare(b.game.title));
   return (
     <>
       <span className="score-ruler-pile">
-        {pile.slice(0, coversPerScore).map((game, index) => (
+        {cards.map(({ game, depth }) => (
           <span
-            className="score-ruler-cover"
+            className={"score-ruler-cover" + (game.title === sentBack ? " is-sent-back" : "")}
             key={game.title}
-            style={{ "--depth": index } as CSSProperties}
+            data-front={depth === 0 || undefined}
+            style={
+              {
+                "--depth": Math.min(depth, coversPerScore - 1),
+                "--layer": Math.max(coversPerScore - depth, 0),
+              } as CSSProperties
+            }
           >
             <GameRowArtwork cover={game.cover} blankTitle={game.title} />
           </span>
@@ -67,15 +113,16 @@ type RulerProps = {
 export function ScoreRuler({ entry, games, value, onPick, disabled }: RulerProps) {
   const rating = useSettledRating(value);
   const piles = useMemo(() => gamesByScore(games, entry.title), [games, entry.title]);
+  const { pileOf, shuffle, sentBack } = useShuffledPiles(piles);
   if (rating === null || !piles.size) return null;
   const current = Math.round(rating);
-  const same = piles.get(current) ?? [];
+  const same = pileOf(current);
   return (
     <div className="score-ruler" role="group" aria-label="Tus juegos con puntajes cercanos">
       <div className="score-ruler-window">
         <div className="score-ruler-track" style={{ "--score": rating } as CSSProperties}>
           {scores.map((score) => {
-            const pile = piles.get(score) ?? [];
+            const pile = pileOf(score);
             return (
               <button
                 type="button"
@@ -85,13 +132,17 @@ export function ScoreRuler({ entry, games, value, onPick, disabled }: RulerProps
                 className={"score-ruler-score" + (score === current ? " is-current" : "")}
                 style={{ "--at": score } as CSSProperties}
                 aria-label={`Poner ${score}`}
+                aria-description={score === current && pile.length > 1 ? shuffleHint : undefined}
                 title={pile.map(({ title }) => title).join("\n") || undefined}
                 disabled={disabled}
                 // Keeps typing in the field.
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => onPick(String(score))}
+                onClick={() => {
+                  if (typedRating(value) === score) shuffle(score);
+                  else onPick(String(score));
+                }}
               >
-                <ScorePile score={score} pile={pile} />
+                <ScorePile score={score} pile={pile} sentBack={sentBack(score)} />
               </button>
             );
           })}
@@ -235,7 +286,8 @@ function BrowsingRuler<Game extends ScoredGame>({
   const [current, setCurrent] = useState(own);
   const shown = scoresAround([own, ...piles.keys()]);
   const [first] = shown;
-  const same = piles.get(current) ?? [];
+  const { pileOf, shuffle, sentBack } = useShuffledPiles(piles);
+  const same = pileOf(current);
   /** The first score is in the middle before scrolling, and the rest follow a step apart. */
   const step = () => view.current?.querySelector("button")?.offsetWidth ?? 1;
   function center(score: number, behavior: ScrollBehavior) {
@@ -258,7 +310,7 @@ function BrowsingRuler<Game extends ScoredGame>({
           >
             <div className="score-ruler-scale">
               {shown.map((score) => {
-                const pile = piles.get(score) ?? [];
+                const pile = pileOf(score);
                 return (
                   <button
                     type="button"
@@ -266,13 +318,18 @@ function BrowsingRuler<Game extends ScoredGame>({
                     tabIndex={pile.length ? 0 : -1}
                     className={"score-ruler-score" + (score === current ? " is-current" : "")}
                     aria-label={`Ver ${score}`}
+                    aria-description={score === current && pile.length > 1 ? shuffleHint : undefined}
                     aria-pressed={score === current}
                     onClick={() => {
+                      if (score === current) {
+                        shuffle(score);
+                        return;
+                      }
                       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                       center(score, still ? "instant" : "smooth");
                     }}
                   >
-                    <ScorePile score={score} pile={pile} />
+                    <ScorePile score={score} pile={pile} sentBack={sentBack(score)} />
                     {score === own && (
                       <span className="score-ruler-game" aria-hidden="true">
                         <GameRowArtwork cover={game.cover} blankTitle={game.title} />

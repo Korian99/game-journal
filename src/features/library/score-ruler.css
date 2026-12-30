@@ -28,6 +28,7 @@
 
 .score-ruler .score-ruler-score {
   position: absolute;
+  z-index: 0;
   bottom: 0;
   left: calc(var(--at) * var(--step) - var(--step) / 2);
   display: block;
@@ -38,6 +39,11 @@
   border: 0;
   background: none;
   font-family: inherit;
+}
+
+/* A cover that slides out passes over the next score. */
+.score-ruler .score-ruler-score.is-current {
+  z-index: 1;
 }
 
 .score-ruler-pile {
@@ -55,14 +61,41 @@
 
 .score-ruler-cover {
   position: absolute;
-  z-index: calc(3 - var(--depth));
+  z-index: var(--layer);
   inset: 0;
   overflow: hidden;
   border-radius: 5px;
   background: var(--raised);
   box-shadow: 0 3px 8px rgb(0 0 0 / 45%);
   transform: translateY(calc(var(--depth) * -9px)) scale(calc(1 - var(--depth) * 0.07));
+  transition: transform 0.25s 0.12s ease-out;
 }
+
+/* The front cover slides out, passes behind the others and comes back in. */
+.score-ruler-cover.is-sent-back {
+  animation: score-ruler-send-back 0.45s ease-in-out;
+}
+
+@keyframes score-ruler-send-back {
+  0% {
+    z-index: 5;
+    transform: none;
+  }
+
+  50% {
+    z-index: 5;
+    transform: translate(105%, -4px) rotate(10deg);
+  }
+
+  51% {
+    z-index: 0;
+  }
+
+  100% {
+    z-index: 0;
+  }
+}
+
 
 /* The list places and sizes its own covers, so these say it all again. */
 .score-ruler .score-ruler-window :is(.score-ruler-cover, .score-ruler-game) :is(.game-row-art, .game-row-art img, .cover-blank) {
@@ -272,8 +305,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .score-ruler-track,
-  .score-ruler-pile {
+  .score-ruler-pile,
+  .score-ruler-cover {
     transition: none;
+  }
+
+  .score-ruler-cover.is-sent-back {
+    animation: none;
   }
 }
 
