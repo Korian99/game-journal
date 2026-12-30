@@ -204,19 +204,22 @@
   z-index: 3;
 }
 
-/* Looking around: it scrolls on its own, and the game stays at its score. */
+/* Looking around: it scrolls, and what it says is always about the middle. */
 .reviews-ruler {
+  position: relative;
+  width: fit-content;
   margin-top: 14px;
 }
 
-.score-ruler.is-browsing {
-  max-width: 640px;
-  margin-top: 6px;
+.friend-post:has(.score-ruler-floating) {
+  position: relative;
+  z-index: 3;
 }
 
 .is-browsing .score-ruler-window {
   overflow: auto hidden;
   overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
 
@@ -231,39 +234,40 @@
   position: relative;
   left: auto;
   flex: none;
-  opacity: 1;
+  scroll-snap-align: center;
 }
 
-.score-ruler ul {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px 14px;
-  margin: 2px 16px 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  line-height: 1.5;
+.score-ruler-view {
+  position: relative;
 }
 
-.score-ruler ul button {
-  min-height: 28px;
+/* Marks the middle once the game itself has moved away. */
+.score-ruler-view::after {
+  position: absolute;
+  z-index: 1;
+  top: 50px;
+  left: calc(50% - 6px);
+  border: 6px solid transparent;
+  border-top: 7px solid var(--accent);
+  content: "";
+  pointer-events: none;
+}
+
+.score-ruler.is-browsing p {
+  display: block;
+  overflow: visible;
+}
+
+.score-ruler p button {
+  display: inline;
+  min-height: 0;
   padding: 0;
   color: var(--text);
   font: inherit;
+  text-align: inherit;
   text-decoration: underline;
   text-decoration-color: var(--muted);
   text-underline-offset: 3px;
-}
-
-.score-ruler li {
-  display: flex;
-  align-items: center;
-  min-height: 28px;
-}
-
-.is-browsing p {
-  min-height: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

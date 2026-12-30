@@ -114,34 +114,40 @@ export function ScoreRuler({ entry, games, value, onPick, disabled }: RulerProps
   );
 }
 
+/** Where to open a ruler over what is around its parent: below, or above without room. */
+function useFloatingPlace(shown: boolean) {
+  const root = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState({ above: false, shift: 0 });
+  useLayoutEffect(() => {
+    const box = root.current?.getBoundingClientRect();
+    const anchor = root.current?.parentElement?.getBoundingClientRect();
+    if (!box || !anchor) return;
+    // The ruler has its full height only once there is a score to show.
+    const height = 250;
+    const [topBar, bottomBar] = [70, 80];
+    setPlace({
+      above:
+        anchor.bottom + height + bottomBar > window.innerHeight &&
+        anchor.top > height + topBar,
+      shift: Math.min(0, window.innerWidth - 24 - anchor.left - box.width),
+    });
+  }, [shown]);
+  return {
+    ref: root,
+    className: "score-ruler-floating" + (place.above ? " is-above" : ""),
+    style: { marginLeft: place.shift },
+  };
+}
+
 /** The ruler beside a score in a list, over the games around it. */
 export function FloatingScoreRuler({
   records,
   ...props
 }: Omit<RulerProps, "games"> & { records: JournalEntry[] }) {
-  const root = useRef<HTMLDivElement>(null);
   const games = useMemo(() => reviewedGames(records), [records]);
-  const [place, setPlace] = useState({ above: false, shift: 0 });
-  const shown = typedRating(props.value) !== null;
-  useLayoutEffect(() => {
-    const box = root.current?.getBoundingClientRect();
-    const mark = root.current?.parentElement?.getBoundingClientRect();
-    if (!box || !mark) return;
-    // The ruler has its full height only once there is a score to show.
-    const height = 250;
-    const [topBar, editBar] = [70, 80];
-    setPlace({
-      above:
-        mark.bottom + height + editBar > window.innerHeight && mark.top > height + topBar,
-      shift: Math.min(0, window.innerWidth - 24 - mark.left - box.width),
-    });
-  }, [shown]);
+  const place = useFloatingPlace(typedRating(props.value) !== null);
   return (
-    <div
-      ref={root}
-      className={"score-ruler-floating" + (place.above ? " is-above" : "")}
-      style={{ marginLeft: place.shift }}
-    >
+    <div {...place}>
       <ScoreRuler {...props} games={games} />
     </div>
   );
@@ -164,113 +170,141 @@ type ReviewsRulerProps<Game extends ScoredGame> = {
   openerOf: (game: Game) => (() => void) | undefined;
 };
 
-/** A review that already has its score, on a ruler to look around in. It starts closed. */
+/** Opens a floating ruler to look around a review that already has its score. */
 export function ReviewsRuler<Game extends ScoredGame>({
   title,
+  games,
   ...props
 }: ReviewsRulerProps<Game>) {
   const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const { games, game } = props;
-  const piles = useMemo(() => gamesByScore(games, game.title), [games, game.title]);
+  const piles = useMemo(() => gamesByScore(games, props.game.title), [games, props.game.title]);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [open]);
   if (!piles.size) return null;
   return (
-    <section className="reviews-ruler">
+    <div
+      className="reviews-ruler"
+      ref={root}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        event.stopPropagation();
+        setOpen(false);
+        toggle.current?.focus({ preventScroll: true });
+      }}
+    >
       <button
         type="button"
         className="similar-reviews-toggle"
+        ref={toggle}
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
       >
         {title}
         <ChevronDown size={15} aria-hidden="true" />
       </button>
-      <div id={id} hidden={!open}>
-        {open && <BrowsingRuler {...props} piles={piles} label={title} />}
-      </div>
-    </section>
+      {open && <BrowsingRuler {...props} id={id} piles={piles} label={title} />}
+    </div>
   );
 }
 
 function BrowsingRuler<Game extends ScoredGame>({
+  id,
   game,
   piles,
   label,
   openerOf,
 }: Omit<ReviewsRulerProps<Game>, "title" | "games"> & {
+  id: string;
   piles: Map<number, Game[]>;
   label: string;
 }) {
+  const place = useFloatingPlace(true);
   const view = useRef<HTMLDivElement>(null);
   const own = Math.round(game.rating);
+  // The score in the middle, however the ruler got there.
   const [current, setCurrent] = useState(own);
   const shown = scoresAround([own, ...piles.keys()]);
+  const [first] = shown;
   const same = piles.get(current) ?? [];
+  /** The first score is in the middle before scrolling, and the rest follow a step apart. */
+  const step = () => view.current?.querySelector("button")?.offsetWidth ?? 1;
   function center(score: number, behavior: ScrollBehavior) {
-    const node = view.current?.querySelector<HTMLElement>(`[data-score="${score}"]`);
-    if (!view.current || !node) return;
-    view.current.scrollTo({
-      left: node.offsetLeft + node.offsetWidth / 2 - view.current.clientWidth / 2,
-      behavior,
-    });
+    view.current?.scrollTo({ left: (score - first) * step(), behavior });
   }
-  useLayoutEffect(() => center(own, "instant"), [own]);
+  useLayoutEffect(() => {
+    view.current?.scrollTo({ left: (own - first) * step(), behavior: "instant" });
+  }, [own, first]);
   return (
-    <div className="score-ruler is-browsing" role="group" aria-label={label}>
-      <div className="score-ruler-window" ref={view}>
-        <div className="score-ruler-scale">
-          {shown.map((score) => {
-            const pile = piles.get(score) ?? [];
-            return (
-              <button
-                type="button"
-                key={score}
-                data-score={score}
-                className={"score-ruler-score" + (score === current ? " is-current" : "")}
-                aria-label={`Ver ${score}`}
-                aria-pressed={score === current}
-                disabled={!pile.length && score !== own}
-                onClick={() => {
-                  setCurrent(score);
-                  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-                  center(score, still ? "instant" : "smooth");
-                }}
-              >
-                <ScorePile score={score} pile={pile} />
-                {score === own && (
-                  <span className="score-ruler-game" aria-hidden="true">
-                    <GameRowArtwork cover={game.cover} blankTitle={game.title} />
-                  </span>
-                )}
-              </button>
-            );
-          })}
+    <div {...place} id={id}>
+      <div className="score-ruler is-browsing" role="group" aria-label={label}>
+        <div className="score-ruler-view">
+          <div
+            className="score-ruler-window"
+            ref={view}
+            onScroll={(event) => {
+              const index = Math.round(event.currentTarget.scrollLeft / step());
+              setCurrent(shown[Math.min(Math.max(index, 0), shown.length - 1)]);
+            }}
+          >
+            <div className="score-ruler-scale">
+              {shown.map((score) => {
+                const pile = piles.get(score) ?? [];
+                return (
+                  <button
+                    type="button"
+                    key={score}
+                    tabIndex={pile.length ? 0 : -1}
+                    className={"score-ruler-score" + (score === current ? " is-current" : "")}
+                    aria-label={`Ver ${score}`}
+                    aria-pressed={score === current}
+                    onClick={() => {
+                      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                      center(score, still ? "instant" : "smooth");
+                    }}
+                  >
+                    <ScorePile score={score} pile={pile} />
+                    {score === own && (
+                      <span className="score-ruler-game" aria-hidden="true">
+                        <GameRowArtwork cover={game.cover} blankTitle={game.title} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      </div>
-      <p aria-live="polite">
-        {same.length
-          ? `${same.length} ${same.length === 1 ? "juego" : "juegos"} con ${current}`
-          : `Ningún otro juego con ${current}`}
-      </p>
-      {same.length > 0 && (
-        <ul>
-          {same.map((other) => {
+        <p aria-live="polite">
+          {same.length
+            ? `${same.length} ${same.length === 1 ? "juego" : "juegos"} con ${current}: `
+            : `Ningún otro juego con ${current}`}
+          {same.map((other, index) => {
             const open = openerOf(other);
             return (
-              <li key={other.title}>
+              <span key={other.title}>
+                {index > 0 && ", "}
                 {open ? (
                   <button type="button" onClick={open}>
                     {other.title}
                   </button>
                 ) : (
-                  other.title
+                  <b>{other.title}</b>
                 )}
-              </li>
+              </span>
             );
           })}
-        </ul>
-      )}
+        </p>
+      </div>
     </div>
   );
 }
