@@ -1,8 +1,41 @@
+/* The game page's only font, kept in the repo (license in fonts/OFL.txt).
+   It is small for its size, hence size-adjust, and has a single weight: declaring
+   it up to 700 stops the browser from drawing a smeared fake bold. */
+@font-face {
+  font-family: "Patrick Hand";
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 112%;
+  src: url("./fonts/patrick-hand-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Patrick Hand";
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 112%;
+  src: url("./fonts/patrick-hand-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* A game's page: a sheet from an album, with the cover as a taped photo. */
 .library-notebook-spread {
-  --handwriting: var(--font-handwriting, "Caveat"), "Segoe Print", cursive;
+  --page-font: "Patrick Hand", "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-body: var(--page-font);
+  --handwriting: var(--page-font);
+  font-family: var(--page-font);
   container: game-page / inline-size;
   color: var(--text);
+}
+
+/* Shared pieces that bring their own font elsewhere in the app. */
+.library-notebook-spread .editor-panel .play-sessions {
+  --handwriting: var(--page-font);
+}
+
+.library-notebook-spread :is(h1, h2, h3, h4, .cover-blank) {
+  font-family: var(--page-font);
 }
 
 .notebook-book-editor {
@@ -19,7 +52,7 @@
     5px 6px 0 -1px var(--raised),
     6px 7px 0 -1px var(--line),
     0 26px 44px -18px rgb(0 0 0 / 50%);
-  font: 16px/1.8 Georgia, "Palatino Linotype", serif;
+  font: 16px/1.8 var(--page-font);
   touch-action: pan-y pinch-zoom;
 }
 
@@ -174,13 +207,13 @@
   color: var(--text);
   background: var(--raised);
   content: attr(data-initial);
-  font: 64px/1 Georgia, "Palatino Linotype", serif;
+  font: 64px/1 var(--page-font);
 }
 
 .library-notebook-page-heading h2 {
   margin: 0 122px 8px 0;
   color: var(--text);
-  font: normal 42px/1.06 Georgia, "Palatino Linotype", serif;
+  font: normal 42px/1.06 var(--page-font);
   letter-spacing: -1px;
   overflow-wrap: anywhere;
 }
@@ -231,7 +264,7 @@
 
 .notebook-library .library-notebook-page .review-mark b {
   color: var(--text);
-  font-family: Georgia, "Palatino Linotype", serif;
+  font-family: var(--page-font);
   font-size: 32px;
   font-variant-numeric: lining-nums;
   font-weight: bold;
@@ -271,7 +304,7 @@
     radial-gradient(circle at 0 50%, transparent 6px, var(--raised) 6.5px) 0 0 / 51% 100% no-repeat,
     radial-gradient(circle at 100% 50%, transparent 6px, var(--raised) 6.5px) 100% 0 / 51% 100% no-repeat;
   color: var(--text);
-  font-family: Georgia, "Palatino Linotype", serif;
+  font-family: var(--page-font);
   font-size: 19px;
   font-variant-numeric: lining-nums;
 }
@@ -329,7 +362,7 @@
 .library-notebook-notes h3 {
   margin: 0 0 13px;
   color: var(--text);
-  font: normal 23px/1.2 Georgia, "Palatino Linotype", serif;
+  font: normal 23px/1.2 var(--page-font);
 }
 
 .library-notebook-notes h4 {
@@ -348,7 +381,7 @@
 }
 
 .library-notebook-notes .inline-review_details .library-notebook-writing {
-  font: 16.5px/1.7 Georgia, "Palatino Linotype", serif;
+  font: 16.5px/1.7 var(--page-font);
 }
 
 .notebook-summary-pair {
@@ -377,7 +410,7 @@
 
 .library-notebook-empty-note {
   color: var(--muted);
-  font: italic 15px/1.5 Georgia, "Palatino Linotype", serif;
+  font: italic 15px/1.5 var(--page-font);
 }
 
 /* Phones, and the desktop page beside the open Cuaderno */
