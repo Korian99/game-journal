@@ -5,11 +5,11 @@ import { GameRowArtwork } from "@/features/entries/game-cover";
 import { InlineEditContext } from "@/features/journal/inline/inline-context";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { JournalEntry } from "@/lib/journal/journal-types";
+import { ScoreRuler } from "./score-ruler";
 import {
   reviewedGames,
   similarEachSide,
   similarReviews,
-  typedRating,
   type ScoredGame,
 } from "./similar-reviews";
 import "./similar-reviews.css";
@@ -119,7 +119,7 @@ function SimilarGame({ game, onOpen }: { game: ScoredGame; onOpen?: () => void }
   );
 }
 
-/** The same on a game's own page. It follows the score while it is typed. */
+/** The same on a game's own page. While a score is typed, a ruler takes its place. */
 export function GameSimilarReviews({
   entry,
   records,
@@ -129,19 +129,28 @@ export function GameSimilarReviews({
   records: JournalEntry[];
   onOpen: (entry: JournalEntry) => void;
 }) {
-  const active = useContext(InlineEditContext)?.active;
+  const edit = useContext(InlineEditContext);
+  const active = edit?.active;
   const games = useMemo(() => reviewedGames(records), [records]);
-  // Phones have little room, so there it opens on its own only to compare.
+  // Phones have little room, so there it starts closed.
   const wide = useMediaQuery("(min-width: 761px)");
-  const typing = active?.entry.id === entry.id && active?.field === "rating";
-  const rating = typing ? typedRating(active.value) : entry.rating;
-  if (rating === null) return null;
+  if (edit && active?.entry.id === entry.id && active?.field === "rating")
+    return (
+      <ScoreRuler
+        entry={entry}
+        games={games}
+        value={active.value}
+        onPick={edit.setValue}
+        disabled={edit.saving}
+      />
+    );
+  if (entry.rating === null) return null;
   return (
     <SimilarReviewsList
       games={games}
-      rating={rating}
+      rating={entry.rating}
       except={entry.title}
-      startsOpen={wide || typing}
+      startsOpen={wide}
       openerOf={(game) => () => onOpen(game)}
     />
   );

@@ -191,7 +191,7 @@ export function useInlineEditing({
         inFlight.current ||
         !(event.target instanceof Element) ||
         event.target.closest(
-          ".inline-editor, .inline-value, .inline-details, .inline-edit-bar",
+          ".inline-editor, .inline-value, .inline-details, .inline-edit-bar, .score-ruler",
         )
       )
         return;

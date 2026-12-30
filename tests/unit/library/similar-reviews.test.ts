@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reviewedGames, similarReviews, typedRating } from "@/features/library/similar-reviews";
+import { gamesByScore, reviewedGames, similarReviews, typedRating } from "@/features/library/similar-reviews";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import { emptyRecord } from "@/lib/types";
 
@@ -43,6 +43,12 @@ describe("similarReviews", () => {
     similarReviews(reviewedGames(records), 90, "");
     expect(records.map(({ title }) => title)).toEqual(["A", "B"]);
   });
+});
+
+it("piles each game once on its whole score, without the game being scored", () => {
+  const records = [game("Celeste", 85, "01/01/2020"), game("Celeste", 92, "01/01/2026"), game("Tunic", 91.5), game("Hades II", 92), game("Sin puntaje", null)];
+  const piles = [...gamesByScore(reviewedGames(records), "Hades II")].map(([score, games]) => [score, games.map(({ title }) => title)]);
+  expect(piles).toEqual([[92, ["Celeste", "Tunic"]]]);
 });
 
 it("reads a score while it is typed", () => {

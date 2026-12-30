@@ -39,6 +39,28 @@ export function reviewedGames(records: JournalEntry[]) {
   });
 }
 
+/** The games to compare with one: each once, without the game itself. */
+function comparableGames<Game extends ScoredGame>(games: Game[], except: string) {
+  const seen = new Set([normalizedTitle(except)]);
+  // A game played twice counts once, with its latest score.
+  return games.filter(({ title }) => {
+    const key = normalizedTitle(title);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** The games on each whole score, in the order received. An 86.5 goes with the 87. */
+export function gamesByScore<Game extends ScoredGame>(games: Game[], except: string) {
+  const scores = new Map<number, Game[]>();
+  for (const game of comparableGames(games, except)) {
+    const score = Math.round(game.rating);
+    scores.set(score, [...(scores.get(score) ?? []), game]);
+  }
+  return scores;
+}
+
 /** The games with a score close to this one. The first received wins a tie. */
 export function similarReviews<Game extends ScoredGame>(
   games: Game[],
@@ -46,14 +68,7 @@ export function similarReviews<Game extends ScoredGame>(
   /** The title of the game being compared. */
   except: string,
 ): SimilarReviews<Game> {
-  const seen = new Set([normalizedTitle(except)]);
-  // A game played twice counts once, with its latest score.
-  const reviewed = games.filter(({ title }) => {
-    const key = normalizedTitle(title);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  const reviewed = comparableGames(games, except);
   // Sorting is stable, so games with the same score keep their order.
   const closest = (side: Game[]) =>
     side

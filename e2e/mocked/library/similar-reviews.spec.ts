@@ -66,18 +66,52 @@ test("a game's page shows the games scored close to it", async ({ page }) => {
   expect(await labels(page, "Más alto")).toEqual(["Astro Bot, 91/100", "Celeste, 91/100", "Hades II, 91/100"]);
 });
 
-test("the list follows the score while it is typed, before the review exists", async ({ page }) => {
+test("while a score is typed, a ruler takes the place of the list", async ({ page }) => {
   await openApp(page, gamePage(14));
   await expect(page.getByRole("region", { name: "Detalle del juego" })).toContainText("Pentiment");
   await expect(similar(page)).toHaveCount(0);
+  const ruler = page.getByRole("group", { name: "Tus juegos con puntajes cercanos" });
   await page.getByRole("button", { name: "Editar Reseña de Pentiment" }).click();
-  await expect(similar(page)).toHaveCount(0);
-  await page.locator("[data-inline-input]").fill("88");
-  await expect(group(page, "Mismo puntaje")).toHaveText(["88Pikmin 4"]);
-  await page.locator("[data-inline-input]").fill("96");
-  expect(await labels(page, "Más alto")).toEqual(["Final Fantasy VI, 97/100"]);
+  await expect(ruler).toHaveCount(0);
+  const input = page.locator("[data-inline-input]");
+  await input.fill("91");
+  await expect(ruler.locator(".is-current")).toHaveAccessibleName("Poner 91");
+  await expect(ruler).toContainText("5 juegos con 91");
+  // It keeps its place while the field is empty.
+  await input.fill("");
+  await expect(ruler).toContainText("5 juegos con 91");
+
+  // Pressing a number of the ruler types it.
+  await ruler.getByRole("button", { name: "Poner 90" }).click();
+  await expect(input).toHaveValue("90");
+  await expect(input).toBeFocused();
+  await expect(ruler).toContainText("1 juego con 90: Balatro");
+  await input.fill("89");
+  await expect(ruler).toContainText("Todavía no tenés juegos con 89");
   await page.keyboard.press("Escape");
-  await expect(similar(page)).toHaveCount(0);
+  await expect(ruler).toHaveCount(0);
+});
+
+test("the ruler opens beside a score edited in the list", async ({ page }) => {
+  await openApp(page, "./?tab=library&year=all");
+  const ruler = page.getByRole("group", { name: "Tus juegos con puntajes cercanos" });
+  for (const [width, title] of [[1280, "Hades II"], [800, "Hades II"], [1280, "Starfield"]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const place = `${title} at ${width}`;
+    const card = page.locator(".library-table .game-entry-group").filter({ hasText: title });
+    await card.getByRole("button", { name: `Editar Reseña de ${title}` }).click();
+    await expect(ruler, place).toBeInViewport({ ratio: 1 });
+    // It never covers the score or its buttons, and the next card never covers it.
+    await card.getByRole("button", { name: "Guardar celda" }).click({ trial: true });
+    await card.locator(".review-mark").click({ trial: true });
+    // The game itself is not compared, and nothing changed yet, so this must not close the editor.
+    const input = card.getByRole("spinbutton", { name: "Reseña" });
+    const next = title === "Hades II" ? "90" : "61";
+    await ruler.getByRole("button", { name: `Poner ${next}` }).click();
+    await expect(input, place).toHaveValue(next);
+    await page.keyboard.press("Escape");
+    await expect(ruler).toHaveCount(0);
+  }
 });
 
 test("on a phone it starts closed and opens to compare a score", async ({ page }) => {
