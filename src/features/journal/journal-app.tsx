@@ -817,7 +817,7 @@ export function JournalApp({
                     onRefresh={prices.refresh}
                   />
                   {view === "journal" ? (
-                    <HistoryScreen collection={collection} />
+                    <HistoryScreen collection={collection} records={records} />
                   ) : view === "wishlist" ? (
                     <WishlistScreen collection={collection} />
                   ) : (
@@ -865,6 +865,7 @@ export function JournalApp({
         <QuickEditor
           key={quickEntry.id}
           entry={quickEntry}
+          records={records}
           online={online}
           saving={inlineEditing.saving}
           actionError={inlineEditing.error}

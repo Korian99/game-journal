@@ -14,25 +14,22 @@ import {
 } from "./similar-reviews";
 import "./similar-reviews.css";
 
-/** One person's games scored close to a score. */
-export function SimilarReviewsList<Game extends ScoredGame>({
+/** Your games scored close to a score. */
+function SimilarReviewsList<Game extends ScoredGame>({
   games,
   rating,
   except,
-  title = "Reseñas similares",
-  startsOpen = false,
-  openerOf,
+  startsOpen,
+  onOpen,
 }: {
   /** The latest first; the first one wins a tie. */
   games: Game[];
   rating: number;
   /** The title of the game being compared. */
   except: string;
-  title?: string;
   /** Until the person opens or closes it. */
-  startsOpen?: boolean;
-  /** What pressing a game does. Without it the game is only shown. */
-  openerOf: (game: Game) => (() => void) | undefined;
+  startsOpen: boolean;
+  onOpen: (game: Game) => void;
 }) {
   const id = useId();
   const [chosen, setChosen] = useState<boolean | null>(null);
@@ -58,7 +55,7 @@ export function SimilarReviewsList<Game extends ScoredGame>({
         aria-controls={id}
         onClick={() => setChosen(!open)}
       >
-        {title}
+        Reseñas similares
         <ChevronDown size={15} aria-hidden="true" />
       </button>
       <div id={id} className="similar-reviews-groups" hidden={!open}>
@@ -71,7 +68,7 @@ export function SimilarReviewsList<Game extends ScoredGame>({
                   <ul>
                     {shown.map((game) => (
                       <li key={game.title}>
-                        <SimilarGame game={game} onOpen={openerOf(game)} />
+                        <SimilarGame game={game} onOpen={() => onOpen(game)} />
                       </li>
                     ))}
                   </ul>
@@ -92,17 +89,8 @@ export function SimilarReviewsList<Game extends ScoredGame>({
   );
 }
 
-function SimilarGame({ game, onOpen }: { game: ScoredGame; onOpen?: () => void }) {
-  const content = (
-    <>
-      <span className="similar-reviews-cover">
-        <GameRowArtwork cover={game.cover} blankTitle={game.title} />
-        <b>{game.rating}</b>
-      </span>
-      <span className="similar-reviews-name">{game.title}</span>
-    </>
-  );
-  return onOpen ? (
+function SimilarGame({ game, onOpen }: { game: ScoredGame; onOpen: () => void }) {
+  return (
     <button
       type="button"
       className="similar-reviews-game"
@@ -110,12 +98,12 @@ function SimilarGame({ game, onOpen }: { game: ScoredGame; onOpen?: () => void }
       title={game.title}
       onClick={onOpen}
     >
-      {content}
+      <span className="similar-reviews-cover">
+        <GameRowArtwork cover={game.cover} blankTitle={game.title} />
+        <b>{game.rating}</b>
+      </span>
+      <span className="similar-reviews-name">{game.title}</span>
     </button>
-  ) : (
-    <span className="similar-reviews-game" title={game.title}>
-      {content}
-    </span>
   );
 }
 
@@ -151,7 +139,7 @@ export function GameSimilarReviews({
       rating={entry.rating}
       except={entry.title}
       startsOpen={wide}
-      openerOf={(game) => () => onOpen(game)}
+      onOpen={onOpen}
     />
   );
 }

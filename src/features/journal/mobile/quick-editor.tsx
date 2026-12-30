@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "@/components/ui/dialog";
 import {
   quickDraft,
@@ -8,6 +8,7 @@ import {
   type QuickFields,
 } from "@/lib/journal/quick-editing";
 import type { JournalEntry } from "@/lib/journal/journal-types";
+import { reviewedGames } from "@/features/library/similar-reviews";
 import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { useUnsavedWork } from "@/hooks/use-unsaved-work";
 import { QuickEditorDiscardConfirmation } from "./quick-editor-discard-confirmation";
@@ -28,6 +29,7 @@ function focusTrigger(entryId: string | undefined) {
 
 export function QuickEditor({
   entry,
+  records,
   online,
   saving,
   actionError,
@@ -36,6 +38,8 @@ export function QuickEditor({
   onFull,
 }: {
   entry: JournalEntry;
+  /** The whole journal, to compare a score with. */
+  records: JournalEntry[];
   online: boolean;
   saving: boolean;
   actionError: string;
@@ -44,6 +48,7 @@ export function QuickEditor({
   onFull: (base: JournalEntry, draft: JournalEntry) => void;
 }) {
   const [fields, setFields] = useState(() => quickFields(entry));
+  const games = useMemo(() => reviewedGames(records), [records]);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [error, setError] = useState("");
   const [transitioningTo, setTransitioningTo] = useState<"playing" | "completed" | "">("");
@@ -168,6 +173,7 @@ export function QuickEditor({
         ) : (
           <QuickEditorForm
             entry={entry}
+            games={games}
             entryStatus={entry.status}
             fields={fields}
             played={played}

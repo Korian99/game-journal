@@ -319,7 +319,7 @@ export function InlineField({
           <X size={13} />
         </button>
       </span>
-      {inMark && comparedWith && (
+      {field === "rating" && comparedWith && (
         <FloatingScoreRuler
           entry={entry}
           records={comparedWith}

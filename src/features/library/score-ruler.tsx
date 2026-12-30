@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { ChevronDown } from "lucide-react";
 import { GameRowArtwork } from "@/features/entries/game-cover";
 import type { JournalEntry } from "@/lib/journal/journal-types";
 import {
@@ -7,7 +8,9 @@ import {
   reviewedGames,
   typedRating,
   type ReviewedEntry,
+  type ScoredGame,
 } from "./similar-reviews";
+import "./similar-reviews.css";
 import "./score-ruler.css";
 
 const scores = Array.from({ length: 101 }, (_, score) => score);
@@ -26,6 +29,28 @@ function useSettledRating(value: string) {
     return () => window.clearTimeout(timer);
   }, [value]);
   return settled;
+}
+
+/** The covers on a score, its mark on the ruler and its number. */
+function ScorePile({ score, pile }: { score: number; pile: ScoredGame[] }) {
+  return (
+    <>
+      <span className="score-ruler-pile">
+        {pile.slice(0, coversPerScore).map((game, index) => (
+          <span
+            className="score-ruler-cover"
+            key={game.title}
+            style={{ "--depth": index } as CSSProperties}
+          >
+            <GameRowArtwork cover={game.cover} blankTitle={game.title} />
+          </span>
+        ))}
+        {pile.length > coversPerScore && <em>+{pile.length - coversPerScore}</em>}
+      </span>
+      <i aria-hidden="true" />
+      <small>{score}</small>
+    </>
+  );
 }
 
 type RulerProps = {
@@ -66,20 +91,7 @@ export function ScoreRuler({ entry, games, value, onPick, disabled }: RulerProps
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => onPick(String(score))}
               >
-                <span className="score-ruler-pile">
-                  {pile.slice(0, coversPerScore).map((game, index) => (
-                    <span
-                      className="score-ruler-cover"
-                      key={game.title}
-                      style={{ "--depth": index } as CSSProperties}
-                    >
-                      <GameRowArtwork cover={game.cover} blankTitle={game.title} />
-                    </span>
-                  ))}
-                  {pile.length > coversPerScore && <em>+{pile.length - coversPerScore}</em>}
-                </span>
-                <i aria-hidden="true" />
-                <small>{score}</small>
+                <ScorePile score={score} pile={pile} />
               </button>
             );
           })}
@@ -131,6 +143,134 @@ export function FloatingScoreRuler({
       style={{ marginLeft: place.shift }}
     >
       <ScoreRuler {...props} games={games} />
+    </div>
+  );
+}
+
+/** The scores to look at: a little past the lowest and the highest. */
+function scoresAround(used: number[]) {
+  const from = Math.max(0, Math.min(...used) - 3);
+  const to = Math.min(100, Math.max(...used) + 3);
+  return scores.slice(from, to + 1);
+}
+
+type ReviewsRulerProps<Game extends ScoredGame> = {
+  /** The scored game, which stays marked at its score. */
+  game: ScoredGame;
+  /** One person's games. The first one is on top of its pile. */
+  games: Game[];
+  title: string;
+  /** What pressing a game's name does. Without it the name is only shown. */
+  openerOf: (game: Game) => (() => void) | undefined;
+};
+
+/** A review that already has its score, on a ruler to look around in. It starts closed. */
+export function ReviewsRuler<Game extends ScoredGame>({
+  title,
+  ...props
+}: ReviewsRulerProps<Game>) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const { games, game } = props;
+  const piles = useMemo(() => gamesByScore(games, game.title), [games, game.title]);
+  if (!piles.size) return null;
+  return (
+    <section className="reviews-ruler">
+      <button
+        type="button"
+        className="similar-reviews-toggle"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        {title}
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      <div id={id} hidden={!open}>
+        {open && <BrowsingRuler {...props} piles={piles} label={title} />}
+      </div>
+    </section>
+  );
+}
+
+function BrowsingRuler<Game extends ScoredGame>({
+  game,
+  piles,
+  label,
+  openerOf,
+}: Omit<ReviewsRulerProps<Game>, "title" | "games"> & {
+  piles: Map<number, Game[]>;
+  label: string;
+}) {
+  const view = useRef<HTMLDivElement>(null);
+  const own = Math.round(game.rating);
+  const [current, setCurrent] = useState(own);
+  const shown = scoresAround([own, ...piles.keys()]);
+  const same = piles.get(current) ?? [];
+  function center(score: number, behavior: ScrollBehavior) {
+    const node = view.current?.querySelector<HTMLElement>(`[data-score="${score}"]`);
+    if (!view.current || !node) return;
+    view.current.scrollTo({
+      left: node.offsetLeft + node.offsetWidth / 2 - view.current.clientWidth / 2,
+      behavior,
+    });
+  }
+  useLayoutEffect(() => center(own, "instant"), [own]);
+  return (
+    <div className="score-ruler is-browsing" role="group" aria-label={label}>
+      <div className="score-ruler-window" ref={view}>
+        <div className="score-ruler-scale">
+          {shown.map((score) => {
+            const pile = piles.get(score) ?? [];
+            return (
+              <button
+                type="button"
+                key={score}
+                data-score={score}
+                className={"score-ruler-score" + (score === current ? " is-current" : "")}
+                aria-label={`Ver ${score}`}
+                aria-pressed={score === current}
+                disabled={!pile.length && score !== own}
+                onClick={() => {
+                  setCurrent(score);
+                  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  center(score, still ? "instant" : "smooth");
+                }}
+              >
+                <ScorePile score={score} pile={pile} />
+                {score === own && (
+                  <span className="score-ruler-game" aria-hidden="true">
+                    <GameRowArtwork cover={game.cover} blankTitle={game.title} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <p aria-live="polite">
+        {same.length
+          ? `${same.length} ${same.length === 1 ? "juego" : "juegos"} con ${current}`
+          : `Ningún otro juego con ${current}`}
+      </p>
+      {same.length > 0 && (
+        <ul>
+          {same.map((other) => {
+            const open = openerOf(other);
+            return (
+              <li key={other.title}>
+                {open ? (
+                  <button type="button" onClick={open}>
+                    {other.title}
+                  </button>
+                ) : (
+                  other.title
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

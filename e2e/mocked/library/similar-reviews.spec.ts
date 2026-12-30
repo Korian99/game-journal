@@ -124,23 +124,64 @@ test("on a phone it starts closed and opens to compare a score", async ({ page }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test("a friend's review shows their similar ones, the games you played first", async ({ page }) => {
+test("a friend's review shows theirs on a ruler to look around in", async ({ page }) => {
   await openApp(page, "./?tab=friends");
   const friend = page.locator(".friend-post").first();
   const toggle = friend.getByRole("button", { name: "Sus reseñas similares" });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
-  await expect(friend.getByRole("region", { name: "Más alto" })).toContainText("Sea of Stars");
-  await expect(friend.getByRole("region", { name: "Mismo puntaje" }).getByRole("listitem")).toHaveText(["90Cocoon"]);
-  await expect(friend.getByRole("region", { name: "Más bajo" }).getByRole("listitem")).toHaveText(["85Pikmin 4", "85Gris"]);
-  // Only a game of your journal has a page to open.
-  await expect(friend.locator("button.similar-reviews-game")).toHaveCount(1);
+  const ruler = friend.getByRole("group", { name: "Sus reseñas similares" });
+  // It opens at the review's score, without the game itself.
+  await expect(ruler.getByRole("button", { name: "Ver 90" })).toBeInViewport({ ratio: 0.9 });
+  await expect(ruler).toContainText("1 juego con 90");
+  await expect(ruler.getByRole("listitem")).toHaveText(["Cocoon"]);
+  await expect(ruler.getByRole("button", { name: "Ver 91" })).toBeDisabled();
+  await ruler.getByRole("button", { name: "Ver 85" }).click();
+  // The games you played come first, and only they have a page to open.
+  await expect(ruler.getByRole("listitem")).toHaveText(["Pikmin 4", "Gris"]);
+  await expect(ruler.getByRole("listitem").getByRole("button")).toHaveCount(1);
 
-  // Your own post compares with your games, without the game itself.
+  // Your own post compares with your games.
   const mine = page.locator(".friend-post").nth(1);
   await mine.getByRole("button", { name: "Tus reseñas similares" }).click();
-  await expect(mine.getByRole("button", { name: "Hades II, 91/100" })).toBeVisible();
-  await expect(mine.getByRole("button", { name: "Celeste, 91/100" })).toHaveCount(0);
-  await friend.getByRole("button", { name: "Pikmin 4, 85/100" }).click();
+  await expect(mine.getByRole("listitem")).toHaveText(["Astro Bot", "Hades II", "Portal 2", "Tetris Effect"]);
+  await ruler.getByRole("button", { name: "Pikmin 4" }).click();
   await expect(page.getByRole("region", { name: "Detalle del juego" })).toContainText("Pikmin 4");
+});
+
+test("on a phone the ruler of a review scrolls on its own", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page, "./?tab=friends");
+  const mine = page.locator(".friend-post").nth(1);
+  await mine.getByRole("button", { name: "Tus reseñas similares" }).click();
+  const far = mine.getByRole("button", { name: "Ver 60" });
+  await expect(far).not.toBeInViewport();
+  await far.click();
+  await expect(far).toBeInViewport({ ratio: 0.9 });
+  await expect(mine.getByRole("listitem")).toHaveText(["Starfield"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("the ruler also opens when scoring in Histórico", async ({ page }) => {
+  const ruler = page.getByRole("group", { name: "Tus juegos con puntajes cercanos" });
+  await openApp(page, "./?tab=journal&year=all");
+  const card = page.locator(".journal-table .game-entry-group").filter({ hasText: "Hades II" });
+  // The score is both a mark and a line of the review.
+  for (const trigger of await card.getByRole("button", { name: "Editar Reseña de Hades II" }).all()) {
+    await trigger.click();
+    await expect(ruler).toBeInViewport({ ratio: 1 });
+    await ruler.getByRole("button", { name: "Poner 90" }).click();
+    await expect(card.getByRole("spinbutton", { name: "Reseña" })).toHaveValue("90");
+    await expect(ruler).toContainText("1 juego con 90: Balatro");
+    await page.keyboard.press("Escape");
+    await expect(ruler).toHaveCount(0);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Editar rápidamente Hades II" }).click();
+  await expect(ruler).toHaveCount(0);
+  await page.getByLabel("Reseña / 100").fill("88");
+  await expect(ruler).toContainText("1 juego con 88: Pikmin 4");
+  await ruler.getByRole("button", { name: "Poner 90" }).click();
+  await expect(page.getByLabel("Reseña / 100")).toHaveValue("90");
 });

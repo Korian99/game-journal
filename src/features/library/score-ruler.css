@@ -193,9 +193,77 @@
   box-shadow: 0 18px 44px rgb(0 0 0 / 50%);
 }
 
+/* Any score typed in a list is the place it opens beside. */
+.inline-editor:has(> .score-ruler-floating) {
+  position: relative;
+}
+
 /* Over the cards that come after. */
-.cover-cards .game-entry-group:has(.score-ruler-floating) {
+.game-entry-group:has(.score-ruler-floating) {
+  position: relative;
   z-index: 3;
+}
+
+/* Looking around: it scrolls on its own, and the game stays at its score. */
+.reviews-ruler {
+  margin-top: 14px;
+}
+
+.score-ruler.is-browsing {
+  max-width: 640px;
+  margin-top: 6px;
+}
+
+.is-browsing .score-ruler-window {
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.score-ruler-scale {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  padding: 0 calc(50% - var(--step) / 2);
+}
+
+.is-browsing .score-ruler-scale .score-ruler-score {
+  position: relative;
+  left: auto;
+  flex: none;
+  opacity: 1;
+}
+
+.score-ruler ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 14px;
+  margin: 2px 16px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.score-ruler ul button {
+  min-height: 28px;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 3px;
+}
+
+.score-ruler li {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+.is-browsing p {
+  min-height: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -203,4 +271,8 @@
   .score-ruler-pile {
     transition: none;
   }
+}
+
+.quick-editor-body .score-ruler {
+  margin-bottom: 14px;
 }
